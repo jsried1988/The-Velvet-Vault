@@ -1,0 +1,683 @@
+export type CategoryId =
+  | 'connection'
+  | 'sensation'
+  | 'bondage'
+  | 'impact'
+  | 'verbal_dirty'
+  | 'power_commands'
+  | 'roleplay'
+  | 'oral'
+  | 'penetrative'
+  | 'anal'
+  | 'toys'
+  | 'abdl'
+  | 'aftercare';
+
+export type IntensityTier = 1 | 2 | 3 | 4;
+
+export type Gender = 'male' | 'female';
+export type PronounSet = 'he' | 'she' | 'they';
+export type AnatomyType = 'penis' | 'vagina';
+
+export interface PartnerProfile {
+  name: string;
+  gender: Gender;
+}
+
+export type CardTag =
+  | 'Eye Contact'
+  | 'Touch'
+  | 'Kissing'
+  | 'Massage'
+  | 'Sensory'
+  | 'Restraint'
+  | 'Verbal'
+  | 'Tease'
+  | 'Oral'
+  | 'Manual'
+  | 'Position'
+  | 'Penetrative'
+  | 'Anal'
+  | 'Toys'
+  | 'Impact'
+  | 'Power'
+  | 'Roleplay'
+  | 'ABDL'
+  | 'Aftercare'
+  | 'Breath';
+
+export type EquipId =
+  // Room & Furniture
+  | 'headboard'
+  | 'open_wall'
+  | 'closed_door'
+  | 'mirror'
+  | 'chair'
+  // Restraints & Bondage
+  | 'blindfold'
+  | 'silk_scarf'
+  | 'bondage_rope'
+  | 'wrist_cuffs'
+  | 'ankle_cuffs'
+  | 'bondage_mitts'
+  | 'collar'
+  | 'leash'
+  | 'spreader_bar'
+  | 'chest_harness'
+  // Clothing & Attire
+  | ClothingItemId
+  // Sensory, Temperature & Kitchen
+  | 'feather'
+  | 'soft_brush'
+  | 'pinwheel'
+  | 'ice_cubes'
+  | 'chilled_spoon'
+  | 'wooden_spoon'
+  | 'headphones'
+  | 'earplugs'
+  | 'finger_food'
+  | 'water_drink'
+  | 'warm_washcloth'
+  | 'bath_towel'
+  // Impact & Clamps
+  | 'open_hand'
+  | 'flogger'
+  | 'leather_paddle'
+  | 'padded_paddle'
+  | 'riding_crop'
+  | 'leather_belt'
+  | 'cane'
+  | 'nipple_clamps'
+  | 'clothespins'
+  | 'suction_cups'
+  // Vibrators, Toys & Lubricants
+  | 'wand_vibrator'
+  | 'bullet_vibrator'
+  | 'remote_vibe'
+  | 'dildo'
+  | 'glass_wand'
+  | 'butt_plug'
+  | 'anal_beads'
+  | 'cock_ring'
+  | 'stroker_sleeve'
+  | 'personal_lube'
+  | 'massage_oil'
+  | 'body_lotion'
+  | 'massage_candle'
+  // Diapers & ABDL Gear
+  | 'adult_diapers'
+  | 'plastic_pants'
+  | 'diaper_booster'
+  | 'adult_pacifier'
+  | 'baby_bottle'
+  | 'baby_powder'
+  | 'rash_cream'
+  | 'baby_wipes'
+  | 'baby_oil'
+  | 'onesie'
+  | 'bib'
+  | 'baby_mittens'
+  | 'plushie';
+
+export type ClothingItemId =
+  | 'cloth_top'
+  | 'cloth_bottom'
+  | 'cloth_underwear'
+  | 'cloth_bra'
+  | 'cloth_socks';
+
+export type EquipGroup =
+  | 'Clothing & Attire'
+  | 'Room & Furniture'
+  | 'Restraints & Bondage'
+  | 'Sensory, Temperature & Kitchen'
+  | 'Impact & Clamps'
+  | 'Vibrators, Toys & Lubricants'
+  | 'Diapers & ABDL Gear';
+
+export interface EquipMeta {
+  id: EquipId;
+  label: string;
+  group: EquipGroup;
+  description: string;
+  defaultAvailable: boolean;
+}
+
+export type SubThemeId =
+  // Connection & Touch
+  | 'eye_contact_breath'
+  | 'kissing_neck'
+  | 'sensual_massage'
+  | 'skin_tracing'
+  | 'undressing_tease'
+  // Sensation & Temperature
+  | 'blindfold_play'
+  | 'audio_deprivation'
+  | 'ice_cold_play'
+  | 'warm_heat_play'
+  | 'feather_brush_play'
+  | 'nipple_sensation'
+  | 'hand_feeding_care'
+  // Bondage & Restraint
+  | 'wrist_restraints'
+  | 'ankle_restraints'
+  | 'mitts_restraint'
+  | 'collar_leash'
+  | 'stillness_pos_hold'
+  // Impact Play
+  | 'hand_spanking'
+  | 'paddle_impact'
+  | 'flogger_impact'
+  | 'riding_crop_impact'
+  | 'belt_impact'
+  | 'cane_impact'
+  | 'nipple_clamps_pins'
+  | 'controlled_biting'
+  | 'hair_pulling'
+  // Impact Play Positions
+  | 'impact_pos_otk'
+  | 'impact_pos_diaper'
+  | 'impact_pos_over_bed'
+  | 'impact_pos_over_chair'
+  | 'impact_pos_hands_ankles'
+  | 'impact_pos_prone'
+  | 'impact_pos_all_fours'
+  | 'impact_pos_wall'
+  // Dirty Talk & Praise
+  | 'erotic_praise'
+  | 'dirty_confessions'
+  | 'guided_fantasies'
+  // Commands & Protocol
+  | 'direct_commands'
+  | 'kneeling_posture'
+  | 'permission_asking'
+  | 'silence_control'
+  // Roleplay & Scenarios
+  | 'stranger_fantasy'
+  | 'service_keeper'
+  | 'public_risk_fantasy'
+  // Oral & Manual
+  | 'manual_genital'
+  | 'oral_genital'
+  | 'mutual_69'
+  // Positions & Penetrative
+  | 'vaginal_intercourse'
+  | 'edging_denial'
+  // Anal Play
+  | 'anal_external_rim'
+  | 'anal_rimming'
+  | 'anal_finger_play'
+  | 'anal_plug_beads'
+  | 'anal_penetration'
+  // Toys & Props
+  | 'external_vibrators'
+  | 'insertable_dildos'
+  | 'cock_ring_sleeves'
+  | 'warm_oils_candles'
+  // Diapers & ABDL
+  | 'diaper_taping_wear'
+  | 'diaper_over_tease'
+  | 'diaper_aside_sex'
+  | 'diaper_spanking'
+  | 'nursery_props_care'
+  // Aftercare
+  | 'cuddle_hydration'
+  | 'warm_wash_soothe';
+
+export interface SubThemeMeta {
+  id: SubThemeId;
+  category: CategoryId;
+  label: string;
+  description: string;
+  defaultEnabled: boolean;
+  group?: string;
+}
+
+export type ScaleLevel = 1 | 2 | 3 | 4;
+
+export interface PartnerScaleSettings {
+  impactStrikes: ScaleLevel;
+  analPenetrationCount: ScaleLevel;
+  penetrativeThrustCount: ScaleLevel;
+}
+
+export interface PartnerComfortProfile {
+  maxIntensity: IntensityTier;
+  enabledCategories: Record<CategoryId, boolean>;
+  enabledSubThemes: Record<SubThemeId, boolean>;
+  scales: PartnerScaleSettings;
+}
+
+export type WristRestraintKind =
+  | 'front'
+  | 'back'
+  | 'overhead'
+  | 'spread'
+  | 'mitts';
+
+export type AnkleRestraintKind = 'together' | 'apart';
+
+export type PostureKind =
+  | 'free'
+  | 'kneeling'
+  | 'face_up'
+  | 'face_down'
+  | 'seated'
+  | 'standing'
+  | 'all_fours';
+
+export type ClothingStage = 'clothed' | 'partial' | 'nude';
+
+export type DiaperState = 'dry' | 'padded_thick';
+
+export interface PartnerSceneState {
+  wristsBound: WristRestraintKind | null;
+  anklesBound: AnkleRestraintKind | null;
+  blindfolded: boolean;
+  earplugs: boolean;
+  collared: boolean;
+  clampsOn: boolean;
+  silentRule: boolean;
+  diapered: DiaperState | null;
+  diaperWet: boolean;
+  onesieOn: boolean;
+  plasticPantsOn?: boolean;
+  chestHarnessOn?: boolean;
+  pacifierIn?: boolean;
+  posture: PostureKind;
+  clothing: ClothingStage;
+  clothesOn?: ClothingItemId[];
+}
+
+export interface SceneEffects {
+  setsWrists?: WristRestraintKind;
+  clearsWrists?: boolean;
+  setsAnkles?: AnkleRestraintKind;
+  clearsAnkles?: boolean;
+  setsBlindfold?: boolean;
+  clearsBlindfold?: boolean;
+  setsEarplugs?: boolean;
+  clearsEarplugs?: boolean;
+  setsCollar?: boolean;
+  clearsCollar?: boolean;
+  setsClamps?: boolean;
+  clearsClamps?: boolean;
+  setsSilent?: boolean;
+  clearsSilent?: boolean;
+  setsDiaper?: DiaperState;
+  clearsDiaper?: boolean;
+  setsDiaperWet?: boolean;
+  setsOnesie?: boolean;
+  clearsOnesie?: boolean;
+  setsPlasticPants?: boolean;
+  clearsPlasticPants?: boolean;
+  setsChestHarness?: boolean;
+  clearsChestHarness?: boolean;
+  setsPacifier?: boolean;
+  clearsPacifier?: boolean;
+  setsPosture?: PostureKind;
+  setsClothing?: ClothingStage;
+  removesClothes?: ClothingItemId[];
+  putsOnClothes?: ClothingItemId[];
+  requiresFreeHandsRec?: boolean;
+  requiresFreeHandsLead?: boolean;
+  requiresSightRec?: boolean;
+  requiresSightLead?: boolean;
+  requiresSpeechRec?: boolean;
+  requiresSpeechLead?: boolean;
+  requiresMobilityRec?: boolean;
+  requiresOverClothes?: boolean;
+  requiresTopOn?: boolean;
+  requiresBottomOn?: boolean;
+  requiresUnderwearOn?: boolean;
+  requiresBraOn?: boolean;
+  requiresSocksOn?: boolean;
+  requiresAnyClothesOn?: boolean;
+  requiresTopOff?: boolean;
+  requiresBottomOff?: boolean;
+  requiresUnderwearOff?: boolean;
+  requiresNude?: boolean;
+  requiresExposedGenitals?: boolean;
+  requiresExposedGenitalsLead?: boolean;
+  adaptsDiaperPullDown?: boolean;
+  requiresClampsOff?: boolean;
+  requiresDiaper?: boolean;
+  requiresDryDiaper?: boolean;
+  requiresWetDiaper?: boolean;
+  requiresOnesie?: boolean;
+  requiresPlasticPants?: boolean;
+  requiresNoDiaper?: boolean;
+  requiresWristsBound?: boolean;
+  requiresBound?: boolean;
+  requiresBlindfold?: boolean;
+  requiresCollar?: boolean;
+}
+
+export interface ComboRule {
+  precededByTags: CardTag[];
+  description: string;
+  bonusDesire: number;
+  bonusClimax: number;
+  bonusDraw?: number;
+  coolDownDelta?: number;
+  durationMultiplier?: number;
+}
+
+export interface ActionCard {
+  id: string;
+  title: string;
+  category: CategoryId;
+  intensity: IntensityTier;
+  tags: CardTag[];
+  cost: number;
+  durationSec: number;
+  prompt: string;
+  desireGain: number;
+  climaxGain: number;
+  coolDownDelta: number;
+  comboRule?: ComboRule;
+  requiredItems?: EquipId[];
+  subThemes?: SubThemeId[];
+  mutualComfort?: boolean;
+  sceneEffects?: SceneEffects;
+  isStarter?: boolean;
+  isFinale?: boolean;
+}
+
+export interface CategoryMeta {
+  id: CategoryId;
+  label: string;
+  description: string;
+  defaultEnabled: boolean;
+}
+
+export interface IntensityMeta {
+  tier: IntensityTier;
+  label: string;
+  summary: string;
+}
+
+export type VaultTokenKind =
+  | 'key_surge'
+  | 'streak_spark'
+  | 'trap_wire'
+  | 'calm_breath'
+  | 'alarm';
+
+export interface VaultToken {
+  id: string;
+  kind: VaultTokenKind;
+  label: string;
+  detail: string;
+}
+
+export type VaultRelicId =
+  | 'skeleton_key'
+  | 'velvet_glove'
+  | 'double_lockpick'
+  | 'steady_pulse'
+  | 'safe_haven'
+  | 'master_keychain';
+
+export interface VaultRelic {
+  id: VaultRelicId;
+  name: string;
+  description: string;
+}
+
+export interface VaultTrap {
+  id: string;
+  title: string;
+  description: string;
+  bonusKeysOnClear: number;
+  turnsRemaining: number;
+}
+
+export interface VaultRoomNode {
+  id: string;
+  stage: IntensityTier;
+  name: string;
+  themeCategory: CategoryId;
+  bonusTag: CardTag;
+  lockTarget: number;
+  alarmLimit: number;
+  nextRoomIds: string[];
+  flavor: string;
+}
+
+export type VaultChoiceRole = 'room_match' | 'safe_step' | 'bold_push';
+
+export interface VaultTurnChoice {
+  uid: string;
+  card: ActionCard;
+  role: VaultChoiceRole;
+  roleLabel: string;
+  roleHint: string;
+  stepsForward: number;
+  dieFaces: [number, number, number, number, number, number];
+  dieRangeLabel: string;
+  holdKeys: number;
+  safeDraw: boolean;
+  streakStepsGain: number;
+}
+
+export type VaultTurnStage =
+  | 'CHOOSE_CARD'
+  | 'PERFORMING_CARD'
+  | 'RESOLVE_TOKEN'
+  | 'ROOM_BREACHED';
+
+export type BoardLayoutStyle = 'winding_path' | 'twin_wings' | 'spiral_vault';
+
+export type PawnTokenIcon = 'crown' | 'heart' | 'key' | 'flame' | 'gem' | 'rose';
+
+export type PawnColorId =
+  | 'sapphire'
+  | 'rose'
+  | 'gold'
+  | 'emerald'
+  | 'violet'
+  | 'ruby';
+
+export type BoardSpecialTileKind =
+  | 'none'
+  | 'chest'
+  | 'sanctuary'
+  | 'trap'
+  | 'swap_fountain'
+  | 'spark';
+
+export interface BoardRoomSlot {
+  roomId: string;
+  themeCategory: CategoryId;
+  specialTiles: Record<number, BoardSpecialTileKind>;
+}
+
+export interface BoardConfig {
+  layout: BoardLayoutStyle;
+  pawnA: { icon: PawnTokenIcon; color: PawnColorId };
+  pawnB: { icon: PawnTokenIcon; color: PawnColorId };
+  rooms: Record<string, BoardRoomSlot>;
+}
+
+export interface PartnerVaultProgress {
+  position: number;
+  unlockedStage: IntensityTier;
+  keys: number;
+  totalKeysReceived?: number;
+  currentRoomId: string;
+  completedRoomIds: string[];
+  relics: VaultRelicId[];
+  peekUsedInRoom: boolean;
+  shieldUsedInRoom: boolean;
+  unbankedKeys: number;
+  streakCount: number;
+  streakSteps: number;
+  alarmsInStreak: number;
+  activeTrap: VaultTrap | null;
+  peekedToken: VaultToken | null;
+  freeSwapsLeft: number;
+}
+
+export interface VaultMoveAnimation {
+  partnerIndex: 0 | 1;
+  fromPosition: number;
+  toPosition: number;
+  roomId: string;
+  timestamp: number;
+}
+
+export interface TriggeredRelicNotice {
+  id: string;
+  relicId: VaultRelicId;
+  relicName: string;
+  headline: string;
+  detail: string;
+  tone: 'gold' | 'emerald' | 'rose';
+}
+
+export interface VaultState {
+  nodes: Record<string, VaultRoomNode>;
+  currentRoomId: string;
+  completedRoomIds: string[];
+  partnerProgress: [PartnerVaultProgress, PartnerVaultProgress];
+  firstToFinishPartnerIndex?: 0 | 1 | null;
+  winnerPartnerIndex: 0 | 1 | null;
+  turnStage: VaultTurnStage;
+  currentChoices: VaultTurnChoice[];
+  activeChoice: VaultTurnChoice | null;
+  roomKeysBanked: number;
+  unbankedKeys: number;
+  streakCount: number;
+  streakSteps: number;
+  alarmsInStreak: number;
+  bustedThisTurn: boolean;
+  freeSwapsLeftInTurn: number;
+  triggeredBoardSpaces: string[];
+  lastBoardEvent: string | null;
+  lastMoveAnimation?: VaultMoveAnimation | null;
+  lastDieRoll?: {
+    roll: number;
+    tier: IntensityTier;
+    faces: [number, number, number, number, number, number];
+    isSafeStep?: boolean;
+    timestamp: number;
+  } | null;
+  lastRelicTriggers?: TriggeredRelicNotice[];
+  lastTrapCleared?: { title: string; bonusKeys: number } | null;
+  tokenBag: VaultTokenKind[];
+  lastDrawnToken: VaultToken | null;
+  lastResolutionSummary: string | null;
+  peekedToken: VaultToken | null;
+  peekUsedInRoom: boolean;
+  shieldUsedInRoom: boolean;
+  activeTrap: VaultTrap | null;
+  relics: VaultRelicId[];
+  pendingBreach: {
+    clearedRoomName: string;
+    offeredRelicIds: VaultRelicId[];
+    nextRoomIds: string[];
+  } | null;
+}
+
+export type FinalePreference =
+  | 'both_together'
+  | 'take_turns_both'
+  | 'auto_matched'
+  | 'choose_at_finale';
+
+export interface SessionLimits {
+  enabledCategories: Record<CategoryId, boolean>;
+  maxIntensity: IntensityTier;
+  blockedCardIds: string[];
+  availableItems: Record<EquipId, boolean>;
+  partnerComfort: [PartnerComfortProfile, PartnerComfortProfile];
+  finalePreference: FinalePreference;
+  boardConfig?: BoardConfig;
+}
+
+export type SessionPace = 'quick' | 'standard' | 'extended';
+
+export type GamePhase =
+  | 'SETUP'
+  | 'WAGERS'
+  | 'PLAYING'
+  | 'FINALE_UNLOCKED'
+  | 'AFTERCARE_SUMMARY';
+
+export type WagerCategory = 'sexual' | 'chore' | 'punishment';
+
+export type WagerDurationUnit =
+  | 'seconds'
+  | 'minutes'
+  | 'hours'
+  | 'days'
+  | 'evenings'
+  | 'mornings'
+  | 'nights'
+  | 'weekend_days'
+  | 'ice_cubes'
+  | 'sets'
+  | 'times'
+  | 'swats';
+
+export interface WagerDurationSpec {
+  baseAmount: number;
+  penaltyPerTier: number;
+  unit: WagerDurationUnit;
+  suffix?: string;
+}
+
+export interface WagerPreset {
+  id: string;
+  category: WagerCategory;
+  title: string;
+  description: string;
+  baseDurationText: string;
+  scaledText: string;
+  durationSpec: WagerDurationSpec;
+}
+
+export interface PartnerWager {
+  presetId: string | null;
+  category: WagerCategory;
+  title: string;
+  description: string;
+  baseDurationText: string;
+  scaledText?: string;
+  durationSpec?: WagerDurationSpec;
+}
+
+export interface SessionWagers {
+  enabled: boolean;
+  scaleByMargin: boolean;
+  owedByPartnerA: PartnerWager | null;
+  owedByPartnerB: PartnerWager | null;
+}
+
+export type TableTab = 'table' | 'limits' | 'rules';
+
+export interface PlayedRecord {
+  uid: string;
+  card: ActionCard;
+  leadPartnerIndex: 0 | 1;
+  turn: number;
+  role: VaultChoiceRole;
+  keysEarned: number;
+  passed: boolean;
+}
+
+export interface GameSession {
+  partners: [PartnerProfile, PartnerProfile];
+  activePartnerIndex: 0 | 1;
+  turn: number;
+  phase: GamePhase;
+  pace: SessionPace;
+  partnerStates: [PartnerSceneState, PartnerSceneState];
+  playHistory: PlayedRecord[];
+  finaleCard: ActionCard | null;
+  limits: SessionLimits;
+  vault: VaultState;
+  wagers?: SessionWagers;
+  soundEnabled: boolean;
+}

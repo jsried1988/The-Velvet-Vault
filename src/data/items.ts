@@ -1,0 +1,1330 @@
+import {
+  CardTag,
+  CategoryId,
+  ClothingItemId,
+  EquipId,
+  EquipMeta,
+  SceneEffects,
+} from '../types/game';
+
+export const CLOTHING_ITEM_IDS: ClothingItemId[] = [
+  'cloth_top',
+  'cloth_bottom',
+  'cloth_underwear',
+  'cloth_bra',
+  'cloth_socks',
+];
+
+export const EQUIP_ITEMS: EquipMeta[] = [
+  // Clothing & Attire (worn at session start, tracked dynamically as layers come off)
+  {
+    id: 'cloth_top',
+    label: 'Shirt / Top',
+    group: 'Clothing & Attire',
+    description: 'Upper-body shirt, tee, blouse, or sweater worn at the start of play.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'cloth_bra',
+    label: 'Bra / Bralette',
+    group: 'Clothing & Attire',
+    description: 'Bra or bralette worn under tops (initialized automatically when worn).',
+    defaultAvailable: true,
+  },
+  {
+    id: 'cloth_bottom',
+    label: 'Pants / Shorts / Skirt',
+    group: 'Clothing & Attire',
+    description: 'Lower-body pants, shorts, skirt, or loungewear worn at the start.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'cloth_underwear',
+    label: 'Underwear / Panties / Boxers',
+    group: 'Clothing & Attire',
+    description: 'Inner layer worn underneath pants or skirts before undressing.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'cloth_socks',
+    label: 'Socks / Stockings',
+    group: 'Clothing & Attire',
+    description: 'Socks or stockings worn at the start of play.',
+    defaultAvailable: true,
+  },
+
+  // Room & Furniture
+  {
+    id: 'headboard',
+    label: 'Bed Headboard / Posts',
+    group: 'Room & Furniture',
+    description:
+      'Bracing hands against, tying scarves to, or anchoring cuffs on a headboard or bedpost.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'open_wall',
+    label: 'Open Wall',
+    group: 'Room & Furniture',
+    description: 'Standing pin-ups and leaning scenes against a bedroom wall.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'closed_door',
+    label: 'Closed Door / Doorway',
+    group: 'Room & Furniture',
+    description: 'Threshold embraces and pinned scenes against a closed bedroom door.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'mirror',
+    label: 'Bedroom Mirror',
+    group: 'Room & Furniture',
+    description: 'Mirror positioning, eye contact, and guided visual prompts.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'chair',
+    label: 'Sturdy Chair',
+    group: 'Room & Furniture',
+    description: 'Seated lap rides, interrogation seating, or chair restraint prompts.',
+    defaultAvailable: true,
+  },
+
+  // Restraints & Bondage
+  {
+    id: 'blindfold',
+    label: 'Blindfold / Eye Mask',
+    group: 'Restraints & Bondage',
+    description: 'Dedicated eye mask or dark eye covering.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'silk_scarf',
+    label: 'Silk Scarf / Satin Ribbon',
+    group: 'Restraints & Bondage',
+    description: 'Soft fabric scarf or ribbon for light ties, teasing, or draped eyes.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'bondage_rope',
+    label: 'Soft Bondage Rope / Strap',
+    group: 'Restraints & Bondage',
+    description: 'Soft cotton rope, robe belt, or under-mattress tether straps.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'wrist_cuffs',
+    label: 'Wrist Cuffs',
+    group: 'Restraints & Bondage',
+    description: 'Padded or velcro quick-release cuffs for wrists only.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'ankle_cuffs',
+    label: 'Ankle Cuffs',
+    group: 'Restraints & Bondage',
+    description: 'Padded quick-release cuffs for ankles only.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'bondage_mitts',
+    label: 'Bondage Mitts',
+    group: 'Restraints & Bondage',
+    description: 'Padded bondage mitts that keep fingers closed during teasing.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'collar',
+    label: 'Collar / Choker',
+    group: 'Restraints & Bondage',
+    description: 'Comfortable collar or neck choker worn during power or sensory scenes.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'leash',
+    label: 'Clip-On Leash / Lead',
+    group: 'Restraints & Bondage',
+    description: 'Short clip-on lead attached to a collar for gentle guiding.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'spreader_bar',
+    label: 'Spreader Bar',
+    group: 'Restraints & Bondage',
+    description: 'Padded thigh or ankle bar that holds knees wide apart.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'chest_harness',
+    label: 'Chest Harness',
+    group: 'Restraints & Bondage',
+    description: 'Soft adjustable leather, satin, or elastic chest harness worn around the torso.',
+    defaultAvailable: false,
+  },
+
+  // Sensory, Temperature & Kitchen
+  {
+    id: 'feather',
+    label: 'Feather',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Soft feather for light tickling and teasing trails.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'soft_brush',
+    label: 'Makeup / Soft Brush',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Fluffy cosmetic brush or soft bristle brush for skin sweeps.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'pinwheel',
+    label: 'Wartenberg Pinwheel',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Spoked metal sensory wheel for crisp prickly nerve trails.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'ice_cubes',
+    label: 'Ice Cubes',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Ice cubes for cold temperature trails and hot/cold contrast.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'chilled_spoon',
+    label: 'Chilled Metal Spoon',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Cold or warmed metal spoon for smooth temperature gliding.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'wooden_spoon',
+    label: 'Wooden Spoon',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Smooth wooden kitchen spoon used for light taps or temperature play.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'headphones',
+    label: 'Headphones',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Over-ear headphones or earbuds for ambient audio sensory focus.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'earplugs',
+    label: 'Earplugs',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Soft foam earplugs for full quiet sensory deprivation.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'finger_food',
+    label: 'Chocolate / Fruit / Bite-Sized Treat',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Bite-sized sweets or fruit for blindfolded hand-feeding.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'water_drink',
+    label: 'Cool Water / Bedside Drink',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Bedside glass of water or drink for hydration and cooling sips.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'warm_washcloth',
+    label: 'Damp Washcloth',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Warm or cool damp washcloth for refreshing wipe-downs.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'bath_towel',
+    label: 'Bath Towel',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Clean bath or dark towel to spread over sheets for oil play.',
+    defaultAvailable: true,
+  },
+
+  // Impact & Clamps
+  {
+    id: 'open_hand',
+    label: 'Open Hand / Bare-Palm Spanking',
+    group: 'Impact & Clamps',
+    description:
+      'Bare open-palm spanks, warm-up taps, and thigh slaps (turn off if bare-hand spanking hurts your hand).',
+    defaultAvailable: true,
+  },
+  {
+    id: 'flogger',
+    label: 'Flogger / Cat-o’-Nine',
+    group: 'Impact & Clamps',
+    description: 'Soft suede or leather multi-tailed flogger.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'leather_paddle',
+    label: 'Leather Paddle',
+    group: 'Impact & Clamps',
+    description: 'Firm flat leather paddle for crisp or heavy buttock impact.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'padded_paddle',
+    label: 'Padded Paddle',
+    group: 'Impact & Clamps',
+    description: 'Cushioned paddle for softer, thuddy buttock and diapered impact.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'riding_crop',
+    label: 'Riding Crop',
+    group: 'Impact & Clamps',
+    description: 'Flexible riding crop for precise stinging taps.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'leather_belt',
+    label: 'Folded Leather Belt / Strap',
+    group: 'Impact & Clamps',
+    description: 'Folded leather belt or broad strap.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'cane',
+    label: 'Light Cane',
+    group: 'Impact & Clamps',
+    description: 'Flexible cane for experienced high-intensity lines.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'nipple_clamps',
+    label: 'Padded Nipple Clamps',
+    group: 'Impact & Clamps',
+    description: 'Adjustable padded nipple clamps with quick-release.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'clothespins',
+    label: 'Wooden Clothespins',
+    group: 'Impact & Clamps',
+    description: 'Standard wooden clothespins for timed light pinching.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'suction_cups',
+    label: 'Silicone Suction Cups',
+    group: 'Impact & Clamps',
+    description: 'Gentle silicone suction cups for nipple or skin sensitivity.',
+    defaultAvailable: false,
+  },
+
+  // Vibrators, Toys & Lubricants
+  {
+    id: 'wand_vibrator',
+    label: 'Wand Vibrator',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Full-size rumbly wand vibrator for broad external stimulation.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'bullet_vibrator',
+    label: 'Bullet Vibrator',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Compact bullet vibrator for pinpoint clitoral or frenulum touch.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'remote_vibe',
+    label: 'Remote / Wearable Vibrator',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Hands-free wearable vibrator controlled via remote or app.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'dildo',
+    label: 'Insertable Dildo / Strap-On',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Smooth silicone insertable dildo.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'glass_wand',
+    label: 'Glass Wand / Curved Toy',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Borosilicate glass curved wand for internal pressure or temp play.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'butt_plug',
+    label: 'Butt Plug',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Smooth flared-base silicone or glass butt plug.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'anal_beads',
+    label: 'Anal Beads',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Graduated silicone anal beads for slow rhythmic pull-outs.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'cock_ring',
+    label: 'Cock Ring',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Stretchy silicone or vibrating base ring.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'stroker_sleeve',
+    label: 'Textured Stroker Sleeve',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Soft textured hand-stroker sleeve.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'personal_lube',
+    label: 'Personal Lubricant',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Water-based or silicone personal lubricant.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'massage_oil',
+    label: 'Massage Oil / Body Oil',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Warming or slick body massage oil.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'body_lotion',
+    label: 'Unscented Body Lotion / Balm',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Smooth lotion or skin-soothing balm for massage and aftercare.',
+    defaultAvailable: true,
+  },
+  {
+    id: 'massage_candle',
+    label: 'Body-Safe Massage Candle',
+    group: 'Vibrators, Toys & Lubricants',
+    description: 'Low-temperature melt-to-oil soy/shea body candle.',
+    defaultAvailable: false,
+  },
+
+  // Diapers & ABDL Gear
+  {
+    id: 'adult_diapers',
+    label: 'Adult Diapers',
+    group: 'Diapers & ABDL Gear',
+    description: 'Thick absorbent tape-up adult diapers.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'plastic_pants',
+    label: 'Plastic Pants / Waterproof Cover',
+    group: 'Diapers & ABDL Gear',
+    description: 'Crinkly waterproof plastic pants worn over a diaper.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'diaper_booster',
+    label: 'Diaper Booster Pads',
+    group: 'Diapers & ABDL Gear',
+    description: 'Extra thick absorbent booster inserts for double padding.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'adult_pacifier',
+    label: 'Adult Pacifier',
+    group: 'Diapers & ABDL Gear',
+    description: 'Silicone adult pacifier and optional pacifier clip.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'baby_bottle',
+    label: 'Baby Bottle / Sippy Cup',
+    group: 'Diapers & ABDL Gear',
+    description: 'Warm baby bottle or sippy cup for cozy nursing/hydration.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'baby_powder',
+    label: 'Baby Powder',
+    group: 'Diapers & ABDL Gear',
+    description: 'Talc-free soothing baby powder.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'rash_cream',
+    label: 'Rash / Barrier Cream',
+    group: 'Diapers & ABDL Gear',
+    description: 'Soothing zinc or barrier skin cream.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'baby_wipes',
+    label: 'Baby Wipes',
+    group: 'Diapers & ABDL Gear',
+    description: 'Gentle warm or unscented baby wipes.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'baby_oil',
+    label: 'Baby Oil',
+    group: 'Diapers & ABDL Gear',
+    description: 'Silky baby oil for hip and thigh massage.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'onesie',
+    label: 'Onesie / Snap-Crotch Bodysuit',
+    group: 'Diapers & ABDL Gear',
+    description: 'Soft cotton snap-crotch onesie or sleeper.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'bib',
+    label: 'Bib',
+    group: 'Diapers & ABDL Gear',
+    description: 'Soft tie or snap bib for bottle and snack care.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'baby_mittens',
+    label: 'Soft Baby Mittens',
+    group: 'Diapers & ABDL Gear',
+    description: 'Soft cotton mittens for playful no-untaping games.',
+    defaultAvailable: false,
+  },
+  {
+    id: 'plushie',
+    label: 'Plushie / Stuffed Animal',
+    group: 'Diapers & ABDL Gear',
+    description: 'Soft stuffed animal or plushie to hug.',
+    defaultAvailable: false,
+  },
+];
+
+export const EQUIP_BY_ID: Record<EquipId, EquipMeta> = Object.fromEntries(
+  EQUIP_ITEMS.map((item) => [item.id, item])
+) as Record<EquipId, EquipMeta>;
+
+export function createDefaultAvailableItems(): Record<EquipId, boolean> {
+  return EQUIP_ITEMS.reduce(
+    (acc, item) => {
+      acc[item.id] = item.defaultAvailable;
+      return acc;
+    },
+    {} as Record<EquipId, boolean>
+  );
+}
+
+export function createHouseholdOnlyItems(): Record<EquipId, boolean> {
+  const householdDefaults = new Set<EquipId>([
+    'cloth_top',
+    'cloth_bra',
+    'cloth_bottom',
+    'cloth_underwear',
+    'cloth_socks',
+    'headboard',
+    'open_wall',
+    'closed_door',
+    'mirror',
+    'chair',
+    'blindfold',
+    'soft_brush',
+    'ice_cubes',
+    'headphones',
+    'finger_food',
+    'water_drink',
+    'warm_washcloth',
+    'bath_towel',
+    'open_hand',
+    'personal_lube',
+    'massage_oil',
+    'body_lotion',
+  ]);
+  return EQUIP_ITEMS.reduce(
+    (acc, item) => {
+      acc[item.id] = householdDefaults.has(item.id);
+      return acc;
+    },
+    {} as Record<EquipId, boolean>
+  );
+}
+
+export function inferRequiredItemsFromPrompt(
+  prompt: string,
+  explicitItems?: EquipId[]
+): EquipId[] {
+  const set = new Set<EquipId>(explicitItems ?? []);
+  const lower = prompt.toLowerCase();
+
+  // Room & Furniture
+  if (/\b(headboard|bedpost|bedframe|bed frame|under-mattress strap)\b/.test(lower)) {
+    set.add('headboard');
+  }
+  if (/\b(against the wall|against a wall|against an open wall|wall beside)\b/.test(lower)) {
+    set.add('open_wall');
+  }
+  if (/\b(closed door|doorway)\b/.test(lower)) {
+    set.add('closed_door');
+  }
+  if (/\bmirror\b/.test(lower)) {
+    set.add('mirror');
+  }
+  if (/\b(chair|chair-bound|chair tie)\b/.test(lower)) {
+    set.add('chair');
+  }
+
+  // Restraints & Bondage
+  if (/\b(blindfold|eye mask|blindfolded)\b/.test(lower)) {
+    set.add('blindfold');
+  }
+  if (/\b(silk scarf|soft scarf|scarves|satin ribbon|ribbon)\b/.test(lower)) {
+    set.add('silk_scarf');
+  }
+  if (
+    /\b(bondage rope|soft rope|rope|slip-knot|hogtie|frog-tie|wide strap|robe belt|tether)\b/.test(
+      lower
+    )
+  ) {
+    set.add('bondage_rope');
+  }
+  if (
+    /\b(wrist cuff|wrist cuffs|front-cuffed|cuffs onto \{recpos\} wrists|soft cuffs)\b/.test(
+      lower
+    )
+  ) {
+    set.add('wrist_cuffs');
+  }
+  if (/\b(ankle cuff|ankle cuffs)\b/.test(lower)) {
+    set.add('ankle_cuffs');
+  }
+  if (
+    /\bcuffs\b/.test(lower) &&
+    !/\bleg cuffs\b|\bankle cuffs?\b|\bwrist cuffs?\b|\bsoft cuffs\b/.test(lower)
+  ) {
+    set.add('wrist_cuffs');
+  }
+  if (/\b(bondage mitts|mitts over|mitt-covered)\b/.test(lower)) {
+    set.add('bondage_mitts');
+  }
+  const lowerNoShirtCollar = lower.replace(/\bshirt collar\b/g, 'shirt neckline');
+  if (/\b(collar|collared|uncollar)\b/.test(lowerNoShirtCollar)) {
+    set.add('collar');
+  }
+  if (/\b(leash|leashed|clip-on lead|soft lead)\b/.test(lower)) {
+    set.add('leash');
+  }
+  if (/\bspreader bar\b/.test(lower)) {
+    set.add('spreader_bar');
+  }
+  if (/\b(chest harness|chest-harness|harness straps|under-bust harness)\b/.test(lower)) {
+    set.add('chest_harness');
+  }
+
+  // Sensory, Temperature & Kitchen
+  if (/\b(feather|feathers)\b/.test(lower)) {
+    set.add('feather');
+  }
+  if (/\b(makeup brush|soft brush|hairbrush|bristles)\b/.test(lower)) {
+    set.add('soft_brush');
+  }
+  if (/\b(wartenberg|pinwheel)\b/.test(lower)) {
+    set.add('pinwheel');
+  }
+  if (/\b(ice cube|ice cubes|crushed ice|\bice\b)\b/.test(lower)) {
+    set.add('ice_cubes');
+  }
+  if (/\b(chilled metal|chilled spoon|metal spoon|cold metal|cold spoon)\b/.test(lower)) {
+    set.add('chilled_spoon');
+  }
+  if (/\bwooden spoon\b/.test(lower)) {
+    set.add('wooden_spoon');
+  }
+  if (/\b(headphone|headphones)\b/.test(lower)) {
+    set.add('headphones');
+  }
+  if (/\b(earplug|earplugs)\b/.test(lower)) {
+    set.add('earplugs');
+  }
+  if (/\b(chocolate|fruit|favorite treat|bite-sized)\b/.test(lower)) {
+    set.add('finger_food');
+  }
+  if (/\b(glass of water|cool water|sip of water)\b/.test(lower)) {
+    set.add('water_drink');
+  }
+  if (/\b(washcloth|damp cloth)\b/.test(lower)) {
+    set.add('warm_washcloth');
+  }
+  if (/\b(damp towel|bath towel|soft towel|dark towel|towel)\b/.test(lower)) {
+    set.add('bath_towel');
+  }
+
+  // Impact & Clamps
+  const hasOtherImpactImplement =
+    /\b(flogger|cat-o|padded paddle|padded-paddle|cushioned paddle|leather paddle|firm paddle|paddle|riding crop|crop|leather belt|leather strap|wooden spoon|cane)\b/.test(
+      lower
+    );
+  if (
+    /\b(open-palm|open palm|open-handed|open hand|bare-palm|bare palm|palm spank|palm spanks|palm strike|palm strikes|palm stroke|palm strokes|firm palm|hand spank|hand spanks|butt slaps?|thigh slaps?)\b/.test(
+      lower
+    ) ||
+    (/\b(spank|spanks|spanked|spanking)\b/.test(lower) && !hasOtherImpactImplement)
+  ) {
+    set.add('open_hand');
+  }
+  if (/\b(flogger|cat-o)\b/.test(lower)) {
+    set.add('flogger');
+  }
+  if (/\b(padded paddle|padded-paddle|cushioned paddle)\b/.test(lower)) {
+    set.add('padded_paddle');
+  }
+  if (/\b(leather paddle|firm paddle)\b/.test(lower)) {
+    set.add('leather_paddle');
+  }
+  if (
+    /\bpaddle\b/.test(lower) &&
+    !/\b(padded paddle|padded-paddle|cushioned paddle|leather paddle|firm paddle)\b/.test(
+      lower
+    )
+  ) {
+    set.add('leather_paddle');
+  }
+  if (/\b(riding crop|crop)\b/.test(lower)) {
+    set.add('riding_crop');
+  }
+  if (/\b(leather belt|leather strap)\b/.test(lower)) {
+    set.add('leather_belt');
+  }
+  if (/\bcane\b/.test(lower)) {
+    set.add('cane');
+  }
+  if (
+    /\b(nipple clamp|nipple clamps|padded clips|gentle clamp|clamps on \{recpos\} nipples|clamp chain)\b/.test(
+      lower
+    )
+  ) {
+    set.add('nipple_clamps');
+  }
+  if (/\b(clothespin|clothespins)\b/.test(lower)) {
+    set.add('clothespins');
+  }
+  if (/\b(suction cup|suction cups)\b/.test(lower)) {
+    set.add('suction_cups');
+  }
+
+  // Vibrators, Toys & Lubricants
+  if (/\b(wearable|remote)\b/.test(lower) && /\b(vibrator|vibe|bullet)\b/.test(lower)) {
+    set.add('remote_vibe');
+  }
+  if (/\b(wand vibrator|vibrating wand|buzzing wand|wand vibe|magic wand)\b/.test(lower)) {
+    set.add('wand_vibrator');
+  }
+  if (/\b(bullet vibrator|bullet vibe|compact vibe|bullet)\b/.test(lower)) {
+    set.add('bullet_vibrator');
+  }
+  if (
+    /\b(vibrator|buzzing toy|vibe)\b/.test(lower) &&
+    !/\b(wearable|remote|wand|bullet)\b/.test(lower)
+  ) {
+    set.add('bullet_vibrator');
+  }
+  if (/\b(dildo|strap-on|curved internal toy|insertable toy)\b/.test(lower)) {
+    set.add('dildo');
+  }
+  if (/\b(glass wand|glass toy|glass curve)\b/.test(lower)) {
+    set.add('glass_wand');
+  }
+  if (/\b(butt plug|small plug|anal plug)\b/.test(lower)) {
+    set.add('butt_plug');
+  }
+  if (/\b(anal beads|beaded toy)\b/.test(lower)) {
+    set.add('anal_beads');
+  }
+  if (/\b(cock ring|silicone ring|base ring)\b/.test(lower)) {
+    set.add('cock_ring');
+  }
+  if (/\b(textured sleeve|stroker sleeve|stroker)\b/.test(lower)) {
+    set.add('stroker_sleeve');
+  }
+  if (
+    /\b(personal lube|personal lubricant|water-based lube|slick lube|generous lube|lube|lubricated|lubrication)\b/.test(
+      lower
+    )
+  ) {
+    set.add('personal_lube');
+  }
+  if (/\b(massage oil|body oil|warm oil|oiled)\b/.test(lower)) {
+    set.add('massage_oil');
+  }
+  if (/\b(lotion|soothing balm|body balm)\b/.test(lower)) {
+    set.add('body_lotion');
+  }
+  if (/\b(massage candle|melted massage oil|candle pourer)\b/.test(lower)) {
+    set.add('massage_candle');
+  }
+
+  // Diapers & ABDL Gear
+  if (/\b(diaper|diapers|diapered|wetness indicator)\b/.test(lower)) {
+    set.add('adult_diapers');
+  }
+  if (/\b(plastic pants|plastic waterproof pants|waterproof pants|waterproof cover|crinkly cover)\b/.test(lower)) {
+    set.add('plastic_pants');
+  }
+  if (/\b(booster pad|double-padded|double-diaper)\b/.test(lower)) {
+    set.add('diaper_booster');
+  }
+  if (/\bpacifier\b/.test(lower)) {
+    set.add('adult_pacifier');
+  }
+  if (/\b(baby bottle|warm bottle|sippy cup|from the bottle|from a bottle)\b/.test(lower)) {
+    set.add('baby_bottle');
+  }
+  if (/\b(baby powder|powder puff)\b/.test(lower)) {
+    set.add('baby_powder');
+  }
+  if (/\b(rash cream|barrier cream|rash\/barrier cream)\b/.test(lower)) {
+    set.add('rash_cream');
+  }
+  if (/\b(baby wipes|warm wipes)\b/.test(lower)) {
+    set.add('baby_wipes');
+  }
+  if (/\bbaby oil\b/.test(lower)) {
+    set.add('baby_oil');
+  }
+  if (/\b(onesie|snap-crotch)\b/.test(lower)) {
+    set.add('onesie');
+  }
+  if (/\bbib\b/.test(lower)) {
+    set.add('bib');
+  }
+  if (
+    /\b(abdl mittens|baby mittens|soft mittens|mittened|mittens)\b/.test(lower) &&
+    !/\bbondage mittens\b/.test(lower)
+  ) {
+    set.add('baby_mittens');
+  }
+  if (/\b(plushie|stuffed animal)\b/.test(lower)) {
+    set.add('plushie');
+  }
+
+  return Array.from(set);
+}
+
+export function inferSceneEffects(params: {
+  prompt: string;
+  category: CategoryId;
+  tags: CardTag[];
+  explicit?: SceneEffects;
+}): SceneEffects {
+  const lower = params.prompt.toLowerCase();
+  const eff: SceneEffects = { ...(params.explicit ?? {}) };
+
+  // Detect UNBINDING / RELEASE first so we don't mark release cards as binding
+  const isReleaseWrists =
+    /\b(unties|untie|unclips|unclip|unbinding|unbind|frees|freed wrist|removes multiple layers of restraint|sets every|clears all toys or restraints|releases any ties|releases any restraint)\b/.test(
+      lower
+    );
+  const isReleaseBlindfold =
+    /\b(removes blindfold|slides the blindfold off|takes the blindfold off|removes any collar|clears all toys or restraints|ceremonial uncollaring)\b/.test(
+      lower
+    );
+  const isReleaseCollar =
+    /\b(unfastens .* collar|removes the symbolic collar|removes collars|clears all toys or restraints)\b/.test(
+      lower
+    );
+  const isReleaseClamps =
+    /\b(removes them slowly|unclips clamps|removes each clamp|removes each clothespin|releases the clamps|releases slowly|unclips both clothespins)\b/.test(
+      lower
+    );
+  const isReleaseDiaper =
+    /\b(unfastens and removes .* diaper|takes the diaper off|removes the wet diaper|removes the used|diaper off completely|strips away the diaper)\b/.test(
+      lower
+    );
+  const isReleaseChestHarness =
+    /\b(unbuckles .* chest harness|removes .* chest harness|clears all toys or restraints)\b/.test(
+      lower
+    );
+  const isReleasePlasticPants =
+    /\b(slips off .* plastic pants|pulls off .* plastic pants|removes .* plastic pants)\b/.test(
+      lower
+    );
+
+  if (isReleaseWrists) {
+    eff.clearsWrists = true;
+    eff.clearsAnkles = true;
+  }
+  if (isReleaseBlindfold) eff.clearsBlindfold = true;
+  if (isReleaseCollar) eff.clearsCollar = true;
+  if (isReleaseClamps) eff.clearsClamps = true;
+  if (isReleaseDiaper) eff.clearsDiaper = true;
+  if (isReleaseChestHarness) eff.clearsChestHarness = true;
+  if (isReleasePlasticPants) eff.clearsPlasticPants = true;
+
+  // Detect APPLYING RESTRAINTS (only if not purely releasing)
+  if (!isReleaseWrists && !eff.clearsWrists && !eff.setsWrists) {
+    if (
+      /\b(wrists.*overhead|wrists.*headboard|spread-eagle|four-point|ties \{recpos\} wrists.*bedpost|wrists pinned overhead)\b/.test(
+        lower
+      )
+    ) {
+      eff.setsWrists = 'overhead';
+    } else if (
+      /\b(wrists.*behind \{pos\} (?:lower )?back|wrists softly behind|hands.*behind \{pos\} (?:lower )?back|elbows.*behind|behind the chair back|hogtie|hogtie-lite)\b/.test(
+        lower
+      )
+    ) {
+      eff.setsWrists = 'back';
+    } else if (
+      /\b(wrists.*in front|hands.*in front|front-bound|front-cuffed|frog-tie)\b/.test(
+        lower
+      )
+    ) {
+      eff.setsWrists = 'front';
+    } else if (/\b(bondage mitts|soft mittens|baby mittens)\b/.test(lower)) {
+      eff.setsWrists = 'mitts';
+    } else if (
+      /\b(ties (?:a |two )?soft|cuffs \{pos\} wrists|cuffs onto \{recpos\} wrists|binds \{recpos\} wrists|catches both of \{recpos\} wrists|restrains only \{recpos\} left wrist|secures \{recpos\} wrists)\b/.test(
+        lower
+      )
+    ) {
+      eff.setsWrists = 'front';
+    }
+  }
+
+  if (!eff.clearsAnkles && !eff.setsAnkles) {
+    if (/\b(ankles loosely together|ankles.*tethered together|ankle cuffs|ties \{recpos\} ankles together)\b/.test(lower)) {
+      eff.setsAnkles = 'together';
+    } else if (
+      /\b(ankles lightly apart|spreader bar|spread-eagle|ankles apart|frog-tie|hogtie)\b/.test(
+        lower
+      )
+    ) {
+      eff.setsAnkles = 'apart';
+    }
+  }
+
+  if (
+    !eff.clearsBlindfold &&
+    !eff.setsBlindfold &&
+    /\b(blindfolds \{rec\}|ties a comfortable silk blindfold|places a blindfold|secures a silk blindfold|drapes a soft scarf across \{recpos\} eyes|blindfold over \{recpos\} eyes|adds a comfortable blindfold|masks \{recpos\} eyes)\b/.test(
+      lower
+    )
+  ) {
+    eff.setsBlindfold = true;
+  }
+
+  if (
+    !eff.clearsCollar &&
+    !eff.setsCollar &&
+    /\b(fastens a soft scarf or collar|puts a soft collar|places a soft collar|buckles a soft collar|clips a short soft lead|temporary collar|wears a soft collar)\b/.test(
+      lower
+    )
+  ) {
+    eff.setsCollar = true;
+  }
+
+  if (
+    !eff.clearsChestHarness &&
+    !eff.setsChestHarness &&
+    /\b(fits a comfortable chest harness|buckles a chest harness|fastens a chest harness|secures a chest harness|wears a chest harness)\b/.test(
+      lower
+    )
+  ) {
+    eff.setsChestHarness = true;
+  }
+
+  if (
+    !eff.clearsClamps &&
+    !eff.setsClamps &&
+    /\b(places .*clamps|attaches .*clamps|clips .*nipple clamps|places .*clothespins|clips .*clothespins|light padded clamps on \{recpos\} nipples)\b/.test(
+      lower
+    )
+  ) {
+    eff.setsClamps = true;
+  }
+
+  // Plastic pants & pacifier state transitions
+  if (
+    !eff.clearsPlasticPants &&
+    /\b(slips? plastic(?: waterproof)? pants|pulls? plastic(?: waterproof)? pants|slips? a waterproof cover)\b/.test(
+      lower
+    )
+  ) {
+    eff.setsPlasticPants = true;
+    eff.requiresDiaper = true;
+  }
+  if (
+    !eff.setsPlasticPants &&
+    !eff.clearsPlasticPants &&
+    /\b(plastic pants|plastic waterproof pants|waterproof pants|waterproof cover)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresPlasticPants = true;
+  }
+  if (/\b(offers? a clean adult pacifier|tucks? a pacifier|gives? \{rec\} a pacifier|sucks? on (?:a |the )?pacifier)\b/.test(lower)) {
+    eff.setsPacifier = true;
+  }
+  if (/\b(takes? the pacifier out|removes? the pacifier|pops? out the pacifier)\b/.test(lower)) {
+    eff.clearsPacifier = true;
+  }
+
+  // Diaper state transitions & prerequisites (ABDL)
+  const isRefasteningDiaper = /\b(back up|back shut|back over|refasten|refastens|re-tape|retape)\b/.test(
+    lower
+  );
+  if (
+    !eff.setsDiaper &&
+    !eff.requiresDiaper &&
+    !isRefasteningDiaper &&
+    /\b(fresh (?:dry )?adult diaper|fresh (?:thick |taped )?diaper|fastens all four tapes|fastens a fresh dry diaper|tapes the lower and upper tabs|tapes a fresh[^.]*diaper|puts? \{rec\} into (?:a |full nursery)|dresses? \{rec\} in a (?:thick|fresh) diaper|put on a thick|puts? on a crisp|double-padded diaper|secures? \{rec\} in a fresh thick taped diaper|straps? a clean, plush-padded diaper|tapes (?:it|all four tapes|a fresh[^.]*) snugly)\b/.test(
+      lower
+    )
+  ) {
+    eff.setsDiaper = /double|thick|booster|full nursery|plush-padded/.test(lower)
+      ? 'padded_thick'
+      : 'dry';
+    delete eff.clearsDiaper;
+  }
+
+  if (
+    !eff.setsDiaper &&
+    !eff.clearsDiaper &&
+    !eff.requiresDiaper &&
+    /\b(diaper|diapers|diapered|over-diaper|plastic pants|plastic waterproof pants|waterproof pants|leg-gather|leg cuffs|puffy padding|double padding|thick back padding|thick front padding|wetness indicator|wetness check|absorbent core|diaper tabs?|diaper flaps?|diaper tapes|padded seat|padded hips|padded butt|padded thighs|crinkly seat|soggy)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresDiaper = true;
+  }
+
+  // Wet diaper & Onesie state transitions / prerequisites
+  if (
+    !eff.setsDiaperWet &&
+    /\b(pours? (?:half a cup of |two cups of |warm water )?warm water|wets? \{recpos\} diaper|soaks? the absorbent core|wetting ritual)\b/.test(
+      lower
+    )
+  ) {
+    eff.setsDiaperWet = true;
+    eff.requiresDiaper = true;
+    eff.requiresDryDiaper = true;
+  }
+
+  if (
+    !eff.setsDiaperWet &&
+    !eff.clearsDiaper &&
+    !eff.requiresWetDiaper &&
+    /\b(wet diaper|soggy-weight|soggy|soaked diaper|soaked padding|wetness-check|wetness indicator|warm wet bulge|wet bulge|heavy waterlogged|waterlogged|swollen absorbent core)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresWetDiaper = true;
+    eff.requiresDiaper = true;
+  }
+
+  if (
+    !eff.setsOnesie &&
+    /\b(snaps? a soft cotton onesie|puts? on a (?:soft )?(?:cotton )?onesie|dresses? \{rec\} in a (?:soft )?(?:cotton )?onesie|snaps? \{recpos\} onesie shut)\b/.test(
+      lower
+    )
+  ) {
+    eff.setsOnesie = true;
+  }
+
+  if (
+    !eff.clearsOnesie &&
+    /\b(unsnaps? and removes? \{recpos\} onesie|takes? \{recpos\} onesie off|strips? off \{recpos\} onesie)\b/.test(
+      lower
+    )
+  ) {
+    eff.clearsOnesie = true;
+  }
+
+  if (
+    !eff.setsOnesie &&
+    !eff.clearsOnesie &&
+    !eff.requiresOnesie &&
+    /\b(onesie|snap-crotch)\b/.test(lower)
+  ) {
+    eff.requiresOnesie = true;
+  }
+
+  // Clothing layer tracking (shirt/top, bra, pants/shorts/skirt, underwear, socks)
+  const removesList = new Set<ClothingItemId>(eff.removesClothes ?? []);
+  if (
+    /\b(unbuttons? and slips? off|pulls? off|peels? off|removes?|tugs? off|slides? off)[^.]*\b(shirt|top|blouse|sweater|tee)\b|\bundress(?:es)? \{recpos\} upper body\b/.test(
+      lower
+    )
+  ) {
+    removesList.add('cloth_top');
+    eff.requiresTopOn = true;
+  }
+  if (
+    /\b(unhooks?|unsnaps?|removes?|slips? off|peels? off)[^.]*\b(bra|bralette)\b/.test(
+      lower
+    )
+  ) {
+    removesList.add('cloth_bra');
+    eff.requiresBraOn = true;
+  }
+  if (
+    /\b(unzips?|unbuttons?|pulls? down|slides? off|peels? off|removes?|steps? out of)[^.]*\b(pants|jeans|shorts|skirt|leggings|trousers|slacks|bottoms)\b/.test(
+      lower
+    )
+  ) {
+    removesList.add('cloth_bottom');
+    eff.requiresBottomOn = true;
+  }
+  if (
+    /\b(pulls? down|slides? off|peels? off|removes?|slips? down)[^.]*\b(underwear|panties|boxers|briefs|lingerie)\b/.test(
+      lower
+    )
+  ) {
+    removesList.add('cloth_underwear');
+    eff.requiresUnderwearOn = true;
+  }
+  if (
+    /\b(peels? off|slides? off|pulls? off|removes?)[^.]*\b(socks|stockings)\b/.test(
+      lower
+    )
+  ) {
+    removesList.add('cloth_socks');
+    eff.requiresSocksOn = true;
+  }
+  if (
+    /\b(slides? off one outer garment|removes? one outer layer|strips? down|undresses? \{rec\} completely|removes? remaining clothes)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresAnyClothesOn = true;
+  }
+  if (removesList.size > 0) {
+    eff.removesClothes = Array.from(removesList);
+  }
+
+  // Specific clothing-on teasing requirements
+  if (
+    !eff.requiresTopOn &&
+    /\b((?:over|through|beneath|under) \{recpos\} (?:shirt|top|blouse|sweater)|unbuttons? \{recpos\} shirt|lifts? \{recpos\} shirt)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresTopOn = true;
+  }
+  if (
+    !eff.requiresBraOn &&
+    /\b((?:over|through|under) \{recpos\} bra|bra strap|bra cup)\b/.test(lower)
+  ) {
+    eff.requiresBraOn = true;
+  }
+  if (
+    !eff.requiresBottomOn &&
+    /\b((?:over|through) \{recpos\} (?:pants|jeans|shorts|skirt|trousers)|lifts? \{recpos\} skirt|slides? a hand into \{recpos\} (?:pants|shorts))\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresBottomOn = true;
+  }
+  if (
+    !eff.requiresUnderwearOn &&
+    /\b((?:over|through|against|aside) \{recpos\} (?:underwear|panties|boxers|briefs)|waistband of \{recpos\} (?:underwear|panties|boxers|briefs))\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresUnderwearOn = true;
+  }
+
+  // Bare-skin & exposed-genital requirements
+  if (
+    !eff.requiresTopOn &&
+    !eff.requiresBraOn &&
+    /\b(bare chest|bare breasts?|bare nipples?|across \{recpos\} nipples|on \{recpos\} nipples|chest harness|nipple clamps|clothespins on \{recpos\} nipples|suction cups)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresTopOff = true;
+  }
+
+  if (
+    !eff.requiresBottomOn &&
+    !eff.requiresUnderwearOn &&
+    !eff.requiresDiaper &&
+    (/\b(bare (?:ass|butt|buttocks|skin|hips|thighs|lower body|waist-down|from the waist down)|completely nude|nude body|without a stitch)\b/.test(
+      lower
+    ) ||
+      params.category === 'penetrative' ||
+      params.category === 'oral' ||
+      params.category === 'anal')
+  ) {
+    eff.requiresBottomOff = true;
+  }
+
+  if (
+    !eff.requiresUnderwearOn &&
+    !eff.requiresDiaper &&
+    (/\b(bare (?:ass|butt|buttocks|waist-down|from the waist down)|completely nude|\{recoraltarget\}|\{recinternal\}|\{penisintovagina\}|\{analpenetrator\}|licks \{rec|mouth over \{rec|tongue against \{rec)\b/.test(
+      lower
+    ) ||
+      params.category === 'penetrative' ||
+      params.category === 'oral' ||
+      params.category === 'anal')
+  ) {
+    eff.requiresUnderwearOff = true;
+  }
+
+  if (
+    params.category === 'penetrative' ||
+    params.category === 'oral' ||
+    (/\b(\{penisintovagina\}|\{penisinvaginaaction\}|\{bothoralgen\}|\{recoraltarget\}|\{recinternal\}|\{recgen\}|\{externalrubspot\} directly against)\b/.test(
+      lower
+    ) &&
+      !eff.requiresDiaper &&
+      params.category !== 'abdl')
+  ) {
+    eff.requiresExposedGenitals = true;
+  }
+
+  if (
+    params.category === 'penetrative' ||
+    /\b(\{penisintovagina\}|\{penisinvaginaaction\}|\{bothoralgen\}|\{leadoraltarget\}|\{leadexternalrubspot\})\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresExposedGenitalsLead = true;
+  }
+
+  // Anal prep & gentle bare-skin impact can adapt with diaper pull-down instructions
+  if (
+    !eff.adaptsDiaperPullDown &&
+    params.category === 'anal' &&
+    !eff.setsWrists &&
+    !/\b(bare from the waist down|completely nude|strapless saddle|hogtie)\b/.test(
+      lower
+    )
+  ) {
+    eff.adaptsDiaperPullDown = true;
+  }
+
+  // Speech / Silent rule
+  if (
+    /\b(stay completely silent|not to speak a single word|forbids speaking|without speaking|silently obey|silent countdown)\b/.test(
+      lower
+    ) &&
+    !/\blifts silence\b/.test(lower)
+  ) {
+    eff.setsSilent = true;
+  }
+  if (/\blifts silence|speak completely freely\b/.test(lower)) {
+    eff.clearsSilent = true;
+  }
+
+  if (
+    !eff.setsSilent &&
+    /\b(ask cleanly|say ['"“]|answers? out loud|replies? out loud|repeat(?:ing)? out loud|repeat this|count(?:ing)? out loud|count(?:ing)? backwards|confession out loud|whispers? (?:back|one|two|a )|begs? aloud|speaks? clearly|tells? \{lead\} what|says? ["'“]yes)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresSpeechRec = true;
+  }
+
+  // Lead speech requirement (spoken dirty talk, commands, praise, narration)
+  if (
+    params.category === 'verbal_dirty' ||
+    params.category === 'power_commands' ||
+    /\b(\{lead\} (?:whispers|murmurs|describes|narrates|speaks|tells|commands|asks|praises|teases|counts|dictates|gives clear spoken|talks \{rec\} through))\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresSpeechLead = true;
+  }
+
+  // Lead sight requirement
+  if (
+    params.tags.includes('Eye Contact') ||
+    /\b(\{lead\} (?:watches|stares|looks|maintains eye contact|locks eyes|inspects|reads|guides \{rec\} to a mirror)|watching each other|mirror)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresSightLead = true;
+  }
+
+  // Lead free-hands requirement
+  if (
+    params.category === 'impact' ||
+    params.category === 'bondage' ||
+    /\b(\{lead\} (?:ties|cuffs|binds|spanks|paddles|flogs|crops|canes|straps|unbuttons|slides|traces|massages|strokes|fingers|holds|guides|applies|drips|pours|clips|places|fastens|tapes|buckles|clips|unclips))\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresFreeHandsLead = true;
+  }
+
+  // Posture tracking
+  if (/\b(kneel|kneels|kneeling)\b/.test(lower) && /\b\{rec\}/.test(lower)) {
+    if (
+      /\{rec\} kneels|\{rec\} to kneel|kneeling \{rec\}|collared \{rec\} to kneel/.test(
+        lower
+      )
+    ) {
+      eff.setsPosture = 'kneeling';
+    }
+  } else if (/\bface-down|prone|stomach-down\b/.test(lower)) {
+    eff.setsPosture = 'face_down';
+  } else if (/\bface-up|lies flat on \{pos\} back|lie on \{pos\} back\b/.test(lower)) {
+    eff.setsPosture = 'face_up';
+  } else if (/\bon hands and knees\b/.test(lower)) {
+    eff.setsPosture = 'all_fours';
+  }
+
+  // Receiver sight requirement
+  const closesEyesPrompt =
+    /\b(eyes closed|eyes shut|eyes-shut|blindfold|blindfolded)\b/.test(lower);
+  if (
+    !eff.setsBlindfold &&
+    !closesEyesPrompt &&
+    (params.tags.includes('Eye Contact') ||
+      /\b(eye contact|locks? eyes|eyes locked|keep eyes|eyes fixed|eyes open|unbroken gaze|steady gaze|maintains? gaze|gaze into|mirror|watches? helplessly|watches? in|watches? closely|\{rec\} watches|\{rec\} looks|look straight into|look straight down|look at me|don’t look away|don't look away|eye-to-eye|eye-level|eyes raised up|eyes lowered|stare|stares|watching each other|watching and being watched|read aloud)\b/.test(
+        lower
+      ))
+  ) {
+    eff.requiresSightRec = true;
+  }
+
+  if (
+    /\b(\{rec\} traces|\{rec\} massages|\{rec\} unbuttons|\{rec\} slides off|\{rec\} grips|\{rec\} holds the toy|\{rec\} places both hands|\{rec\} feeds|\{rec\} hands the toy|\{rec\} works the toy|\{rec\} brings a fresh glass|\{rec\} strokes \{lead|\{rec\} wraps \{pos\} hand)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresFreeHandsRec = true;
+  }
+
+  if (
+    /\b(\{rec\} crawls|\{rec\} stands tall|\{rec\} walks|\{rec\} steps|\{rec\} turns a quarter-turn|\{rec\} straddles|\{rec\} climbs astride|\{rec\} squats)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresMobilityRec = true;
+  }
+
+  if (/\b(over clothes|through clothing|over clothing|unbuttons|slides off one outer garment|removes one outer layer)\b/.test(lower)) {
+    eff.requiresOverClothes = true;
+  }
+
+  if (
+    !eff.requiresNude &&
+    /\b(completely nude|without a stitch|naked from head to toe|both naked)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresNude = true;
+  }
+
+  return eff;
+}

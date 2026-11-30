@@ -1,0 +1,145 @@
+import React from 'react';
+import {
+  AlertTriangle,
+  Compass,
+  KeyRound,
+  Layers,
+  ShieldCheck,
+} from 'lucide-react';
+
+interface RulesViewProps {
+  onBack: () => void;
+  backLabel: string;
+}
+
+export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
+  return (
+    <main className="max-w-[960px] mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col gap-7">
+      {/* Illustrated Tabletop Header */}
+      <section className="relative rounded-2xl overflow-hidden game-board-panel border-2 border-[#F4C653]/45 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-xl">
+        <img
+          src="/src/assets/images/velvet_token_pouch_1795709234606.jpg"
+          alt="Velvet token pouch with gold coins and keys on emerald felt"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none select-none"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0A2920]/95 via-[#0E3126]/85 to-[#211311]/85 pointer-events-none" />
+
+        <div className="relative z-10">
+          <p className="text-xs font-semibold text-[#F4C653] mb-1">
+            Tabletop Field Guide
+          </p>
+          <h1 className="font-display text-3xl font-semibold text-[#FDF8F0] mb-1.5">
+            How The Velvet Vault Plays
+          </h1>
+          <p className="text-sm text-[#D6EBE3] max-w-[54ch]">
+            A competitive race across 4 locked boudoir rooms on 20-, 32-, or
+            40-step routes scaled by Session Pace—take higher-tier cards to
+            move faster, bank Keys, and unlock the Finale first.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onBack}
+          className="relative z-10 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D99B26] to-[#F4C653] hover:from-[#C08519] hover:to-[#E5B842] text-xs font-bold text-[#231412] transition-all shadow-md whitespace-nowrap shrink-0 self-start sm:self-center"
+        >
+          {backLabel}
+        </button>
+      </section>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <section className="rounded-2xl game-board-panel border-2 border-[#F4C653]/40 overflow-hidden">
+          <div className="h-1.5 bg-gradient-to-r from-[#B47D1E] to-[#F4C653]" />
+          <div className="p-6">
+            <h2 className="font-display text-xl font-semibold text-[#FDF8F0] mb-2 flex items-center gap-2">
+              <Layers className="w-5 h-5 text-[#F4C653] shrink-0" />
+              <span>01. Higher-Tier Cards Roll Bigger Dice</span>
+            </h2>
+            <p className="text-sm text-[#D6EBE3] leading-relaxed">
+              Each turn deals 3 cards trading difficulty for movement die odds:
+              Steady Step (gentler tier, always rolls 1–2 Spaces, Alarm-free),
+              Room Match (tier die up to 1–5 Spaces), and{' '}
+              <strong className="text-[#F4C653]">High-Tier Push</strong>{' '}
+              (Tier 3 rolls 2–5, Tier 4 rolls 2–6 Spaces &amp; extra Hold Keys).
+              You get <strong className="text-[#FDF8F0]">1 Free Card Swap</strong>{' '}
+              each turn; extra swaps cost Keys.
+            </p>
+          </div>
+        </section>
+
+        <section className="rounded-2xl game-board-panel border-2 border-[#34D399]/40 overflow-hidden">
+          <div className="h-1.5 bg-gradient-to-r from-[#0E7454] to-[#34D399]" />
+          <div className="p-6">
+            <h2 className="font-display text-xl font-semibold text-[#FDF8F0] mb-2 flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-[#6EE7B7] shrink-0" />
+              <span>02. Bank Personal Keys &amp; Push Your Luck</span>
+            </h2>
+            <p className="text-sm text-[#D6EBE3] leading-relaxed">
+              Partners alternate turns back and forth. Each partner keeps their
+              own safe Key purse plus their live Hold Pot &amp; Streak across
+              turns—Bank to lock Keys in safely, or keep your Hold Pot &amp;
+              Streak warm to grow +1 / +1 / +2 / +3 bonuses on your next turn.
+              Banking a{' '}
+              <strong className="text-[#6EE7B7]">Big Haul (6+ Pot Keys)</strong>{' '}
+              adds +2 Bonus Keys cleanly with zero Alarm added.
+            </p>
+          </div>
+        </section>
+
+        <section className="rounded-2xl game-board-panel border-2 border-[#FB7185]/40 overflow-hidden">
+          <div className="h-1.5 bg-gradient-to-r from-[#9E1F32] to-[#FB7185]" />
+          <div className="p-6">
+            <h2 className="font-display text-xl font-semibold text-[#FDF8F0] mb-2 flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-[#FDA4AF] shrink-0" />
+              <span>03. Required Traps &amp; Room Gates</span>
+            </h2>
+            <p className="text-sm text-[#D6EBE3] leading-relaxed">
+              Traps drawn from the pouch or board tiles are{' '}
+              <strong className="text-[#FDA4AF]">required</strong> on your next
+              card and award Bonus Hold Keys when confirmed (vision prompts are
+              filtered out while blindfolded). Reach a Gate and{' '}
+              <strong className="text-[#FDE68A]">
+                spend your Personal Keys
+              </strong>{' '}
+              to unlock the next room! Hitting 2 Alarms Busts your unbanked pot.
+            </p>
+          </div>
+        </section>
+
+        <section className="rounded-2xl game-board-panel border-2 border-[#60A5FA]/40 overflow-hidden">
+          <div className="h-1.5 bg-gradient-to-r from-[#1D4ED8] to-[#38BDF8]" />
+          <div className="p-6">
+            <h2 className="font-display text-xl font-semibold text-[#FDF8F0] mb-2 flex items-center gap-2">
+              <Compass className="w-5 h-5 text-[#7DD3FC] shrink-0" />
+              <span>04. Sensual Board Tiles &amp; Combined Victory</span>
+            </h2>
+            <p className="text-sm text-[#D6EBE3] leading-relaxed">
+              Choose between the Serpentine Estate, Twin-Wing Manor, or Grand
+              Spiral Sanctum (20 steps on Quick, 32 on Standard, or 40 on
+              Extended). Stepping stones trigger Elixir Key Caches, Rose
+              Blindfold Havens, Silk Cuffs Traps, Desire Fountains, and Passion
+              Leaps. Unlocking the Final Vault awards{' '}
+              <strong className="text-[#F4C653]">+8 Finish Bonus</strong>—added
+              to each partner&apos;s{' '}
+              <strong className="text-[#6EE7B7]">Total Keys Received</strong>{' '}
+              (+1 pt each) to crown the overall winner!
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <section className="rounded-2xl game-board-panel border-2 border-[#34D399]/35 p-6">
+        <h2 className="font-display text-lg font-semibold text-[#FDF8F0] mb-2 flex items-center gap-2">
+          <ShieldCheck className="w-5 h-5 text-[#6EE7B7] shrink-0" />
+          <span>Zero-Penalty Consent &amp; Scene Memory</span>
+        </h2>
+        <p className="text-sm text-[#D6EBE3] leading-relaxed">
+          Every card honors each partner&apos;s individual comfort profile,
+          available items, and active Scene Memory (restraints, blindfolds,
+          diapers, postures). You can deal 3 fresh cards or pass an active card
+          anytime with zero penalty, or adjust Limits &amp; Gear mid-session.
+        </p>
+      </section>
+    </main>
+  );
+};

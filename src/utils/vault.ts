@@ -1,0 +1,1770 @@
+import {
+  BoardConfig,
+  BoardLayoutStyle,
+  BoardRoomSlot,
+  BoardSpecialTileKind,
+  CategoryId,
+  GameSession,
+  IntensityTier,
+  PartnerSceneState,
+  PartnerVaultProgress,
+  PawnColorId,
+  PawnTokenIcon,
+  SessionLimits,
+  SessionPace,
+  VaultChoiceRole,
+  VaultRelic,
+  VaultRelicId,
+  VaultRoomNode,
+  VaultState,
+  VaultToken,
+  VaultTokenKind,
+  VaultTrap,
+} from '../types/game';
+import {
+  BOARD_MAP_SERPENTINE_IMG,
+  BOARD_MAP_SPIRAL_IMG,
+  BOARD_MAP_TWIN_WINGS_IMG,
+  TILE_SENSUAL_CUFFS_IMG,
+  TILE_SENSUAL_ELIXIR_IMG,
+  TILE_SENSUAL_ROSE_IMG,
+} from './cardArt';
+
+export const VAULT_RELICS: VaultRelic[] = [
+  {
+    id: 'skeleton_key',
+    name: 'Skeleton Key',
+    description:
+      'Once per room, peek at the next hidden Token in the pouch before choosing to Bank or Push.',
+  },
+  {
+    id: 'velvet_glove',
+    name: 'Velvet Glove',
+    description:
+      'Automatically blocks the first Alarm drawn in each room, turning it into +1 Hold Key instead.',
+  },
+  {
+    id: 'double_lockpick',
+    name: 'Master Lockpick',
+    description:
+      'Room Match cards add +1 Personal Key straight to your Key purse (safe from Busts).',
+  },
+  {
+    id: 'steady_pulse',
+    name: 'Steady Pulse',
+    description:
+      'Start every newly unlocked room with +1 bonus Personal Key in your purse.',
+  },
+  {
+    id: 'safe_haven',
+    name: 'Velvet Insurance',
+    description:
+      'If a streak Busts on 2 Alarms, salvage half your Hold Keys (min 2) instead of 1.',
+  },
+  {
+    id: 'master_keychain',
+    name: 'Master Keychain',
+    description:
+      'Lowers the Big Haul threshold from 6 to 5 Keys (5+ grants +2 Bonus Keys cleanly).',
+  },
+];
+
+export const VAULT_RELIC_BY_ID: Record<VaultRelicId, VaultRelic> =
+  Object.fromEntries(VAULT_RELICS.map((r) => [r.id, r])) as Record<
+    VaultRelicId,
+    VaultRelic
+  >;
+
+const CATEGORY_ROOM_THEMES: Record<
+  CategoryId,
+  { name: string; tag: VaultRoomNode['bonusTag']; flavor: string }
+> = {
+  connection: {
+    name: 'Candlelit Salon',
+    tag: 'Kissing',
+    flavor:
+      'Slow eye contact, breath sync, and lingering kisses open the first tumblers.',
+  },
+  sensation: {
+    name: 'Mirror Alcove',
+    tag: 'Sensory',
+    flavor:
+      'Blindfolds, temperature contrasts, and featherlight teasing echo through this room.',
+  },
+  bondage: {
+    name: 'Silk Parlor',
+    tag: 'Restraint',
+    flavor:
+      'Soft ties, held stillness, and willing restraint crack the heavy brass bolts.',
+  },
+  impact: {
+    name: 'Crimson Study',
+    tag: 'Impact',
+    flavor:
+      'Warm palm rhythm and stinging cadence shake the door latch loose.',
+  },
+  verbal_dirty: {
+    name: 'Whisper Gallery',
+    tag: 'Verbal',
+    flavor:
+      'Explicit confessions and breathless praise resonate inside the walls.',
+  },
+  power_commands: {
+    name: 'Sovereign Hall',
+    tag: 'Power',
+    flavor:
+      'Clear commands, poised posture, and permission checks unlock the seal.',
+  },
+  roleplay: {
+    name: 'Masquerade Lounge',
+    tag: 'Roleplay',
+    flavor:
+      'Step into character and play out the scenario to slip the latch.',
+  },
+  oral: {
+    name: 'Velvet Divan',
+    tag: 'Oral',
+    flavor: 'Unhurried mouth and tongue devotion drives the lock open.',
+  },
+  penetrative: {
+    name: 'Sanctum Alcove',
+    tag: 'Penetrative',
+    flavor:
+      'Deep shared rhythm and synchronized pace unlock the final tumblers.',
+  },
+  anal: {
+    name: 'Obsidian Chamber',
+    tag: 'Anal',
+    flavor: 'Patient warm-up and careful depth unlock the hidden bolt.',
+  },
+  toys: {
+    name: 'Artisan Vault',
+    tag: 'Toys',
+    flavor: 'Targeted vibration and warm oils amplify your progress.',
+  },
+  abdl: {
+    name: 'Plush Nursery',
+    tag: 'ABDL',
+    flavor: 'Cozy padding, gentle teasing, and attentive care unlock the door.',
+  },
+  aftercare: {
+    name: 'Fireside Haven',
+    tag: 'Aftercare',
+    flavor:
+      'Warm closeness and steady breathing restore calm and unlock cleanly.',
+  },
+};
+
+export const BANK_MIN_KEYS = 1;
+export const BIG_HAUL_THRESHOLD = 6;
+export const FIRST_TO_FINISH_BONUS = 8;
+
+export interface PartnerVictoryScore {
+  partnerIndex: 0 | 1;
+  name: string;
+  position: number;
+  keysReceived: number;
+  arrivedFirst: boolean;
+  finishBonus: number;
+  totalScore: number;
+  roomsCompleted: number;
+}
+
+export interface VaultVictorySummary {
+  firstToFinishIndex: 0 | 1 | null;
+  winnerIndex: 0 | 1;
+  loserIndex: 0 | 1;
+  scoreMargin: number;
+  scores: [PartnerVictoryScore, PartnerVictoryScore];
+}
+
+export function getPartnerTotalKeysReceived(
+  session: GameSession,
+  partnerIndex: 0 | 1
+): number {
+  const prog = session.vault.partnerProgress[partnerIndex];
+  if (typeof prog.totalKeysReceived === 'number') {
+    return prog.totalKeysReceived;
+  }
+  const spentFromCompleted = prog.completedRoomIds.reduce((sum, roomId) => {
+    const node = session.vault.nodes[roomId];
+    return sum + (node?.lockTarget ?? 0);
+  }, 0);
+  return Math.max(0, prog.keys - 1 + spentFromCompleted);
+}
+
+export function computeVaultVictorySummary(
+  session: GameSession,
+  overrideFirstFinishIndex?: 0 | 1 | null
+): VaultVictorySummary {
+  const firstToFinishIndex =
+    overrideFirstFinishIndex !== undefined
+      ? overrideFirstFinishIndex
+      : session.vault.firstToFinishPartnerIndex ??
+        session.vault.winnerPartnerIndex ??
+        null;
+
+  const makeScore = (idx: 0 | 1): PartnerVictoryScore => {
+    const prog = session.vault.partnerProgress[idx];
+    const keysReceived = getPartnerTotalKeysReceived(session, idx);
+    const arrivedFirst = firstToFinishIndex === idx;
+    const finishBonus = arrivedFirst ? FIRST_TO_FINISH_BONUS : 0;
+    return {
+      partnerIndex: idx,
+      name: session.partners[idx].name,
+      position: prog.position,
+      keysReceived,
+      arrivedFirst,
+      finishBonus,
+      totalScore: keysReceived + finishBonus,
+      roomsCompleted: prog.completedRoomIds.length,
+    };
+  };
+
+  const s0 = makeScore(0);
+  const s1 = makeScore(1);
+
+  let winnerIndex: 0 | 1;
+  if (s0.totalScore > s1.totalScore) {
+    winnerIndex = 0;
+  } else if (s1.totalScore > s0.totalScore) {
+    winnerIndex = 1;
+  } else {
+    winnerIndex = firstToFinishIndex ?? 0;
+  }
+  const loserIndex: 0 | 1 = winnerIndex === 0 ? 1 : 0;
+  const scoreMargin = Math.abs(s0.totalScore - s1.totalScore);
+
+  return {
+    firstToFinishIndex,
+    winnerIndex,
+    loserIndex,
+    scoreMargin,
+    scores: [s0, s1],
+  };
+}
+
+export function getStreakBonusKeys(streakSteps: number): number {
+  if (streakSteps <= 1) return 0;
+  if (streakSteps <= 3) return 1;
+  if (streakSteps === 4) return 2;
+  return 3;
+}
+
+export function getTierDieFaces(
+  tier: IntensityTier
+): [number, number, number, number, number, number] {
+  switch (tier) {
+    case 1:
+      return [1, 1, 2, 2, 3, 3];
+    case 2:
+      return [1, 2, 2, 3, 3, 4];
+    case 3:
+      return [2, 2, 3, 3, 4, 5];
+    case 4:
+      return [2, 3, 4, 4, 5, 6];
+  }
+}
+
+export function getDieRangeLabel(tier: IntensityTier): string {
+  const faces = getTierDieFaces(tier);
+  return `Roll ${faces[0]}–${faces[faces.length - 1]}`;
+}
+
+export function getChoiceDieFaces(
+  role: VaultChoiceRole,
+  tier: IntensityTier
+): [number, number, number, number, number, number] {
+  if (role === 'safe_step') {
+    return [1, 1, 1, 2, 2, 2];
+  }
+  return getTierDieFaces(tier);
+}
+
+export function getChoiceDieRangeLabel(
+  role: VaultChoiceRole,
+  tier: IntensityTier
+): string {
+  const faces = getChoiceDieFaces(role, tier);
+  return `Roll ${faces[0]}–${faces[faces.length - 1]}`;
+}
+
+/**
+ * Room-by-room card Tier progression based on the receiver's max allowed Tier:
+ * - Tier 4 allowed: Room 1 -> T1, Room 2 -> T2, Room 3 -> T3, Room 4 -> T4
+ * - Tier 3 max:     Room 1 -> T1, Room 2 -> T2, Room 3 -> T3, Room 4 -> T3
+ * - Tier 2 max:     Room 1 -> T1, Room 2 -> T1, Room 3 -> T2, Room 4 -> T2
+ * - Tier 1 max:     Rooms 1–4 -> T1
+ */
+export function getRoomCardTier(
+  roomStage: IntensityTier,
+  maxAllowedTier: IntensityTier
+): IntensityTier {
+  if (maxAllowedTier <= 1) return 1;
+  if (maxAllowedTier === 2) return roomStage <= 2 ? 1 : 2;
+  if (maxAllowedTier === 3) return (roomStage >= 3 ? 3 : roomStage) as IntensityTier;
+  return roomStage;
+}
+
+export function rollTierMovementDie(tier: IntensityTier): {
+  roll: number;
+  tier: IntensityTier;
+  faces: [number, number, number, number, number, number];
+  isSafeStep?: boolean;
+  timestamp: number;
+} {
+  const faces = getTierDieFaces(tier);
+  const roll = faces[Math.floor(Math.random() * faces.length)];
+  return {
+    roll,
+    tier,
+    faces,
+    isSafeStep: false,
+    timestamp: Date.now(),
+  };
+}
+
+export function rollChoiceMovementDie(
+  role: VaultChoiceRole,
+  tier: IntensityTier
+): {
+  roll: number;
+  tier: IntensityTier;
+  faces: [number, number, number, number, number, number];
+  isSafeStep: boolean;
+  timestamp: number;
+} {
+  const isSafeStep = role === 'safe_step';
+  const faces = getChoiceDieFaces(role, tier);
+  const roll = faces[Math.floor(Math.random() * faces.length)];
+  return {
+    roll,
+    tier: isSafeStep ? 1 : tier,
+    faces,
+    isSafeStep,
+    timestamp: Date.now(),
+  };
+}
+
+export const PACE_LOCK_TARGETS: Record<
+  SessionPace,
+  [number, number, number, number]
+> = {
+  quick: [4, 5, 6, 8],
+  standard: [4, 5, 6, 8],
+  extended: [4, 5, 6, 8],
+};
+
+export const PACE_SPACES_PER_ROOM: Record<SessionPace, number> = {
+  quick: 5,
+  standard: 8,
+  extended: 10,
+};
+
+function shuffleLocal<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+export function buildRoomTokenBag(stage: IntensityTier): VaultTokenKind[] {
+  const base: VaultTokenKind[] =
+    stage === 1
+      ? [
+          'alarm',
+          'alarm',
+          'alarm',
+          'alarm',
+          'trap_wire',
+          'trap_wire',
+          'key_surge',
+          'key_surge',
+          'streak_spark',
+          'calm_breath',
+        ]
+      : [
+          'alarm',
+          'alarm',
+          'alarm',
+          'alarm',
+          'alarm',
+          'trap_wire',
+          'trap_wire',
+          'key_surge',
+          'streak_spark',
+          'calm_breath',
+        ];
+  return shuffleLocal(base);
+}
+
+export function describeToken(kind: VaultTokenKind, indexSeed = 0): VaultToken {
+  const id = `tok_${kind}_${Date.now().toString(36)}_${indexSeed}`;
+  switch (kind) {
+    case 'key_surge':
+      return {
+        id,
+        kind,
+        label: 'Key Surge',
+        detail: '+1 extra Hold Key added to your streak pot.',
+      };
+    case 'streak_spark':
+      return {
+        id,
+        kind,
+        label: 'Passion Leap',
+        detail:
+          'Advances +1 extra space on the board & climbs +1 Streak Step (+1/+2/+3/+5 Bonus Keys)!',
+      };
+    case 'trap_wire':
+      return {
+        id,
+        kind,
+        label: 'Trap Wire',
+        detail:
+          'Tripped a boundary-safe Trap onto your next card (clear it for +1 Hold Key).',
+      };
+    case 'calm_breath':
+      return {
+        id,
+        kind,
+        label: 'Calm Breath',
+        detail: 'Clears 1 active Alarm (or adds +1 Hold Key if clear).',
+      };
+    case 'alarm':
+      return {
+        id,
+        kind,
+        label: 'Alarm Trip',
+        detail:
+          'Alarm ticked up! Reach 2 Alarms before banking and your streak Busts.',
+      };
+  }
+}
+
+export function pickBoundarySafeTrap(
+  limits: SessionLimits,
+  recState?: PartnerSceneState,
+  leadState?: PartnerSceneState
+): VaultTrap {
+  const candidates: Array<Omit<VaultTrap, 'turnsRemaining'>> = [];
+
+  const blindfoldAllowed =
+    !recState?.blindfolded &&
+    limits.availableItems.blindfold !== false &&
+    (limits.partnerComfort[0].enabledSubThemes.blindfold_play !== false ||
+      limits.partnerComfort[1].enabledSubThemes.blindfold_play !== false);
+
+  if (blindfoldAllowed) {
+    candidates.push({
+      id: 'trap_blindfold',
+      title: 'Velvet Blindfold Tripwire',
+      description:
+        'Perform the next card with the receiver blindfolded (or eyes closed) to clear the trap (+1 Hold Key).',
+      bonusKeysOnClear: 1,
+    });
+  }
+
+  const silenceAllowed =
+    !recState?.silentRule &&
+    limits.partnerComfort[0].enabledSubThemes.silence_control !== false &&
+    limits.partnerComfort[1].enabledSubThemes.silence_control !== false;
+
+  if (silenceAllowed) {
+    candidates.push({
+      id: 'trap_silence',
+      title: 'Hushed Corridor Seal',
+      description:
+        'Receiver stays silent during the next action card—completing it clears the trap (+1 Hold Key).',
+      bonusKeysOnClear: 1,
+    });
+  }
+
+  const collarAllowed =
+    !recState?.collared &&
+    limits.availableItems.collar !== false &&
+    (limits.partnerComfort[0].enabledSubThemes.collar_leash !== false ||
+      limits.partnerComfort[1].enabledSubThemes.collar_leash !== false);
+
+  if (collarAllowed) {
+    candidates.push({
+      id: 'trap_collar',
+      title: 'Velvet Collar Latch',
+      description:
+        'Clip on a light collar (or gentle hand-on-neck hold) for the next card to clear the trap (+1 Hold Key).',
+      bonusKeysOnClear: 1,
+    });
+  }
+
+  if (!recState || recState.wristsBound === null) {
+    candidates.push({
+      id: 'trap_hands_off',
+      title: 'Hands-Off Restraint Wire',
+      description:
+        'Receiver keeps hands resting behind their back or flat on the bed during the next card (+1 Hold Key on clear).',
+      bonusKeysOnClear: 1,
+    });
+  }
+
+  candidates.push({
+    id: 'trap_full_timer',
+    title: 'Slow-Motion Bolt',
+    description:
+      'No rushing—take the full guide timer (or at least 45 slow seconds) on the next card (+1 Hold Key on clear).',
+    bonusKeysOnClear: 1,
+  });
+
+  if (!recState?.blindfolded && !leadState?.blindfolded) {
+    candidates.push({
+      id: 'trap_eye_lock',
+      title: 'Unblinking Gaze Lock',
+      description:
+        'Hold steady eye contact throughout the next card whenever angles allow (+1 Hold Key on clear).',
+      bonusKeysOnClear: 1,
+    });
+  }
+
+  const picked = candidates[Math.floor(Math.random() * candidates.length)];
+  return {
+    ...picked,
+    turnsRemaining: 1,
+  };
+}
+
+// =========================================================================
+// 2D SENSUAL BOARDS — 3 DISTINCT LAYOUTS, PATH COORDINATES & SPACE COUNTS
+// =========================================================================
+
+export interface BoardPathNode {
+  nodeId: string;
+  roomId: string;
+  stage: IntensityTier;
+  routeStep: number; // 0 = Start, 1..routeLength
+  localSpace: number; // 0 = Start, 1..spacesPerRoom
+  displayNumber: number; // Visible step # on board
+  x: number; // 0..100 %
+  y: number; // 0..100 %
+  isStart?: boolean;
+  isGate?: boolean;
+  isFinal?: boolean;
+  wing?: 'left' | 'right';
+}
+
+export interface BoardPathEdge {
+  fromId: string;
+  toId: string;
+  dashed?: boolean;
+  wing?: 'left' | 'right';
+}
+
+export interface BoardLayoutSpec {
+  id: BoardLayoutStyle;
+  label: string;
+  subtitle: string;
+  spacesLabel: string;
+  spacesPerRoom: number;
+  totalBoardSpaces: number;
+  routeLength: number;
+  mapImage: string;
+  nodes: BoardPathNode[];
+  edges: BoardPathEdge[];
+}
+
+export interface JewelTilePalette {
+  name: string;
+  bgClass: string;
+  borderClass: string;
+  textClass: string;
+}
+
+export const JEWEL_TILE_PALETTE: JewelTilePalette[] = [
+  {
+    name: 'Crimson Velvet',
+    bgClass: 'bg-gradient-to-br from-[#BE123C]/92 to-[#6B0A22]/95',
+    borderClass: 'border-[#FDA4AF]/80',
+    textClass: 'text-[#FFF1F2]',
+  },
+  {
+    name: 'Gilded Amber',
+    bgClass: 'bg-gradient-to-br from-[#D97706]/92 to-[#78350F]/95',
+    borderClass: 'border-[#FDE68A]/85',
+    textClass: 'text-[#FFFBEB]',
+  },
+  {
+    name: 'Royal Plum',
+    bgClass: 'bg-gradient-to-br from-[#7E22CE]/92 to-[#4C1D95]/95',
+    borderClass: 'border-[#D8B4FE]/80',
+    textClass: 'text-[#FAF5FF]',
+  },
+  {
+    name: 'Emerald Silk',
+    bgClass: 'bg-gradient-to-br from-[#059669]/92 to-[#064E3B]/95',
+    borderClass: 'border-[#6EE7B7]/80',
+    textClass: 'text-[#ECFDF5]',
+  },
+  {
+    name: 'Wine Satin',
+    bgClass: 'bg-gradient-to-br from-[#9F1239]/92 to-[#4C0519]/95',
+    borderClass: 'border-[#FBCFE8]/80',
+    textClass: 'text-[#FDF2F8]',
+  },
+  {
+    name: 'Midnight Sapphire',
+    bgClass: 'bg-gradient-to-br from-[#1D4ED8]/92 to-[#1E3A8A]/95',
+    borderClass: 'border-[#93C5FD]/80',
+    textClass: 'text-[#EFF6FF]',
+  },
+];
+
+export function getJewelTilePalette(spaceNumber: number): JewelTilePalette {
+  return JEWEL_TILE_PALETTE[
+    (Math.max(1, spaceNumber) - 1) % JEWEL_TILE_PALETTE.length
+  ];
+}
+
+const WINDING_COORDS: Array<[number, number]> = [
+  // Row 1 (s1_foyer: 1..8)
+  [23, 91],
+  [33, 89],
+  [43, 91],
+  [53, 89],
+  [63, 91],
+  [73, 89],
+  [82, 85],
+  [86, 77],
+  // Row 2 (s2_left: 9..16)
+  [79, 69],
+  [69, 67],
+  [59, 69],
+  [49, 67],
+  [39, 69],
+  [29, 67],
+  [19, 64],
+  [14, 56],
+  // Row 3 (s3_left: 17..24)
+  [20, 47],
+  [30, 45],
+  [40, 47],
+  [50, 45],
+  [60, 47],
+  [70, 45],
+  [80, 41],
+  [85, 33],
+  // Row 4 (s4_vault: 25..32)
+  [78, 25],
+  [68, 22],
+  [58, 24],
+  [47, 22],
+  [36, 20],
+  [29, 13],
+  [39, 10],
+  [50, 12],
+];
+
+const SPIRAL_COORDS: Array<[number, number]> = [
+  // Outer Ring West (s1_foyer: 1..10)
+  [38, 91],
+  [27, 87],
+  [18, 80],
+  [12, 70],
+  [10, 59],
+  [10, 47],
+  [12, 35],
+  [17, 24],
+  [25, 16],
+  [36, 11],
+  // Outer Ring East (s2_left: 11..20)
+  [49, 9],
+  [62, 10],
+  [74, 14],
+  [83, 22],
+  [89, 32],
+  [91, 44],
+  [90, 56],
+  [86, 68],
+  [79, 78],
+  [69, 85],
+  // Middle Ring (s3_left: 21..30)
+  [57, 83],
+  [44, 80],
+  [33, 74],
+  [25, 65],
+  [22, 54],
+  [23, 42],
+  [28, 31],
+  [37, 23],
+  [49, 20],
+  [61, 22],
+  // Inner Ring into Glowing Center Vault (s4_vault: 31..40)
+  [71, 28],
+  [77, 38],
+  [77, 51],
+  [72, 62],
+  [62, 69],
+  [49, 70],
+  [38, 63],
+  [35, 51],
+  [40, 40],
+  [50, 49],
+];
+
+function buildLinearBoardSpec(params: {
+  id: 'winding_path' | 'spiral_vault';
+  label: string;
+  subtitle: string;
+  spacesLabel: string;
+  spacesPerRoom: number;
+  mapImage: string;
+  startCoord: [number, number];
+  coords: Array<[number, number]>;
+}): BoardLayoutSpec {
+  const {
+    id,
+    label,
+    subtitle,
+    spacesLabel,
+    spacesPerRoom,
+    mapImage,
+    startCoord,
+    coords,
+  } = params;
+  const roomIds = ['s1_foyer', 's2_left', 's3_left', 's4_vault'] as const;
+  const totalBoardSpaces = coords.length;
+
+  const nodes: BoardPathNode[] = [
+    {
+      nodeId: 'start',
+      roomId: 's1_foyer',
+      stage: 1,
+      routeStep: 0,
+      localSpace: 0,
+      displayNumber: 0,
+      x: startCoord[0],
+      y: startCoord[1],
+      isStart: true,
+    },
+  ];
+
+  const edges: BoardPathEdge[] = [];
+
+  coords.forEach(([x, y], idx) => {
+    const step = idx + 1;
+    const stageIdx = Math.floor(idx / spacesPerRoom);
+    const localSpace = (idx % spacesPerRoom) + 1;
+    const roomId = roomIds[stageIdx] ?? 's4_vault';
+    const nodeId = `${roomId}:${localSpace}`;
+    const prevNodeId = nodes[nodes.length - 1].nodeId;
+
+    nodes.push({
+      nodeId,
+      roomId,
+      stage: (stageIdx + 1) as IntensityTier,
+      routeStep: step,
+      localSpace,
+      displayNumber: step,
+      x,
+      y,
+      isGate: localSpace === spacesPerRoom,
+      isFinal: step === totalBoardSpaces,
+    });
+
+    edges.push({ fromId: prevNodeId, toId: nodeId });
+  });
+
+  return {
+    id,
+    label,
+    subtitle,
+    spacesLabel,
+    spacesPerRoom,
+    totalBoardSpaces,
+    routeLength: totalBoardSpaces,
+    mapImage,
+    nodes,
+    edges,
+  };
+}
+
+function resamplePolyline(
+  coords: Array<[number, number]>,
+  count: number
+): Array<[number, number]> {
+  if (count <= 0) return [];
+  if (coords.length === count) return coords;
+  if (coords.length === 1) return Array.from({ length: count }, () => coords[0]);
+  if (count === 1) return [coords[coords.length - 1]];
+
+  const cumDist: number[] = [0];
+  for (let i = 1; i < coords.length; i++) {
+    const dx = coords[i][0] - coords[i - 1][0];
+    const dy = coords[i][1] - coords[i - 1][1];
+    cumDist.push(cumDist[i - 1] + Math.hypot(dx, dy));
+  }
+  const totalDist = cumDist[cumDist.length - 1] || 1;
+
+  const result: Array<[number, number]> = [];
+  for (let k = 0; k < count; k++) {
+    const target = (k / (count - 1)) * totalDist;
+    let segIdx = 0;
+    while (segIdx < cumDist.length - 2 && cumDist[segIdx + 1] < target) {
+      segIdx++;
+    }
+    const d0 = cumDist[segIdx];
+    const d1 = cumDist[segIdx + 1];
+    const span = d1 - d0;
+    const t = span > 0 ? (target - d0) / span : 0;
+    const x = Math.round((coords[segIdx][0] + (coords[segIdx + 1][0] - coords[segIdx][0]) * t) * 10) / 10;
+    const y = Math.round((coords[segIdx][1] + (coords[segIdx + 1][1] - coords[segIdx][1]) * t) * 10) / 10;
+    result.push([x, y]);
+  }
+  return result;
+}
+
+function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
+  const nodes: BoardPathNode[] = [
+    {
+      nodeId: 'start',
+      roomId: 's1_foyer',
+      stage: 1,
+      routeStep: 0,
+      localSpace: 0,
+      displayNumber: 0,
+      x: 50,
+      y: 93,
+      isStart: true,
+    },
+  ];
+  const edges: BoardPathEdge[] = [];
+
+  const foyerBase: Array<[number, number]> = [
+    [43, 89],
+    [57, 85],
+    [43, 81],
+    [57, 77],
+    [45, 73],
+    [50, 68],
+  ];
+  const foyerCoords = resamplePolyline(foyerBase, spacesPerRoom);
+  foyerCoords.forEach(([x, y], idx) => {
+    const localSpace = idx + 1;
+    const nodeId = `s1_foyer:${localSpace}`;
+    const prevId = nodes[nodes.length - 1].nodeId;
+    nodes.push({
+      nodeId,
+      roomId: 's1_foyer',
+      stage: 1,
+      routeStep: localSpace,
+      localSpace,
+      displayNumber: localSpace,
+      x,
+      y,
+      isGate: localSpace === spacesPerRoom,
+    });
+    edges.push({ fromId: prevId, toId: nodeId });
+  });
+
+  const leftS2Coords = resamplePolyline(
+    [
+      [35, 65],
+      [21, 62],
+      [12, 57],
+      [22, 53],
+      [13, 49],
+      [23, 45],
+    ],
+    spacesPerRoom
+  );
+  leftS2Coords.forEach(([x, y], idx) => {
+    const localSpace = idx + 1;
+    const routeStep = spacesPerRoom + localSpace;
+    const nodeId = `s2_left:${localSpace}`;
+    const prevId = idx === 0 ? `s1_foyer:${spacesPerRoom}` : `s2_left:${localSpace - 1}`;
+    nodes.push({
+      nodeId,
+      roomId: 's2_left',
+      stage: 2,
+      routeStep,
+      localSpace,
+      displayNumber: routeStep,
+      x,
+      y,
+      isGate: localSpace === spacesPerRoom,
+      wing: 'left',
+    });
+    edges.push({ fromId: prevId, toId: nodeId, wing: 'left' });
+  });
+
+  const rightS2Coords = resamplePolyline(
+    [
+      [65, 65],
+      [79, 62],
+      [88, 57],
+      [78, 53],
+      [87, 49],
+      [77, 45],
+    ],
+    spacesPerRoom
+  );
+  rightS2Coords.forEach(([x, y], idx) => {
+    const localSpace = idx + 1;
+    const routeStep = spacesPerRoom + localSpace;
+    const nodeId = `s2_right:${localSpace}`;
+    const prevId = idx === 0 ? `s1_foyer:${spacesPerRoom}` : `s2_right:${localSpace - 1}`;
+    nodes.push({
+      nodeId,
+      roomId: 's2_right',
+      stage: 2,
+      routeStep,
+      localSpace,
+      displayNumber: routeStep,
+      x,
+      y,
+      isGate: localSpace === spacesPerRoom,
+      wing: 'right',
+    });
+    edges.push({ fromId: prevId, toId: nodeId, wing: 'right' });
+  });
+
+  const leftS3Coords = resamplePolyline(
+    [
+      [13, 41],
+      [24, 38],
+      [14, 34],
+      [23, 30],
+      [33, 28],
+      [41, 26],
+    ],
+    spacesPerRoom
+  );
+  leftS3Coords.forEach(([x, y], idx) => {
+    const localSpace = idx + 1;
+    const routeStep = spacesPerRoom * 2 + localSpace;
+    const nodeId = `s3_left:${localSpace}`;
+    const prevId = idx === 0 ? `s2_left:${spacesPerRoom}` : `s3_left:${localSpace - 1}`;
+    nodes.push({
+      nodeId,
+      roomId: 's3_left',
+      stage: 3,
+      routeStep,
+      localSpace,
+      displayNumber: routeStep,
+      x,
+      y,
+      isGate: localSpace === spacesPerRoom,
+      wing: 'left',
+    });
+    edges.push({ fromId: prevId, toId: nodeId, wing: 'left' });
+  });
+
+  const rightS3Coords = resamplePolyline(
+    [
+      [87, 41],
+      [76, 38],
+      [86, 34],
+      [77, 30],
+      [67, 28],
+      [59, 26],
+    ],
+    spacesPerRoom
+  );
+  rightS3Coords.forEach(([x, y], idx) => {
+    const localSpace = idx + 1;
+    const routeStep = spacesPerRoom * 2 + localSpace;
+    const nodeId = `s3_right:${localSpace}`;
+    const prevId = idx === 0 ? `s2_right:${spacesPerRoom}` : `s3_right:${localSpace - 1}`;
+    nodes.push({
+      nodeId,
+      roomId: 's3_right',
+      stage: 3,
+      routeStep,
+      localSpace,
+      displayNumber: routeStep,
+      x,
+      y,
+      isGate: localSpace === spacesPerRoom,
+      wing: 'right',
+    });
+    edges.push({ fromId: prevId, toId: nodeId, wing: 'right' });
+  });
+
+  const vaultCoords = resamplePolyline(
+    [
+      [50, 22],
+      [42, 18.5],
+      [57, 16],
+      [43, 13],
+      [57, 10],
+      [50, 6.5],
+    ],
+    spacesPerRoom
+  );
+  vaultCoords.forEach(([x, y], idx) => {
+    const localSpace = idx + 1;
+    const routeStep = spacesPerRoom * 3 + localSpace;
+    const nodeId = `s4_vault:${localSpace}`;
+    nodes.push({
+      nodeId,
+      roomId: 's4_vault',
+      stage: 4,
+      routeStep,
+      localSpace,
+      displayNumber: routeStep,
+      x,
+      y,
+      isGate: localSpace === spacesPerRoom,
+      isFinal: localSpace === spacesPerRoom,
+    });
+    if (idx === 0) {
+      edges.push({ fromId: `s3_left:${spacesPerRoom}`, toId: nodeId, wing: 'left' });
+      edges.push({ fromId: `s3_right:${spacesPerRoom}`, toId: nodeId, wing: 'right' });
+    } else {
+      edges.push({ fromId: `s4_vault:${localSpace - 1}`, toId: nodeId });
+    }
+  });
+
+  // Subtle dashed bridge showing Stage 2 gates can cross wings at Stage 3
+  edges.push({ fromId: `s2_left:${spacesPerRoom}`, toId: `s2_right:${spacesPerRoom}`, dashed: true });
+
+  const routeLength = spacesPerRoom * 4;
+  const totalBoardSpaces = spacesPerRoom * 6;
+
+  return {
+    id: 'twin_wings',
+    label: 'Twin-Wing Boudoir Manor',
+    subtitle:
+      `${totalBoardSpaces} distinct spaces (${routeLength}-step route) splitting into Crimson Left & Golden Right Manor Wings`,
+    spacesLabel: `${routeLength}-Step Route`,
+    spacesPerRoom,
+    totalBoardSpaces,
+    routeLength,
+    mapImage: BOARD_MAP_TWIN_WINGS_IMG,
+    nodes,
+    edges,
+  };
+}
+
+const LAYOUT_SPEC_CACHE = new Map<string, BoardLayoutSpec>();
+
+function buildLayoutSpecForPace(
+  layout: BoardLayoutStyle,
+  pace: SessionPace = 'standard'
+): BoardLayoutSpec {
+  const spacesPerRoom = PACE_SPACES_PER_ROOM[pace] ?? 8;
+  const routeLength = spacesPerRoom * 4;
+
+  if (layout === 'twin_wings') {
+    return buildTwinWingsSpec(spacesPerRoom);
+  }
+
+  if (layout === 'spiral_vault') {
+    const coords = [
+      ...resamplePolyline(SPIRAL_COORDS.slice(0, 10), spacesPerRoom),
+      ...resamplePolyline(SPIRAL_COORDS.slice(10, 20), spacesPerRoom),
+      ...resamplePolyline(SPIRAL_COORDS.slice(20, 30), spacesPerRoom),
+      ...resamplePolyline(SPIRAL_COORDS.slice(30, 40), spacesPerRoom),
+    ];
+    return buildLinearBoardSpec({
+      id: 'spiral_vault',
+      label: 'Grand Spiral Sanctum',
+      subtitle: `${routeLength}-space clockwise inward spiral closing into the center Sanctum bedchamber`,
+      spacesLabel: `${routeLength} Spaces`,
+      spacesPerRoom,
+      mapImage: BOARD_MAP_SPIRAL_IMG,
+      startCoord: [50, 93],
+      coords,
+    });
+  }
+
+  const windingCoords = [
+    ...resamplePolyline(WINDING_COORDS.slice(0, 8), spacesPerRoom),
+    ...resamplePolyline(WINDING_COORDS.slice(8, 16), spacesPerRoom),
+    ...resamplePolyline(WINDING_COORDS.slice(16, 24), spacesPerRoom),
+    ...resamplePolyline(WINDING_COORDS.slice(24, 32), spacesPerRoom),
+  ];
+  return buildLinearBoardSpec({
+    id: 'winding_path',
+    label: 'Velvet Serpentine Estate',
+    subtitle: `${routeLength}-space winding S-curve weaving from balcony terrace to canopy bed`,
+    spacesLabel: `${routeLength} Spaces`,
+    spacesPerRoom,
+    mapImage: BOARD_MAP_SERPENTINE_IMG,
+    startCoord: [14, 92],
+    coords: windingCoords,
+  });
+}
+
+export function getBoardLayoutSpec(
+  layout: BoardLayoutStyle,
+  pace: SessionPace = 'standard'
+): BoardLayoutSpec {
+  const safeLayout: BoardLayoutStyle =
+    layout === 'twin_wings' || layout === 'spiral_vault' ? layout : 'winding_path';
+  const key = `${safeLayout}:${pace}`;
+  let cached = LAYOUT_SPEC_CACHE.get(key);
+  if (!cached) {
+    cached = buildLayoutSpecForPace(safeLayout, pace);
+    LAYOUT_SPEC_CACHE.set(key, cached);
+  }
+  return cached;
+}
+
+export function getSpacesPerRoom(
+  layout: BoardLayoutStyle,
+  pace: SessionPace = 'standard'
+): number {
+  return getBoardLayoutSpec(layout, pace).spacesPerRoom;
+}
+
+export function getRouteLength(
+  layout: BoardLayoutStyle,
+  pace: SessionPace = 'standard'
+): number {
+  return getBoardLayoutSpec(layout, pace).routeLength;
+}
+
+export function resolvePartnerBoardNodeId(
+  prog: PartnerVaultProgress,
+  layout: BoardLayoutStyle,
+  pace: SessionPace = 'standard'
+): string {
+  const spec = getBoardLayoutSpec(layout, pace);
+  const clampedPos = Math.max(0, Math.min(spec.routeLength, prog.position));
+  if (clampedPos === 0) return 'start';
+
+  const stageIdx = Math.min(
+    3,
+    Math.floor((clampedPos - 1) / spec.spacesPerRoom)
+  );
+  const localSpace = ((clampedPos - 1) % spec.spacesPerRoom) + 1;
+
+  if (layout === 'twin_wings') {
+    if (stageIdx === 0) return `s1_foyer:${localSpace}`;
+    if (stageIdx === 3) return `s4_vault:${localSpace}`;
+    const stagePrefix = stageIdx === 1 ? 's2_' : 's3_';
+    if (prog.currentRoomId.startsWith(stagePrefix)) {
+      return `${prog.currentRoomId}:${localSpace}`;
+    }
+    const completedWing = prog.completedRoomIds.find((id) =>
+      id.startsWith(stagePrefix)
+    );
+    if (completedWing) return `${completedWing}:${localSpace}`;
+    return `${stagePrefix}left:${localSpace}`;
+  }
+
+  const roomIds = ['s1_foyer', 's2_left', 's3_left', 's4_vault'];
+  return `${roomIds[stageIdx]}:${localSpace}`;
+}
+
+export function getBoardLayoutOptions(pace: SessionPace = 'standard'): Array<{
+  id: BoardLayoutStyle;
+  label: string;
+  subtitle: string;
+  spacesLabel: string;
+  mapImage: string;
+}> {
+  return (['winding_path', 'twin_wings', 'spiral_vault'] as const).map((id) => {
+    const s = getBoardLayoutSpec(id, pace);
+    return {
+      id: s.id,
+      label: s.label,
+      subtitle: s.subtitle,
+      spacesLabel: s.spacesLabel,
+      mapImage: s.mapImage,
+    };
+  });
+}
+
+export const BOARD_LAYOUT_OPTIONS = getBoardLayoutOptions('standard');
+
+export const PAWN_ICON_OPTIONS: Array<{ id: PawnTokenIcon; label: string }> = [
+  { id: 'crown', label: 'Crown' },
+  { id: 'heart', label: 'Heart' },
+  { id: 'key', label: 'Key' },
+  { id: 'flame', label: 'Flame' },
+  { id: 'gem', label: 'Gem' },
+  { id: 'rose', label: 'Rose' },
+];
+
+export const PAWN_COLOR_OPTIONS: Array<{
+  id: PawnColorId;
+  label: string;
+  bgClass: string;
+  ringClass: string;
+  hex: string;
+}> = [
+  {
+    id: 'sapphire',
+    label: 'Sapphire',
+    bgClass: 'bg-[#2563EB]',
+    ringClass: 'ring-[#93C5FD]',
+    hex: '#3B82F6',
+  },
+  {
+    id: 'rose',
+    label: 'Rose',
+    bgClass: 'bg-[#DB2777]',
+    ringClass: 'ring-[#F9A8D4]',
+    hex: '#EC4899',
+  },
+  {
+    id: 'gold',
+    label: 'Gold',
+    bgClass: 'bg-[#D97706]',
+    ringClass: 'ring-[#FDE68A]',
+    hex: '#F59E0B',
+  },
+  {
+    id: 'emerald',
+    label: 'Emerald',
+    bgClass: 'bg-[#059669]',
+    ringClass: 'ring-[#6EE7B7]',
+    hex: '#10B981',
+  },
+  {
+    id: 'violet',
+    label: 'Violet',
+    bgClass: 'bg-[#7C3AED]',
+    ringClass: 'ring-[#DDD6FE]',
+    hex: '#8B5CF6',
+  },
+  {
+    id: 'ruby',
+    label: 'Ruby',
+    bgClass: 'bg-[#DC2626]',
+    ringClass: 'ring-[#FCA5A5]',
+    hex: '#EF4444',
+  },
+];
+
+export const SPECIAL_TILE_META: Record<
+  BoardSpecialTileKind,
+  {
+    label: string;
+    shortLabel: string;
+    description: string;
+    imageSrc?: string;
+    tileBg: string;
+    tileBorder: string;
+    textColor: string;
+  }
+> = {
+  none: {
+    label: 'Silk Stepping Stone',
+    shortLabel: 'Step',
+    description: 'Velvet stepping stone along your sensual boudoir route.',
+    tileBg: 'bg-[#1D1216]',
+    tileBorder: 'border-white/30',
+    textColor: 'text-[#FDF8F0]',
+  },
+  chest: {
+    label: 'Elixir Key Cache',
+    shortLabel: 'Elixir',
+    description:
+      'First pawn to reach claims +2 Personal Keys; second pawn claims +1 Key.',
+    imageSrc: TILE_SENSUAL_ELIXIR_IMG,
+    tileBg: 'bg-[#3D260F]',
+    tileBorder: 'border-[#F4C653]/90',
+    textColor: 'text-[#FDE68A]',
+  },
+  sanctuary: {
+    label: 'Rose Blindfold Haven',
+    shortLabel: 'Rose',
+    description: 'Clears 1 active Alarm (or adds +1 Calm Personal Key if clear).',
+    imageSrc: TILE_SENSUAL_ROSE_IMG,
+    tileBg: 'bg-[#3E1324]',
+    tileBorder: 'border-[#F472B6]/85',
+    textColor: 'text-[#FBCFE8]',
+  },
+  trap: {
+    label: 'Silk Cuffs Trap',
+    shortLabel: 'Cuffs',
+    description:
+      'Springs a boundary-safe Trap onto your next card (+2 Bonus Keys when cleared).',
+    imageSrc: TILE_SENSUAL_CUFFS_IMG,
+    tileBg: 'bg-[#45111D]',
+    tileBorder: 'border-[#FB7185]/90',
+    textColor: 'text-[#FECDD3]',
+  },
+  swap_fountain: {
+    label: 'Desire Fountain',
+    shortLabel: 'Swap+',
+    description: 'Grants +1 extra Free Prompt Swap for your turn.',
+    tileBg: 'bg-[#113148]',
+    tileBorder: 'border-[#38BDF8]/85',
+    textColor: 'text-[#BAE6FD]',
+  },
+  spark: {
+    label: 'Passion Leap',
+    shortLabel: 'Leap+',
+    description:
+      'Jumps your pawn +1 extra space forward toward the Gate and adds +1 Streak Step!',
+    tileBg: 'bg-[#4A1C0D]',
+    tileBorder: 'border-[#FB923C]/90',
+    textColor: 'text-[#FED7AA]',
+  },
+};
+
+export const SPECIAL_TILE_CYCLE: BoardSpecialTileKind[] = [
+  'none',
+  'chest',
+  'sanctuary',
+  'trap',
+  'swap_fountain',
+  'spark',
+];
+
+function pickDistinctCategories(limits: SessionLimits): {
+  stage1: CategoryId;
+  stage2Pair: [CategoryId, CategoryId];
+  stage3Pair: [CategoryId, CategoryId];
+  stage4: CategoryId;
+} {
+  const c0Cats = (
+    Object.keys(limits.partnerComfort[0].enabledCategories) as CategoryId[]
+  ).filter((k) => limits.partnerComfort[0].enabledCategories[k]);
+  const c1Cats = (
+    Object.keys(limits.partnerComfort[1].enabledCategories) as CategoryId[]
+  ).filter((k) => limits.partnerComfort[1].enabledCategories[k]);
+  const allEnabled = (
+    Object.keys(limits.enabledCategories) as CategoryId[]
+  ).filter((k) => limits.enabledCategories[k]);
+
+  const pool =
+    allEnabled.filter((c) => c !== 'aftercare').length > 0
+      ? allEnabled.filter((c) => c !== 'aftercare')
+      : (['connection'] as CategoryId[]);
+
+  const stage1: CategoryId = pool.includes('connection')
+    ? 'connection'
+    : pool.includes('sensation')
+    ? 'sensation'
+    : pool[0];
+
+  const aOnly = c0Cats.filter((c) => !c1Cats.includes(c));
+  const bOnly = c1Cats.filter((c) => !c0Cats.includes(c));
+
+  const nonStarterPool = pool.filter((c) => c !== 'aftercare');
+  const stage2Left: CategoryId =
+    aOnly[0] ?? nonStarterPool.find((c) => c !== stage1) ?? pool[0];
+  const stage2Right: CategoryId =
+    bOnly[0] ??
+    nonStarterPool.find((c) => c !== stage1 && c !== stage2Left) ??
+    pool[pool.length - 1];
+
+  const highPool = shuffleLocal(
+    nonStarterPool.filter((c) => c !== 'connection')
+  );
+  const stage3Left: CategoryId = highPool[0] ?? aOnly[1] ?? stage2Right;
+  const stage3Right: CategoryId = highPool[1] ?? bOnly[1] ?? stage2Left;
+
+  const stage4: CategoryId = nonStarterPool.includes('penetrative')
+    ? 'penetrative'
+    : nonStarterPool.includes('oral')
+    ? 'oral'
+    : nonStarterPool[0] ?? 'connection';
+
+  return {
+    stage1,
+    stage2Pair: [stage2Left, stage2Right],
+    stage3Pair: [stage3Left, stage3Right],
+    stage4,
+  };
+}
+
+function defaultSpecialTilesForStage(
+  stage: IntensityTier
+): Record<number, BoardSpecialTileKind> {
+  if (stage === 1) {
+    return {
+      1: 'none',
+      2: 'chest',
+      3: 'none',
+      4: 'sanctuary',
+      5: 'spark',
+      6: 'none',
+      7: 'swap_fountain',
+      8: 'chest',
+      9: 'trap',
+      10: 'none',
+    };
+  }
+  if (stage === 2) {
+    return {
+      1: 'swap_fountain',
+      2: 'none',
+      3: 'trap',
+      4: 'chest',
+      5: 'none',
+      6: 'spark',
+      7: 'none',
+      8: 'sanctuary',
+      9: 'trap',
+      10: 'chest',
+    };
+  }
+  if (stage === 3) {
+    return {
+      1: 'spark',
+      2: 'none',
+      3: 'trap',
+      4: 'sanctuary',
+      5: 'chest',
+      6: 'none',
+      7: 'trap',
+      8: 'swap_fountain',
+      9: 'spark',
+      10: 'none',
+    };
+  }
+  return {
+    1: 'chest',
+    2: 'none',
+    3: 'swap_fountain',
+    4: 'trap',
+    5: 'spark',
+    6: 'none',
+    7: 'sanctuary',
+    8: 'trap',
+    9: 'chest',
+    10: 'spark',
+  };
+}
+
+export function createDefaultBoardConfig(limits: SessionLimits): BoardConfig {
+  const cats = pickDistinctCategories(limits);
+  const makeSlot = (
+    roomId: string,
+    themeCategory: CategoryId,
+    stage: IntensityTier
+  ): BoardRoomSlot => ({
+    roomId,
+    themeCategory,
+    specialTiles: defaultSpecialTilesForStage(stage),
+  });
+
+  return {
+    layout: 'winding_path',
+    pawnA: { icon: 'crown', color: 'sapphire' },
+    pawnB: { icon: 'heart', color: 'rose' },
+    rooms: {
+      s1_foyer: makeSlot('s1_foyer', cats.stage1, 1),
+      s2_left: makeSlot('s2_left', cats.stage2Pair[0], 2),
+      s2_right: makeSlot('s2_right', cats.stage2Pair[1], 2),
+      s3_left: makeSlot('s3_left', cats.stage3Pair[0], 3),
+      s3_right: makeSlot('s3_right', cats.stage3Pair[1], 3),
+      s4_vault: makeSlot('s4_vault', cats.stage4, 4),
+    },
+  };
+}
+
+export function sanitizeBoardConfig(
+  raw: BoardConfig | undefined,
+  limits: SessionLimits
+): BoardConfig {
+  const fallback = createDefaultBoardConfig(limits);
+  if (!raw) return fallback;
+
+  const enabledCats = (
+    Object.keys(limits.enabledCategories) as CategoryId[]
+  ).filter((k) => limits.enabledCategories[k]);
+
+  const safeCategory = (
+    cat: CategoryId | undefined,
+    fb: CategoryId,
+    disallowAftercare = false
+  ): CategoryId => {
+    if (
+      cat &&
+      limits.enabledCategories[cat] &&
+      (!disallowAftercare || cat !== 'aftercare')
+    ) {
+      return cat;
+    }
+    if (
+      limits.enabledCategories[fb] &&
+      (!disallowAftercare || fb !== 'aftercare')
+    ) {
+      return fb;
+    }
+    const nonAftercare = enabledCats.filter((c) => c !== 'aftercare');
+    return (disallowAftercare ? nonAftercare[0] : enabledCats[0]) ?? 'connection';
+  };
+
+  const nextRooms: Record<string, BoardRoomSlot> = {};
+  for (const roomId of Object.keys(fallback.rooms)) {
+    const fbSlot = fallback.rooms[roomId];
+    const existing = raw.rooms?.[roomId];
+    const specialTiles: Record<number, BoardSpecialTileKind> = {};
+    for (let space = 1; space <= 10; space++) {
+      const kind = existing?.specialTiles?.[space];
+      specialTiles[space] =
+        kind && SPECIAL_TILE_META[kind] ? kind : fbSlot.specialTiles[space];
+    }
+    nextRooms[roomId] = {
+      roomId,
+      themeCategory: safeCategory(
+        existing?.themeCategory,
+        fbSlot.themeCategory,
+        true
+      ),
+      specialTiles,
+    };
+  }
+
+  return {
+    layout:
+      raw.layout === 'winding_path' ||
+      raw.layout === 'twin_wings' ||
+      raw.layout === 'spiral_vault'
+        ? raw.layout
+        : fallback.layout,
+    pawnA: {
+      icon: PAWN_ICON_OPTIONS.some((p) => p.id === raw.pawnA?.icon)
+        ? raw.pawnA.icon
+        : fallback.pawnA.icon,
+      color: PAWN_COLOR_OPTIONS.some((p) => p.id === raw.pawnA?.color)
+        ? raw.pawnA.color
+        : fallback.pawnA.color,
+    },
+    pawnB: {
+      icon: PAWN_ICON_OPTIONS.some((p) => p.id === raw.pawnB?.icon)
+        ? raw.pawnB.icon
+        : fallback.pawnB.icon,
+      color: PAWN_COLOR_OPTIONS.some((p) => p.id === raw.pawnB?.color)
+        ? raw.pawnB.color
+        : fallback.pawnB.color,
+    },
+    rooms: nextRooms,
+  };
+}
+
+export function randomizeBoardSpecialTiles(config: BoardConfig): BoardConfig {
+  const pool: BoardSpecialTileKind[] = [
+    'chest',
+    'sanctuary',
+    'trap',
+    'swap_fountain',
+    'spark',
+    'none',
+    'none',
+    'none',
+  ];
+  const nextRooms: Record<string, BoardRoomSlot> = {};
+  for (const [roomId, slot] of Object.entries(config.rooms)) {
+    const specialTiles: Record<number, BoardSpecialTileKind> = {};
+    for (let space = 1; space <= 10; space++) {
+      specialTiles[space] = pool[Math.floor(Math.random() * pool.length)];
+    }
+    nextRooms[roomId] = { ...slot, specialTiles };
+  }
+  return { ...config, rooms: nextRooms };
+}
+
+export function randomizeBoardThemes(
+  config: BoardConfig,
+  limits: SessionLimits
+): BoardConfig {
+  const enabled = (
+    Object.keys(limits.enabledCategories) as CategoryId[]
+  ).filter((k) => limits.enabledCategories[k] && k !== 'aftercare');
+  const fallbackPool = (
+    Object.keys(limits.enabledCategories) as CategoryId[]
+  ).filter((k) => limits.enabledCategories[k]);
+  const pool =
+    enabled.length > 0
+      ? shuffleLocal(enabled)
+      : fallbackPool.length > 0
+      ? shuffleLocal(fallbackPool)
+      : (['connection'] as CategoryId[]);
+
+  const roomOrder = [
+    's1_foyer',
+    's2_left',
+    's2_right',
+    's3_left',
+    's3_right',
+    's4_vault',
+  ];
+  const nextRooms: Record<string, BoardRoomSlot> = { ...config.rooms };
+  roomOrder.forEach((id, idx) => {
+    const slot = nextRooms[id];
+    if (slot) {
+      nextRooms[id] = {
+        ...slot,
+        themeCategory: pool[idx % pool.length],
+      };
+    }
+  });
+  return { ...config, rooms: nextRooms };
+}
+
+export function buildVaultMap(
+  limits: SessionLimits,
+  pace: SessionPace
+): Record<string, VaultRoomNode> {
+  const [t1, t2, t3, t4] = PACE_LOCK_TARGETS[pace];
+  const board = sanitizeBoardConfig(limits.boardConfig, limits);
+
+  const c1 = board.rooms.s1_foyer.themeCategory;
+  const c2L = board.rooms.s2_left.themeCategory;
+  const c2R = board.rooms.s2_right.themeCategory;
+  const c3L = board.rooms.s3_left.themeCategory;
+  const c3R = board.rooms.s3_right.themeCategory;
+  const c4 = board.rooms.s4_vault.themeCategory;
+
+  const s1Theme = CATEGORY_ROOM_THEMES[c1];
+  const s2LTheme = CATEGORY_ROOM_THEMES[c2L];
+  const s2RTheme = CATEGORY_ROOM_THEMES[c2R];
+  const s3LTheme = CATEGORY_ROOM_THEMES[c3L];
+  const s3RTheme = CATEGORY_ROOM_THEMES[c3R];
+  const s4Theme = CATEGORY_ROOM_THEMES[c4];
+
+  const isForked = board.layout === 'twin_wings';
+
+  return {
+    s1_foyer: {
+      id: 's1_foyer',
+      stage: 1,
+      name:
+        s1Theme.name === 'Candlelit Salon'
+          ? 'The Candlelit Foyer'
+          : s1Theme.name,
+      themeCategory: c1,
+      bonusTag: s1Theme.tag,
+      lockTarget: t1,
+      alarmLimit: 2,
+      nextRoomIds: isForked ? ['s2_left', 's2_right'] : ['s2_left'],
+      flavor: s1Theme.flavor,
+    },
+    s2_left: {
+      id: 's2_left',
+      stage: 2,
+      name: s2LTheme.name,
+      themeCategory: c2L,
+      bonusTag: s2LTheme.tag,
+      lockTarget: t2,
+      alarmLimit: 2,
+      nextRoomIds: isForked ? ['s3_left', 's3_right'] : ['s3_left'],
+      flavor: s2LTheme.flavor,
+    },
+    s2_right: {
+      id: 's2_right',
+      stage: 2,
+      name:
+        s2RTheme.name === s2LTheme.name ? 'Moonlit Corridor' : s2RTheme.name,
+      themeCategory: c2R,
+      bonusTag: s2RTheme.tag,
+      lockTarget: t2,
+      alarmLimit: 2,
+      nextRoomIds: ['s3_left', 's3_right'],
+      flavor: s2RTheme.flavor,
+    },
+    s3_left: {
+      id: 's3_left',
+      stage: 3,
+      name:
+        s3LTheme.name === s2LTheme.name
+          ? 'Gilded Dressing Room'
+          : s3LTheme.name,
+      themeCategory: c3L,
+      bonusTag: s3LTheme.tag,
+      lockTarget: t3,
+      alarmLimit: 2,
+      nextRoomIds: ['s4_vault'],
+      flavor: s3LTheme.flavor,
+    },
+    s3_right: {
+      id: 's3_right',
+      stage: 3,
+      name:
+        s3RTheme.name === s2RTheme.name || s3RTheme.name === s3LTheme.name
+          ? 'Shadowed Gallery'
+          : s3RTheme.name,
+      themeCategory: c3R,
+      bonusTag: s3RTheme.tag,
+      lockTarget: t3,
+      alarmLimit: 2,
+      nextRoomIds: ['s4_vault'],
+      flavor: s3RTheme.flavor,
+    },
+    s4_vault: {
+      id: 's4_vault',
+      stage: 4,
+      name: 'The Inner Vault',
+      themeCategory: c4,
+      bonusTag: s4Theme.tag,
+      lockTarget: t4,
+      alarmLimit: 2,
+      nextRoomIds: [],
+      flavor: s4Theme.flavor,
+    },
+  };
+}
+
+export function offerRelicChoices(owned: VaultRelicId[]): VaultRelicId[] {
+  const available = shuffleLocal(
+    VAULT_RELICS.map((r) => r.id).filter((id) => !owned.includes(id))
+  );
+  return available.slice(0, 2);
+}
+
+export function createBaseVaultState(
+  limits: SessionLimits,
+  pace: SessionPace
+): VaultState {
+  const nodes = buildVaultMap(limits, pace);
+  const makeInitialProgress = (): PartnerVaultProgress => ({
+    position: 0,
+    unlockedStage: 1 as IntensityTier,
+    keys: 1,
+    totalKeysReceived: 0,
+    currentRoomId: 's1_foyer',
+    completedRoomIds: [],
+    relics: [],
+    peekUsedInRoom: false,
+    shieldUsedInRoom: false,
+    unbankedKeys: 0,
+    streakCount: 0,
+    streakSteps: 0,
+    alarmsInStreak: 0,
+    activeTrap: null,
+    peekedToken: null,
+    freeSwapsLeft: 1,
+  });
+
+  return {
+    nodes,
+    currentRoomId: 's1_foyer',
+    completedRoomIds: [],
+    partnerProgress: [makeInitialProgress(), makeInitialProgress()],
+    firstToFinishPartnerIndex: null,
+    winnerPartnerIndex: null,
+    turnStage: 'CHOOSE_CARD',
+    currentChoices: [],
+    activeChoice: null,
+    roomKeysBanked: 0,
+    unbankedKeys: 0,
+    streakCount: 0,
+    streakSteps: 0,
+    alarmsInStreak: 0,
+    bustedThisTurn: false,
+    freeSwapsLeftInTurn: 1,
+    triggeredBoardSpaces: [],
+    lastBoardEvent: null,
+    lastMoveAnimation: null,
+    lastDieRoll: null,
+    lastRelicTriggers: [],
+    lastTrapCleared: null,
+    tokenBag: buildRoomTokenBag(1),
+    lastDrawnToken: null,
+    lastResolutionSummary: null,
+    peekedToken: null,
+    peekUsedInRoom: false,
+    shieldUsedInRoom: false,
+    activeTrap: null,
+    relics: [],
+    pendingBreach: null,
+  };
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Co-Op Escalation",
+  "description": "A cooperative deck-building and engine-building card game for partners, featuring customizable intimacy limits, combo sequencing, a shared market, and a climax gauge.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

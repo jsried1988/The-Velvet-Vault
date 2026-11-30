@@ -1,0 +1,763 @@
+import { useCallback, useEffect, useState } from 'react';
+import { FinaleView } from './components/FinaleView';
+import { LimitsView } from './components/LimitsView';
+import { RulesView } from './components/RulesView';
+import { SetupView } from './components/SetupView';
+import { TableView } from './components/TableView';
+import { TopBar } from './components/TopBar';
+import { WagersView } from './components/WagersView';
+import { CATEGORIES } from './data/cards';
+import {
+  createDefaultFinalePreference,
+  createDefaultScaleSettings,
+  SUB_THEMES,
+} from './data/comfort';
+import { EQUIP_ITEMS } from './data/items';
+import {
+  ActionCard,
+  FinalePreference,
+  GameSession,
+  PartnerProfile,
+  ScaleLevel,
+  SessionLimits,
+  SessionPace,
+  SessionWagers,
+  TableTab,
+  VaultRelicId,
+} from './types/game';
+import {
+  advanceVaultRoom,
+  bankVaultKeys,
+  clearSceneCondition,
+  completeVaultAction,
+  createDefaultLimits,
+  createInitialSession,
+  dealFreshVaultChoices,
+  getInitialClothesOn,
+  passVaultChoiceToSelect,
+  peekVaultToken,
+  pushVaultDeeper,
+  reconcileLimitsMidSession,
+  recordRecentFinaleId,
+  selectVaultChoice,
+  swapSingleVaultChoice,
+  switchVaultLead,
+  syncLimitsSummary,
+  unlockVaultGate,
+} from './utils/engine';
+import { SceneConditionKey } from './utils/personalize';
+import { soundEngine } from './utils/sound';
+import {
+  getChoiceDieFaces,
+  getChoiceDieRangeLabel,
+  getRouteLength,
+  sanitizeBoardConfig,
+} from './utils/vault';
+
+const SESSION_STORAGE_KEY = 'coop_escalation_session_v1';
+const PREFS_STORAGE_KEY = 'coop_escalation_prefs_v1';
+
+interface SavedPrefs {
+  partners: [PartnerProfile, PartnerProfile];
+  pace: SessionPace;
+  limits: SessionLimits;
+}
+
+function isValidScaleLevel(v: unknown): v is ScaleLevel {
+  return v === 1 || v === 2 || v === 3 || v === 4;
+}
+
+function isValidFinalePreference(v: unknown): v is FinalePreference {
+  return (
+    v === 'both_together' ||
+    v === 'take_turns_both' ||
+    v === 'auto_matched' ||
+    v === 'choose_at_finale'
+  );
+}
+
+function migrateSavedLimits(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object') return raw;
+  const obj = raw as {
+    partnerComfort?: unknown[];
+    finalePreference?: unknown;
+  };
+
+  const defaultScales = createDefaultScaleSettings();
+  const defaultFinalePref = createDefaultFinalePreference();
+
+  const migratedComfort = Array.isArray(obj.partnerComfort)
+    ? obj.partnerComfort.map((c) => {
+        if (!c || typeof c !== 'object') return c;
+        const comfortObj = c as {
+          enabledCategories?: Record<string, unknown>;
+          enabledSubThemes?: Record<string, unknown>;
+          scales?: Partial<Record<keyof typeof defaultScales, unknown>>;
+        };
+
+        const rawScales = comfortObj.scales ?? {};
+        const nextScales = {
+          impactStrikes: isValidScaleLevel(rawScales.impactStrikes)
+            ? rawScales.impactStrikes
+            : defaultScales.impactStrikes,
+          analPenetrationCount: isValidScaleLevel(rawScales.analPenetrationCount)
+            ? rawScales.analPenetrationCount
+            : defaultScales.analPenetrationCount,
+          penetrativeThrustCount: isValidScaleLevel(
+            rawScales.penetrativeThrustCount
+          )
+            ? rawScales.penetrativeThrustCount
+            : defaultScales.penetrativeThrustCount,
+        };
+
+        const rawSubs = comfortObj.enabledSubThemes ?? {};
+        const nextSubs: Record<string, boolean> = {};
+        const impactCatOn = Boolean(comfortObj.enabledCategories?.impact);
+
+        for (const st of SUB_THEMES) {
+          const existing = rawSubs[st.id];
+          if (typeof existing === 'boolean') {
+            nextSubs[st.id] = existing;
+            continue;
+          }
+
+          if (
+            (st.id === 'riding_crop_impact' ||
+              st.id === 'belt_impact' ||
+              st.id === 'cane_impact') &&
+            typeof rawSubs.crop_belt_cane === 'boolean'
+          ) {
+            nextSubs[st.id] = rawSubs.crop_belt_cane;
+          } else if (
+            (st.id === 'controlled_biting' || st.id === 'hair_pulling') &&
+            typeof rawSubs.biting_hair_pull === 'boolean'
+          ) {
+            nextSubs[st.id] = rawSubs.biting_hair_pull;
+          } else if (st.id.startsWith('impact_pos_')) {
+            nextSubs[st.id] = impactCatOn;
+          } else {
+            nextSubs[st.id] = st.defaultEnabled;
+          }
+        }
+
+        return {
+          ...comfortObj,
+          enabledSubThemes: nextSubs,
+          scales: nextScales,
+        };
+      })
+    : obj.partnerComfort;
+
+  const rawItems =
+    typeof (obj as { availableItems?: Record<string, unknown> }).availableItems ===
+    'object'
+      ? (obj as { availableItems?: Record<string, unknown> }).availableItems ?? {}
+      : {};
+  const mergedItems = EQUIP_ITEMS.reduce(
+    (acc, it) => {
+      acc[it.id] =
+        typeof rawItems[it.id] === 'boolean'
+          ? (rawItems[it.id] as boolean)
+          : it.defaultAvailable;
+      return acc;
+    },
+    {} as Record<string, boolean>
+  );
+
+  return {
+    ...obj,
+    availableItems: mergedItems,
+    finalePreference: isValidFinalePreference(obj.finalePreference)
+      ? obj.finalePreference
+      : defaultFinalePref,
+    partnerComfort: migratedComfort,
+  };
+}
+
+function isValidLimits(limits: unknown): limits is SessionLimits {
+  if (!limits || typeof limits !== 'object') return false;
+  const l = limits as SessionLimits;
+  if (
+    !l.enabledCategories ||
+    !l.availableItems ||
+    !Array.isArray(l.partnerComfort) ||
+    l.partnerComfort.length !== 2 ||
+    !isValidFinalePreference(l.finalePreference)
+  ) {
+    return false;
+  }
+  const hasAllCategories = CATEGORIES.every(
+    (cat) => typeof l.enabledCategories[cat.id] === 'boolean'
+  );
+  const hasAllItems = EQUIP_ITEMS.every(
+    (it) => typeof l.availableItems[it.id] === 'boolean'
+  );
+  const hasBothComfort = l.partnerComfort.every(
+    (c) =>
+      c &&
+      typeof c.maxIntensity === 'number' &&
+      c.enabledCategories &&
+      CATEGORIES.every(
+        (cat) => typeof c.enabledCategories[cat.id] === 'boolean'
+      ) &&
+      c.enabledSubThemes &&
+      SUB_THEMES.every((st) => typeof c.enabledSubThemes[st.id] === 'boolean') &&
+      c.scales &&
+      isValidScaleLevel(c.scales.impactStrikes) &&
+      isValidScaleLevel(c.scales.analPenetrationCount) &&
+      isValidScaleLevel(c.scales.penetrativeThrustCount)
+  );
+  return hasAllCategories && hasAllItems && hasBothComfort;
+}
+
+function isValidPartners(
+  partners: unknown
+): partners is [PartnerProfile, PartnerProfile] {
+  if (!Array.isArray(partners) || partners.length !== 2) return false;
+  return partners.every(
+    (p) =>
+      p &&
+      typeof p.name === 'string' &&
+      (p.gender === 'male' || p.gender === 'female')
+  );
+}
+
+function loadSavedPrefs(): SavedPrefs {
+  const fallback: SavedPrefs = {
+    partners: [
+      { name: 'Partner A', gender: 'male' },
+      { name: 'Partner B', gender: 'female' },
+    ],
+    pace: 'standard',
+    limits: createDefaultLimits(),
+  };
+
+  try {
+    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<SavedPrefs>;
+    const normalizedLimits = migrateSavedLimits(parsed.limits);
+    if (
+      !isValidPartners(parsed.partners) ||
+      !isValidLimits(normalizedLimits) ||
+      (parsed.pace !== 'quick' &&
+        parsed.pace !== 'standard' &&
+        parsed.pace !== 'extended')
+    ) {
+      return fallback;
+    }
+    return {
+      partners: parsed.partners,
+      pace: parsed.pace,
+      limits: syncLimitsSummary(normalizedLimits),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export default function App() {
+  const [session, setSession] = useState<GameSession | null>(() => {
+    try {
+      const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as GameSession;
+      const normalizedLimits = migrateSavedLimits(parsed?.limits);
+      if (
+        !parsed ||
+        !parsed.vault ||
+        typeof parsed.vault.turnStage !== 'string' ||
+        typeof parsed.vault.streakSteps !== 'number' ||
+        !Array.isArray(parsed.vault.currentChoices) ||
+        !Array.isArray(parsed.vault.partnerProgress) ||
+        parsed.vault.partnerProgress.length !== 2 ||
+        !isValidPartners(parsed.partners) ||
+        !Array.isArray(parsed.partnerStates) ||
+        parsed.partnerStates.length !== 2 ||
+        !isValidLimits(normalizedLimits)
+      ) {
+        return null;
+      }
+      const synced = syncLimitsSummary(normalizedLimits);
+      const board = sanitizeBoardConfig(synced.boardConfig, synced);
+      const activePace: SessionPace = parsed.pace ?? 'standard';
+      const maxPos = getRouteLength(board.layout, activePace);
+      const hydrateProgress = (
+        p: GameSession['vault']['partnerProgress'][0],
+        isActiveLead: boolean
+      ): GameSession['vault']['partnerProgress'][0] => {
+        const spentTolls = Array.isArray(p.completedRoomIds)
+          ? p.completedRoomIds.reduce(
+              (sum, id) => sum + (parsed.vault.nodes?.[id]?.lockTarget ?? 0),
+              0
+            )
+          : 0;
+        return {
+          ...p,
+          position: Math.max(0, Math.min(maxPos, p.position)),
+          totalKeysReceived:
+            typeof p.totalKeysReceived === 'number'
+              ? p.totalKeysReceived
+              : Math.max(0, (p.keys ?? 1) - 1 + spentTolls),
+          unbankedKeys:
+          typeof p.unbankedKeys === 'number'
+            ? p.unbankedKeys
+            : isActiveLead
+            ? parsed.vault.unbankedKeys ?? 0
+            : 0,
+        streakCount:
+          typeof p.streakCount === 'number'
+            ? p.streakCount
+            : isActiveLead
+            ? parsed.vault.streakCount ?? 0
+            : 0,
+        streakSteps:
+          typeof p.streakSteps === 'number'
+            ? p.streakSteps
+            : isActiveLead
+            ? parsed.vault.streakSteps ?? 0
+            : 0,
+        alarmsInStreak:
+          typeof p.alarmsInStreak === 'number'
+            ? p.alarmsInStreak
+            : isActiveLead
+            ? parsed.vault.alarmsInStreak ?? 0
+            : 0,
+        activeTrap:
+          p.activeTrap !== undefined
+            ? p.activeTrap
+            : isActiveLead
+            ? parsed.vault.activeTrap ?? null
+            : null,
+        peekedToken:
+          p.peekedToken !== undefined
+            ? p.peekedToken
+            : isActiveLead
+            ? parsed.vault.peekedToken ?? null
+            : null,
+        freeSwapsLeft:
+          typeof p.freeSwapsLeft === 'number'
+            ? p.freeSwapsLeft
+            : isActiveLead
+            ? parsed.vault.freeSwapsLeftInTurn ?? 1
+            : 1,
+        };
+      };
+
+      const safeProgress: [
+        GameSession['vault']['partnerProgress'][0],
+        GameSession['vault']['partnerProgress'][1]
+      ] = [
+        hydrateProgress(parsed.vault.partnerProgress[0], parsed.activePartnerIndex === 0),
+        hydrateProgress(parsed.vault.partnerProgress[1], parsed.activePartnerIndex === 1),
+      ];
+      const hydrateChoice = (
+        c: GameSession['vault']['currentChoices'][0]
+      ): GameSession['vault']['currentChoices'][0] => {
+        const tier = c.role === 'safe_step' ? 1 : c.card.intensity;
+        const isSafe = c.role === 'safe_step';
+        return {
+          ...c,
+          dieFaces:
+            !isSafe && Array.isArray(c.dieFaces)
+              ? c.dieFaces
+              : getChoiceDieFaces(c.role, tier),
+          dieRangeLabel:
+            !isSafe && typeof c.dieRangeLabel === 'string'
+              ? c.dieRangeLabel
+              : getChoiceDieRangeLabel(c.role, tier),
+        };
+      };
+
+      const canonicalStageById: Record<string, 1 | 2 | 3 | 4> = {
+        s1_foyer: 1,
+        s2_left: 2,
+        s2_right: 2,
+        s3_left: 3,
+        s3_right: 3,
+        s4_vault: 4,
+      };
+      const normalizedNodes = Object.fromEntries(
+        Object.entries(parsed.vault.nodes ?? {}).map(([id, node]) => [
+          id,
+          {
+            ...node,
+            stage: canonicalStageById[id] ?? node.stage,
+          },
+        ])
+      );
+
+      const defaultClothes = getInitialClothesOn(synced);
+      const hydratedStates: [
+        GameSession['partnerStates'][0],
+        GameSession['partnerStates'][1]
+      ] = [
+        {
+          ...parsed.partnerStates[0],
+          diaperWet: Boolean(parsed.partnerStates[0]?.diaperWet),
+          onesieOn: Boolean(parsed.partnerStates[0]?.onesieOn),
+          plasticPantsOn: Boolean(parsed.partnerStates[0]?.plasticPantsOn),
+          chestHarnessOn: Boolean(parsed.partnerStates[0]?.chestHarnessOn),
+          pacifierIn: Boolean(parsed.partnerStates[0]?.pacifierIn),
+          clothesOn: Array.isArray(parsed.partnerStates[0]?.clothesOn)
+            ? parsed.partnerStates[0].clothesOn
+            : [...defaultClothes],
+        },
+        {
+          ...parsed.partnerStates[1],
+          diaperWet: Boolean(parsed.partnerStates[1]?.diaperWet),
+          onesieOn: Boolean(parsed.partnerStates[1]?.onesieOn),
+          plasticPantsOn: Boolean(parsed.partnerStates[1]?.plasticPantsOn),
+          chestHarnessOn: Boolean(parsed.partnerStates[1]?.chestHarnessOn),
+          pacifierIn: Boolean(parsed.partnerStates[1]?.pacifierIn),
+          clothesOn: Array.isArray(parsed.partnerStates[1]?.clothesOn)
+            ? parsed.partnerStates[1].clothesOn
+            : [...defaultClothes],
+        },
+      ];
+
+      return {
+        ...parsed,
+        partnerStates: hydratedStates,
+        limits: synced,
+        vault: {
+          ...parsed.vault,
+          nodes: normalizedNodes,
+          partnerProgress: safeProgress,
+          currentChoices: Array.isArray(parsed.vault.currentChoices)
+            ? parsed.vault.currentChoices.map(hydrateChoice)
+            : [],
+          activeChoice: parsed.vault.activeChoice
+            ? hydrateChoice(parsed.vault.activeChoice)
+            : null,
+          firstToFinishPartnerIndex:
+            parsed.vault.firstToFinishPartnerIndex ??
+            parsed.vault.winnerPartnerIndex ??
+            null,
+          winnerPartnerIndex: parsed.vault.winnerPartnerIndex ?? null,
+          freeSwapsLeftInTurn:
+            typeof parsed.vault.freeSwapsLeftInTurn === 'number'
+              ? parsed.vault.freeSwapsLeftInTurn
+              : 1,
+          triggeredBoardSpaces: Array.isArray(parsed.vault.triggeredBoardSpaces)
+            ? parsed.vault.triggeredBoardSpaces
+            : [],
+          lastBoardEvent: parsed.vault.lastBoardEvent ?? null,
+          lastMoveAnimation: null,
+          lastDieRoll: null,
+          lastRelicTriggers: [],
+          lastTrapCleared: null,
+        },
+      };
+    } catch {
+      return null;
+    }
+  });
+
+  const [activeTab, setActiveTab] = useState<TableTab>('table');
+  const [setupRulesOpen, setSetupRulesOpen] = useState(false);
+
+  const [initialPrefs] = useState<SavedPrefs>(() => loadSavedPrefs());
+  const [savedPartners, setSavedPartners] = useState<
+    [PartnerProfile, PartnerProfile]
+  >(initialPrefs.partners);
+  const [savedPace, setSavedPace] = useState<SessionPace>(initialPrefs.pace);
+  const [savedLimits, setSavedLimits] = useState<SessionLimits>(
+    initialPrefs.limits
+  );
+
+  const persistPrefs = useCallback((prefs: SavedPrefs) => {
+    try {
+      localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (session) {
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+      } else {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [session]);
+
+  const handleSavePrefsFromSetup = useCallback(
+    (config: SavedPrefs) => {
+      setSavedPartners(config.partners);
+      setSavedPace(config.pace);
+      setSavedLimits(config.limits);
+      persistPrefs(config);
+    },
+    [persistPrefs]
+  );
+
+  const handleStartGame = (config: {
+    partners: [PartnerProfile, PartnerProfile];
+    pace: SessionPace;
+    limits: SessionLimits;
+  }) => {
+    const synced = syncLimitsSummary(config.limits);
+    handleSavePrefsFromSetup({
+      partners: config.partners,
+      pace: config.pace,
+      limits: synced,
+    });
+    const created = createInitialSession({
+      partners: config.partners,
+      pace: config.pace,
+      limits: synced,
+      soundEnabled: true,
+    });
+    setSession(created);
+    setActiveTab('table');
+    setSetupRulesOpen(false);
+    soundEngine.playCardFlick(true);
+  };
+
+  const handleResetToSetup = () => {
+    if (session) {
+      handleSavePrefsFromSetup({
+        partners: session.partners,
+        pace: session.pace,
+        limits: session.limits,
+      });
+    }
+    setSession(null);
+    setActiveTab('table');
+    setSetupRulesOpen(false);
+  };
+
+  const handleSelectChoice = (choiceUid: string) => {
+    if (!session) return;
+    soundEngine.playCardFlick(session.soundEnabled);
+    setSession(selectVaultChoice(session, choiceUid));
+  };
+
+  const handleSwapSingleChoice = (choiceUid: string) => {
+    if (!session) return;
+    soundEngine.playCardFlick(session.soundEnabled);
+    setSession(swapSingleVaultChoice(session, choiceUid));
+  };
+
+  const handlePassChoice = () => {
+    if (!session) return;
+    soundEngine.playCardFlick(session.soundEnabled);
+    setSession(passVaultChoiceToSelect(session));
+  };
+
+  const handleDealFreshChoices = () => {
+    if (!session) return;
+    soundEngine.playCardFlick(session.soundEnabled);
+    setSession(dealFreshVaultChoices(session));
+  };
+
+  const handleCompleteAction = (opts?: { trapCleared?: boolean }) => {
+    if (!session) return;
+    const next = completeVaultAction(session, opts);
+    if (next.phase === 'FINALE_UNLOCKED') {
+      soundEngine.playFinaleUnlock(session.soundEnabled);
+    } else if (next.vault.bustedThisTurn) {
+      soundEngine.playCardFlick(session.soundEnabled);
+    } else {
+      soundEngine.playCompleteAction(session.soundEnabled);
+    }
+    setSession(next);
+  };
+
+  const handleBankKeys = () => {
+    if (!session) return;
+    const next = bankVaultKeys(session);
+    if (next.phase === 'FINALE_UNLOCKED') {
+      soundEngine.playFinaleUnlock(session.soundEnabled);
+    } else {
+      soundEngine.playMarketBuy(session.soundEnabled);
+    }
+    setSession(next);
+  };
+
+  const handlePushDeeper = () => {
+    if (!session) return;
+    soundEngine.playCardFlick(session.soundEnabled);
+    setSession(pushVaultDeeper(session));
+  };
+
+  const handleUnlockGate = () => {
+    if (!session) return;
+    const next = unlockVaultGate(session);
+    if (next.phase === 'FINALE_UNLOCKED') {
+      soundEngine.playFinaleUnlock(session.soundEnabled);
+    } else {
+      soundEngine.playMarketBuy(session.soundEnabled);
+    }
+    setSession(next);
+  };
+
+  const handlePeekToken = () => {
+    if (!session) return;
+    soundEngine.playComboChime(session.soundEnabled);
+    setSession(peekVaultToken(session));
+  };
+
+  const handleAdvanceRoom = (
+    nextRoomId: string,
+    chosenRelicId?: VaultRelicId
+  ) => {
+    if (!session) return;
+    soundEngine.playMarketBuy(session.soundEnabled);
+    setSession(advanceVaultRoom(session, nextRoomId, chosenRelicId));
+  };
+
+  const handleApplyLimits = (newLimits: SessionLimits) => {
+    if (!session) return;
+    const synced = syncLimitsSummary(newLimits);
+    handleSavePrefsFromSetup({
+      partners: session.partners,
+      pace: session.pace,
+      limits: synced,
+    });
+    setSession(reconcileLimitsMidSession(session, synced));
+  };
+
+  const handleSwitchLead = () => {
+    if (!session) return;
+    setSession(switchVaultLead(session));
+  };
+
+  const handleToggleSound = () => {
+    if (!session) return;
+    setSession({
+      ...session,
+      soundEnabled: !session.soundEnabled,
+    });
+  };
+
+  const handleClearSceneCondition = (
+    partnerIndex: 0 | 1,
+    key: SceneConditionKey
+  ) => {
+    if (!session) return;
+    setSession(clearSceneCondition(session, partnerIndex, key));
+  };
+
+  const handleLockWagers = (wagers: SessionWagers) => {
+    if (!session) return;
+    soundEngine.playMarketBuy(session.soundEnabled);
+    setSession({
+      ...session,
+      phase: 'PLAYING',
+      wagers,
+    });
+  };
+
+  const handleCompleteFinale = () => {
+    if (!session) return;
+    if (session.finaleCard) {
+      recordRecentFinaleId(session.finaleCard.id);
+    }
+    soundEngine.playCompleteAction(session.soundEnabled);
+    setSession({
+      ...session,
+      phase: 'AFTERCARE_SUMMARY',
+    });
+  };
+
+  return (
+    <div className="min-h-screen w-full overflow-x-hidden bg-transparent text-[#F5F0EB] flex flex-col">
+      <TopBar
+        phase={session ? session.phase : 'SETUP'}
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          if (!session) {
+            if (tab === 'rules') setSetupRulesOpen((v) => !v);
+            return;
+          }
+          setActiveTab(tab);
+        }}
+        onStartNewSession={handleResetToSetup}
+      />
+
+      {!session && setupRulesOpen && (
+        <RulesView
+          onBack={() => setSetupRulesOpen(false)}
+          backLabel="Back to Setup"
+        />
+      )}
+
+      {!session && !setupRulesOpen && (
+        <SetupView
+          initialPartners={savedPartners}
+          initialPace={savedPace}
+          initialLimits={savedLimits}
+          onSavePrefs={handleSavePrefsFromSetup}
+          onStartGame={handleStartGame}
+        />
+      )}
+
+      {session && session.phase === 'WAGERS' && (
+        <WagersView
+          session={session}
+          onLockWagers={handleLockWagers}
+          onBackToSetup={handleResetToSetup}
+        />
+      )}
+
+      {session &&
+        (session.phase === 'FINALE_UNLOCKED' ||
+          session.phase === 'AFTERCARE_SUMMARY') &&
+        activeTab === 'table' && (
+          <FinaleView
+            session={session}
+            onSelectFinaleCard={(card: ActionCard) => {
+              recordRecentFinaleId(card.id);
+              setSession((prev) =>
+                prev ? { ...prev, finaleCard: card } : prev
+              );
+            }}
+            onCompleteFinale={handleCompleteFinale}
+            onPlayAgain={handleResetToSetup}
+          />
+        )}
+
+      {session && session.phase === 'PLAYING' && activeTab === 'table' && (
+        <TableView
+          session={session}
+          onSelectChoice={handleSelectChoice}
+          onSwapSingleChoice={handleSwapSingleChoice}
+          onPassChoice={handlePassChoice}
+          onDealFreshChoices={handleDealFreshChoices}
+          onCompleteAction={handleCompleteAction}
+          onBankKeys={handleBankKeys}
+          onPushDeeper={handlePushDeeper}
+          onUnlockGate={handleUnlockGate}
+          onPeekToken={handlePeekToken}
+          onAdvanceRoom={handleAdvanceRoom}
+          onSwitchLead={handleSwitchLead}
+          onToggleSound={handleToggleSound}
+          onOpenTab={setActiveTab}
+          onClearSceneCondition={handleClearSceneCondition}
+        />
+      )}
+
+      {session && activeTab === 'limits' && (
+        <LimitsView
+          partners={session.partners}
+          limits={session.limits}
+          onApplyLimits={handleApplyLimits}
+          onBackToTable={() => setActiveTab('table')}
+        />
+      )}
+
+      {session && activeTab === 'rules' && (
+        <RulesView
+          onBack={() => setActiveTab('table')}
+          backLabel="Back to Vault Table"
+        />
+      )}
+    </div>
+  );
+}

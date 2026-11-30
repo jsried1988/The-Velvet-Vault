@@ -1,0 +1,1894 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Dices,
+  Eye,
+  Flame,
+  KeyRound,
+  Layers,
+  Map as MapIcon,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Trophy,
+  Volume2,
+  VolumeX,
+  Wind,
+  X,
+} from 'lucide-react';
+import {
+  computeWagerRequirement,
+  WAGER_CATEGORY_META,
+} from '../data/wagers';
+import {
+  GameSession,
+  TableTab,
+  TriggeredRelicNotice,
+  VaultRelicId,
+  VaultTokenKind,
+} from '../types/game';
+import { CATEGORY_VISUALS } from '../utils/cardArt';
+import {
+  formatDuration,
+  getCategoryLabel,
+  isCardAllowedForReceiver,
+  isCardCompatibleWithPartnerStates,
+} from '../utils/engine';
+import {
+  describePartnerSceneState,
+  SceneConditionKey,
+} from '../utils/personalize';
+import { soundEngine } from '../utils/sound';
+import {
+  BIG_HAUL_THRESHOLD,
+  getBoardLayoutSpec,
+  getPartnerTotalKeysReceived,
+  getRoomCardTier,
+  getStreakBonusKeys,
+  sanitizeBoardConfig,
+  VAULT_RELIC_BY_ID,
+} from '../utils/vault';
+import { CategoryArtwork } from './CategoryArtwork';
+import { DieRollStage } from './DieRollStage';
+import { GameBoardView } from './GameBoardView';
+import { PawnPiece } from './PawnPiece';
+import { PlayingCard } from './PlayingCard';
+
+interface TableViewProps {
+  session: GameSession;
+  onSelectChoice: (choiceUid: string) => void;
+  onSwapSingleChoice: (choiceUid: string) => void;
+  onPassChoice: () => void;
+  onDealFreshChoices: () => void;
+  onCompleteAction: (opts?: { trapCleared?: boolean }) => void;
+  onBankKeys: () => void;
+  onPushDeeper: () => void;
+  onUnlockGate: () => void;
+  onPeekToken: () => void;
+  onAdvanceRoom: (nextRoomId: string, chosenRelicId?: VaultRelicId) => void;
+  onSwitchLead: () => void;
+  onToggleSound: () => void;
+  onOpenTab: (tab: TableTab) => void;
+  onClearSceneCondition: (
+    partnerIndex: 0 | 1,
+    key: SceneConditionKey
+  ) => void;
+}
+
+type TableModalId = 'board' | 'pouch' | 'memory' | 'stakes' | null;
+
+const STREAK_LADDER = [
+  { step: 1, bonus: 0 },
+  { step: 2, bonus: 1 },
+  { step: 3, bonus: 1 },
+  { step: 4, bonus: 2 },
+  { step: 5, bonus: 3 },
+];
+
+const TokenMedallion: React.FC<{ kind: VaultTokenKind }> = ({ kind }) => {
+  const palette: Record<
+    VaultTokenKind,
+    { outer: string; inner: string; stroke: string; glow: string }
+  > = {
+    key_surge: {
+      outer: 'from-[#FFE58F] to-[#D99B26]',
+      inner: 'bg-[#38250B]',
+      stroke: 'text-[#FFE89E]',
+      glow: 'shadow-[0_14px_32px_-6px_rgba(244,198,83,0.8)]',
+    },
+    streak_spark: {
+      outer: 'from-[#FDBA74] to-[#EA580C]',
+      inner: 'bg-[#3B1707]',
+      stroke: 'text-[#FED7AA]',
+      glow: 'shadow-[0_14px_32px_-6px_rgba(249,115,22,0.75)]',
+    },
+    trap_wire: {
+      outer: 'from-[#D8B4FE] to-[#7E22CE]',
+      inner: 'bg-[#290F42]',
+      stroke: 'text-[#F3E8FF]',
+      glow: 'shadow-[0_14px_32px_-6px_rgba(168,85,247,0.75)]',
+    },
+    calm_breath: {
+      outer: 'from-[#6EE7B7] to-[#059669]',
+      inner: 'bg-[#083024]',
+      stroke: 'text-[#A7F3D0]',
+      glow: 'shadow-[0_14px_32px_-6px_rgba(16,185,129,0.75)]',
+    },
+    alarm: {
+      outer: 'from-[#FDA4AF] to-[#E11D48]',
+      inner: 'bg-[#450A19]',
+      stroke: 'text-[#FFE4E6]',
+      glow: 'shadow-[0_14px_32px_-6px_rgba(225,29,72,0.85)]',
+    },
+  };
+
+  const p = palette[kind];
+
+  return (
+    <div
+      className={`token-reveal w-20 h-20 rounded-full p-1.5 bg-gradient-to-b ${p.outer} ${p.glow} shrink-0`}
+    >
+      <div
+        className={`w-full h-full rounded-full ${p.inner} border-2 border-white/25 flex items-center justify-center`}
+      >
+        {kind === 'key_surge' && (
+          <KeyRound className={`w-8 h-8 ${p.stroke}`} />
+        )}
+        {kind === 'streak_spark' && (
+          <Flame className={`w-8 h-8 ${p.stroke}`} />
+        )}
+        {kind === 'trap_wire' && (
+          <AlertTriangle className={`w-8 h-8 ${p.stroke}`} />
+        )}
+        {kind === 'calm_breath' && <Wind className={`w-8 h-8 ${p.stroke}`} />}
+        {kind === 'alarm' && (
+          <ShieldAlert className={`w-8 h-8 ${p.stroke}`} />
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const TableView: React.FC<TableViewProps> = ({
+  session,
+  onSelectChoice,
+  onSwapSingleChoice,
+  onPassChoice,
+  onDealFreshChoices,
+  onCompleteAction,
+  onBankKeys,
+  onPushDeeper,
+  onUnlockGate,
+  onPeekToken,
+  onAdvanceRoom,
+  onSwitchLead,
+  onToggleSound,
+  onOpenTab,
+  onClearSceneCondition,
+}) => {
+  const vault = session.vault;
+  const leadIndex: 0 | 1 = session.activePartnerIndex;
+  const receiverIndex: 0 | 1 = leadIndex === 0 ? 1 : 0;
+  const leadPartner = session.partners[leadIndex];
+  const receiverPartner = session.partners[receiverIndex];
+  const leadState = session.partnerStates[leadIndex];
+  const recState = session.partnerStates[receiverIndex];
+  const receiverScales = session.limits.partnerComfort[receiverIndex]?.scales;
+
+  const progA = vault.partnerProgress[0];
+  const progB = vault.partnerProgress[1];
+  const leadProg = vault.partnerProgress[leadIndex];
+  const currentRoom =
+    vault.nodes[leadProg.currentRoomId] ?? vault.nodes[vault.currentRoomId];
+  const receiverMaxTier =
+    session.limits.partnerComfort[receiverIndex]?.maxIntensity ??
+    session.limits.maxIntensity;
+  const roomCardTier = currentRoom
+    ? getRoomCardTier(currentRoom.stage, receiverMaxTier)
+    : 1;
+
+  const board = sanitizeBoardConfig(session.limits.boardConfig, session.limits);
+  const spec = getBoardLayoutSpec(board.layout, session.pace);
+  const leadPawn = leadIndex === 0 ? board.pawnA : board.pawnB;
+
+  const partner0Conditions = describePartnerSceneState(
+    session.partnerStates[0]
+  );
+  const partner1Conditions = describePartnerSceneState(
+    session.partnerStates[1]
+  );
+  const totalSceneConditions =
+    partner0Conditions.length + partner1Conditions.length;
+
+  const [openModal, setOpenModal] = useState<TableModalId>(null);
+  const [mobilePane, setMobilePane] = useState<'cards' | 'board'>('cards');
+  const [boardHighlight, setBoardHighlight] = useState(false);
+  const [isShakingPouch, setIsShakingPouch] = useState(false);
+  const [revealPhase, setRevealPhase] = useState<
+    'idle' | 'rolling' | 'pulling' | 'revealed'
+  >(vault.turnStage === 'RESOLVE_TOKEN' ? 'revealed' : 'idle');
+  const [trapConfirmOpen, setTrapConfirmOpen] = useState(false);
+  const [relicPopupQueue, setRelicPopupQueue] = useState<
+    TriggeredRelicNotice[]
+  >([]);
+  const seenRelicTriggerIdsRef = useRef<Set<string>>(new Set());
+  const drawTimerRef = useRef<number | null>(null);
+  const boardHighlightTimerRef = useRef<number | null>(null);
+  const revealTimerRef = useRef<number | null>(null);
+
+  const [selectedRelic, setSelectedRelic] = useState<VaultRelicId | undefined>(
+    vault.pendingBreach?.offeredRelicIds[0]
+  );
+
+  useEffect(() => {
+    setSelectedRelic(vault.pendingBreach?.offeredRelicIds[0]);
+  }, [vault.pendingBreach?.clearedRoomName, leadProg.currentRoomId]);
+
+  useEffect(() => {
+    if (vault.turnStage === 'CHOOSE_CARD') {
+      setMobilePane('cards');
+      setBoardHighlight(false);
+      setRevealPhase('idle');
+      setTrapConfirmOpen(false);
+    } else if (vault.turnStage === 'PERFORMING_CARD') {
+      setRevealPhase('idle');
+    }
+  }, [session.turn, vault.turnStage]);
+
+  useEffect(() => {
+    const triggers = vault.lastRelicTriggers ?? [];
+    if (triggers.length === 0) return;
+
+    const waitingForReveal =
+      vault.turnStage === 'RESOLVE_TOKEN' && revealPhase !== 'revealed';
+    if (waitingForReveal) return;
+
+    const unseen = triggers.filter(
+      (t) => !seenRelicTriggerIdsRef.current.has(t.id)
+    );
+    if (unseen.length === 0) return;
+
+    unseen.forEach((t) => seenRelicTriggerIdsRef.current.add(t.id));
+    setRelicPopupQueue((prev) => [...prev, ...unseen]);
+  }, [vault.lastRelicTriggers, vault.turnStage, revealPhase]);
+
+  useEffect(() => {
+    if (!openModal && !trapConfirmOpen && relicPopupQueue.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (trapConfirmOpen) setTrapConfirmOpen(false);
+        else if (relicPopupQueue.length > 0) setRelicPopupQueue([]);
+        else setOpenModal(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openModal, trapConfirmOpen, relicPopupQueue.length]);
+
+  const activeDuration = vault.activeChoice?.card.durationSec ?? 0;
+  const [secondsLeft, setSecondsLeft] = useState<number>(activeDuration);
+  const [timerMax, setTimerMax] = useState<number>(activeDuration);
+  const [timerRunning, setTimerRunning] = useState<boolean>(false);
+
+  useEffect(() => {
+    setSecondsLeft(activeDuration);
+    setTimerMax(activeDuration);
+    setTimerRunning(false);
+    setIsShakingPouch(false);
+    setTrapConfirmOpen(false);
+  }, [vault.activeChoice?.uid, activeDuration]);
+
+  useEffect(() => {
+    return () => {
+      if (drawTimerRef.current !== null) {
+        window.clearTimeout(drawTimerRef.current);
+      }
+      if (boardHighlightTimerRef.current !== null) {
+        window.clearTimeout(boardHighlightTimerRef.current);
+      }
+      if (revealTimerRef.current !== null) {
+        window.clearTimeout(revealTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!timerRunning || secondsLeft <= 0) return;
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setTimerRunning(false);
+          soundEngine.playTimerDone(session.soundEnabled);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timerRunning, secondsLeft, session.soundEnabled]);
+
+  const startTokenPullOnly = () => {
+    if (revealTimerRef.current !== null) {
+      window.clearTimeout(revealTimerRef.current);
+    }
+    setRevealPhase('pulling');
+    soundEngine.playCardFlick(session.soundEnabled);
+    revealTimerRef.current = window.setTimeout(() => {
+      setRevealPhase('revealed');
+    }, 680);
+  };
+
+  const handleDieRollComplete = () => {
+    setBoardHighlight(true);
+    if (boardHighlightTimerRef.current !== null) {
+      window.clearTimeout(boardHighlightTimerRef.current);
+    }
+    boardHighlightTimerRef.current = window.setTimeout(() => {
+      setBoardHighlight(false);
+    }, 2200);
+
+    const isDesktop =
+      typeof window !== 'undefined' && window.innerWidth >= 1024;
+    if (isDesktop) {
+      startTokenPullOnly();
+    } else {
+      setRevealPhase('idle');
+      setMobilePane('board');
+    }
+  };
+
+  const handleOpenTokenFromBoard = () => {
+    setMobilePane('cards');
+    if (vault.turnStage === 'RESOLVE_TOKEN' && revealPhase === 'idle') {
+      startTokenPullOnly();
+    }
+  };
+
+  const executeTokenPull = (trapCleared?: boolean) => {
+    if (isShakingPouch) return;
+    setTrapConfirmOpen(false);
+    onCompleteAction(
+      typeof trapCleared === 'boolean' ? { trapCleared } : undefined
+    );
+    setMobilePane('cards');
+    setRevealPhase('rolling');
+  };
+
+  const handleInteractiveTokenPull = () => {
+    if (isShakingPouch) return;
+    if (vault.activeTrap) {
+      setTrapConfirmOpen(true);
+      return;
+    }
+    executeTokenPull();
+  };
+
+  const streakBonus = getStreakBonusKeys(vault.streakSteps);
+  const potTotal = vault.unbankedKeys + streakBonus;
+  const bigHaulThreshold = leadProg.relics.includes('master_keychain')
+    ? BIG_HAUL_THRESHOLD - 1
+    : BIG_HAUL_THRESHOLD;
+  const isBigHaul = potTotal >= bigHaulThreshold;
+  const bankTotalWithBonus =
+    vault.unbankedKeys > 0 ? potTotal + (isBigHaul ? 2 : 0) : 0;
+
+  const gateSpace = (currentRoom?.stage ?? 1) * spec.spacesPerRoom;
+  const atGate = leadProg.position >= gateSpace;
+  const gateToll = currentRoom?.lockTarget ?? 4;
+  const effectiveKeysForGate =
+    leadProg.keys +
+    (vault.turnStage === 'RESOLVE_TOKEN' && !vault.bustedThisTurn
+      ? bankTotalWithBonus
+      : 0);
+  const canUnlockGate = atGate && effectiveKeysForGate >= gateToll;
+  const keysNeededForGate = Math.max(0, gateToll - effectiveKeysForGate);
+
+  const nextStepBonus = getStreakBonusKeys(vault.streakSteps + 1);
+  const totalKeysAvailable = leadProg.keys + vault.unbankedKeys;
+  const freeSwaps = vault.freeSwapsLeftInTurn ?? 0;
+  const anyCardPlayable = vault.currentChoices.some(
+    (c) =>
+      isCardAllowedForReceiver(
+        c.card,
+        receiverIndex,
+        session.limits,
+        session.partners
+      ).allowed &&
+      isCardCompatibleWithPartnerStates(
+        c.card,
+        leadState,
+        recState,
+        vault.activeTrap
+      ).compatible
+  );
+  const redealCost = !anyCardPlayable ? 0 : freeSwaps > 0 ? 1 : 2;
+  const canRedealAll = redealCost === 0 || totalKeysAvailable >= redealCost;
+
+  const alarmCount = vault.tokenBag.filter((t) => t === 'alarm').length;
+  const trapCount = vault.tokenBag.filter((t) => t === 'trap_wire').length;
+  const keySurgeCount = vault.tokenBag.filter((t) => t === 'key_surge').length;
+  const sparkCount = vault.tokenBag.filter((t) => t === 'streak_spark').length;
+  const breathCount = vault.tokenBag.filter((t) => t === 'calm_breath').length;
+  const hasSkeletonKey = leadProg.relics.includes('skeleton_key');
+
+  const ringRadius = 42;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const timerProgress =
+    timerMax > 0 ? Math.max(0, Math.min(1, secondsLeft / timerMax)) : 0;
+  const ringOffset = ringCircumference * (1 - timerProgress);
+
+  const stageBgImage =
+    vault.turnStage === 'RESOLVE_TOKEN'
+      ? '/src/assets/images/velvet_token_pouch_1795709234606.jpg'
+      : vault.turnStage === 'ROOM_BREACHED'
+      ? '/src/assets/images/card_art_passion_1795711603901.jpg'
+      : '/src/assets/images/tabletop_velvet_surface_1795551572498.jpg';
+
+  return (
+    <main className="max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-2.5 flex flex-col gap-2.5 lg:h-[calc(100dvh-64px)] lg:overflow-hidden">
+      {/* 1. COMPACT COMPETITIVE HUD & CLICK-TO-OPEN OVERLAY BUTTONS */}
+      <section
+        aria-label="Competitive Race HUD and Controls"
+        className="shrink-0 rounded-xl mahogany-tray border border-[#F4C653]/40 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+      >
+        {/* Active Partner Turn + Swap Lead */}
+        <div className="flex items-center gap-2">
+          <PawnPiece
+            icon={leadPawn.icon}
+            color={leadPawn.color}
+            label={`${leadPartner.name}'s turn`}
+            size="sm"
+            active
+          />
+          <div className="leading-tight">
+            <div className="text-[11px] text-[#E3D5CC]">
+              Turn{' '}
+              <span className="font-mono-tabular text-[#F4C653] font-semibold">
+                {session.turn}
+              </span>{' '}
+              · {currentRoom?.name}
+            </div>
+            <div className="font-display text-sm font-semibold text-[#FDF8F0] flex items-center gap-1.5">
+              <span>{leadPartner.name}</span>
+              <span className="text-[11px] font-sans text-[#F4C653]">→</span>
+              <span className="text-[#F5D0FE]">{receiverPartner.name}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onSwitchLead}
+            className="ml-1 px-2 py-1 rounded-md bg-[#3A221E] border border-[#F4C653]/35 hover:border-[#F4C653] text-[11px] font-semibold text-[#FDF8F0] transition-colors whitespace-nowrap"
+          >
+            Swap Lead
+          </button>
+        </div>
+
+        {/* Competitive Race Scoreboard */}
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          {[
+            {
+              idx: 0 as const,
+              name: session.partners[0].name,
+              pawn: board.pawnA,
+              prog: progA,
+              textTint: 'text-[#93C5FD]',
+            },
+            {
+              idx: 1 as const,
+              name: session.partners[1].name,
+              pawn: board.pawnB,
+              prog: progB,
+              textTint: 'text-[#F9A8D4]',
+            },
+          ].map((p) => {
+            const isLead = leadIndex === p.idx;
+            const pRoom = vault.nodes[p.prog.currentRoomId];
+            const pUnbanked = isLead ? vault.unbankedKeys : p.prog.unbankedKeys ?? 0;
+            const pStreakSteps = isLead ? vault.streakSteps : p.prog.streakSteps ?? 0;
+            const pPot = pUnbanked + getStreakBonusKeys(pStreakSteps);
+            return (
+              <div
+                key={p.idx}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${
+                  isLead
+                    ? 'bg-[#13382C] border-[#F4C653]/75'
+                    : 'bg-[#1D1210]/85 border-white/15'
+                }`}
+              >
+                <PawnPiece
+                  icon={p.pawn.icon}
+                  color={p.pawn.color}
+                  size="sm"
+                  active={isLead}
+                />
+                <span className={`font-semibold ${p.textTint}`}>{p.name}</span>
+                <span className="font-mono-tabular text-[#FDF8F0]">
+                  #{p.prog.position}/{spec.routeLength}
+                </span>
+                <span className="font-mono-tabular text-[#F4C653] font-semibold inline-flex items-center gap-0.5">
+                  <KeyRound className="w-3 h-3" />
+                  {p.prog.keys}
+                  {pRoom ? `/${pRoom.lockTarget}` : ''}
+                </span>
+                <span
+                  title="Total Keys Received (+1 pt each toward Victory; +8 pts for arriving at Inner Vault first)"
+                  className="font-mono-tabular text-[11px] text-[#A7F3D0]"
+                >
+                  · {getPartnerTotalKeysReceived(session, p.idx)} Rcvd
+                </span>
+                {pUnbanked > 0 && (
+                  <span className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded bg-[#3A2511] border border-[#F4C653]/50 text-[#FDE68A]">
+                    Pot {pPot}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+
+          {canUnlockGate &&
+            (vault.turnStage === 'CHOOSE_CARD' ||
+              vault.turnStage === 'RESOLVE_TOKEN') && (
+              <button
+                type="button"
+                onClick={onUnlockGate}
+                className="px-3 py-1 rounded-lg bg-gradient-to-r from-[#E5A93B] to-[#F4C653] hover:from-[#D19528] hover:to-[#E5B842] text-[11px] font-bold text-[#231412] shadow-[0_0_18px_rgba(244,198,83,0.55)] transition-all whitespace-nowrap"
+              >
+                Spend {gateToll} Keys &amp; Enter!
+              </button>
+            )}
+        </div>
+
+        {/* Click-to-Open Overlay Buttons */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {session.wagers?.enabled && (
+            <button
+              type="button"
+              onClick={() => setOpenModal('stakes')}
+              className="px-2.5 py-1.5 rounded-lg bg-[#3A2511] border border-[#F4C653]/55 hover:border-[#F4C653] text-[11px] font-semibold text-[#FDE68A] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+            >
+              <Trophy className="w-3.5 h-3.5 text-[#F4C653]" />
+              <span>Stakes</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setOpenModal('pouch')}
+            className="px-2.5 py-1.5 rounded-lg bg-[#271C17] border border-[#F4C653]/35 hover:border-[#F4C653] text-[11px] font-semibold text-[#FDF8F0] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#F4C653]" />
+            <span>Pouch &amp; Relics</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setOpenModal('memory')}
+            className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
+              totalSceneConditions > 0
+                ? 'bg-[#451822] border-[#FB7185]/70 text-[#FFE4E6] hover:border-[#FB7185]'
+                : 'bg-[#271C17] border-white/15 text-[#D6C7BD] hover:border-white/35'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Memory ({totalSceneConditions})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenTab('limits')}
+            className="px-2.5 py-1.5 rounded-lg bg-[#143D30] border border-[#34D399]/40 hover:border-[#34D399] text-[11px] font-semibold text-[#FDF8F0] transition-colors whitespace-nowrap"
+          >
+            Limits
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleSound}
+            title={
+              session.soundEnabled ? 'Mute sound cues' : 'Enable sound cues'
+            }
+            className="p-1.5 rounded-lg bg-[#3A221E] border border-white/15 hover:border-[#F4C653] text-[#FDF8F0] transition-colors"
+          >
+            {session.soundEnabled ? (
+              <Volume2 className="w-3.5 h-3.5 text-[#F4C653]" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
+      </section>
+
+      {/* Mobile Pane Switcher (Single-Screen on Mobile without Scrolling) */}
+      <div className="lg:hidden grid grid-cols-2 gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={handleOpenTokenFromBoard}
+          className={`py-2 px-3 rounded-lg border text-xs font-semibold transition-colors ${
+            mobilePane === 'cards'
+              ? 'bg-[#174638] border-[#F4C653] text-[#FDF8F0]'
+              : 'bg-[#140D10] border-white/15 text-[#CFE2DA]'
+          }`}
+        >
+          Current Turn
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('board')}
+          className={`py-2 px-3 rounded-lg border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
+            mobilePane === 'board'
+              ? 'bg-[#174638] border-[#F4C653] text-[#FDF8F0]'
+              : 'bg-[#140D10] border-white/15 text-[#CFE2DA]'
+          }`}
+        >
+          <MapIcon className="w-3.5 h-3.5 text-[#F4C653]" />
+          <span>2D Game Board</span>
+        </button>
+      </div>
+
+      {/* 2. SINGLE-SCREEN 2-COLUMN DESKTOP TABLETOP: LEFT 2D BOARD | RIGHT TURN STAGE */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3">
+        {/* LEFT COLUMN: FULL 2D ILLUSTRATED GAME BOARD (ALWAYS VISIBLE ON DESKTOP) */}
+        <section
+          aria-label="Live 2D Game Board"
+          className={`lg:col-span-5 rounded-2xl game-board-panel border-2 p-2.5 sm:p-3 flex flex-col gap-2 min-h-0 transition-all duration-300 ${
+            boardHighlight
+              ? 'border-[#F4C653] ring-2 ring-[#F4C653]/60 shadow-[0_0_28px_rgba(244,198,83,0.45)]'
+              : 'border-[#E5B85C]/45'
+          } ${mobilePane === 'board' ? 'flex' : 'hidden lg:flex'}`}
+        >
+          <GameBoardView
+            session={session}
+            compactHeader
+            deferMoveAnimation={revealPhase === 'rolling'}
+            onOpenFullBoard={() => setOpenModal('board')}
+          />
+
+          {vault.turnStage === 'RESOLVE_TOKEN' && (
+            <div className="lg:hidden shrink-0 rounded-xl bg-[#180E10]/95 border border-[#F4C653]/70 px-3 py-2 flex items-center justify-between gap-2 shadow-xl">
+              <div className="min-w-0 text-xs text-[#FDF8F0]">
+                <div className="font-semibold text-[#F4C653] truncate">
+                  {revealPhase === 'idle'
+                    ? vault.lastDieRoll
+                      ? `Rolled ${vault.lastDieRoll.roll}! Moved to Space #${leadProg.position}/${spec.routeLength}`
+                      : `Pawn moved to Space #${leadProg.position}/${spec.routeLength}`
+                    : vault.bustedThisTurn
+                    ? 'Alarm Limit Hit — Busted'
+                    : vault.lastDrawnToken?.label ?? 'Token Ready'}
+                </div>
+                <div className="text-[11px] text-[#CFE2DA] truncate">
+                  {revealPhase === 'idle'
+                    ? 'Mystery Token awaits in the Velvet Pouch'
+                    : `Space #${leadProg.position}/${spec.routeLength} · Pot ${potTotal}K`}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenTokenFromBoard}
+                className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#E5A93B] to-[#F4C653] text-xs font-bold text-[#231412] inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+              >
+                <span>Open Token &amp; Pass</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* RIGHT COLUMN: TURN CARDS / ACTIVE PLAY / TOKEN / GATE UNLOCK */}
+        <section
+          aria-label="Current Turn Stage"
+          className={`lg:col-span-7 relative rounded-2xl overflow-hidden border-2 border-[#E5B85C]/40 bg-[#0D3328] shadow-[0_20px_50px_-16px_rgba(0,0,0,0.85)] flex-col min-h-0 ${
+            mobilePane === 'cards' ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
+          <img
+            src={stageBgImage}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-cover opacity-28 pointer-events-none select-none"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#09281F]/84 via-[#0D3429]/72 to-[#071E17]/90 pointer-events-none" />
+
+          <div className="relative z-10 p-3 sm:p-4 flex-1 min-h-0 flex flex-col justify-between gap-2.5 overflow-y-auto">
+            {/* Compact Status Bar (Gate Notice / Board Event) */}
+            {(atGate || vault.lastBoardEvent) && (
+              <div className="shrink-0 rounded-lg bg-[#1A1211]/92 border border-[#F4C653]/45 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-2.5 text-[#FDF8F0]">
+                  {atGate && !canUnlockGate && (
+                    <span className="text-[#FDE68A] font-semibold inline-flex items-center gap-1">
+                      <KeyRound className="w-3.5 h-3.5 text-[#F4C653]" />
+                      At Room {currentRoom.stage} Gate (#{gateSpace}) — need{' '}
+                      {keysNeededForGate} more Key
+                      {keysNeededForGate > 1 ? 's' : ''}
+                    </span>
+                  )}
+                  {vault.lastBoardEvent && (
+                    <span className="text-[#CFE2DA]">
+                      {vault.lastBoardEvent}
+                    </span>
+                  )}
+                </div>
+                {canUnlockGate &&
+                  (vault.turnStage === 'CHOOSE_CARD' ||
+                    vault.turnStage === 'RESOLVE_TOKEN') && (
+                    <button
+                      type="button"
+                      onClick={onUnlockGate}
+                      className="px-2.5 py-0.5 rounded bg-[#F4C653] hover:bg-[#FAD36E] text-[11px] font-bold text-[#231412] whitespace-nowrap"
+                    >
+                      Unlock Gate (-{gateToll}K)
+                    </button>
+                  )}
+              </div>
+            )}
+
+            {/* Visible Owned Relics Strip for Current Player */}
+            {leadProg.relics.length > 0 && (
+              <div className="shrink-0 rounded-xl bg-[#211612]/90 border border-[#F4C653]/40 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-[#F4C653] inline-flex items-center gap-1 mr-1">
+                    <Award className="w-3.5 h-3.5" />
+                    {leadPartner.name}&apos;s Relics:
+                  </span>
+                  {leadProg.relics.map((relicId) => {
+                    const relic = VAULT_RELIC_BY_ID[relicId];
+                    return (
+                      <button
+                        key={relicId}
+                        type="button"
+                        onClick={() => setOpenModal('pouch')}
+                        title={relic.description}
+                        className="px-2 py-0.5 rounded-md bg-[#342318] border border-[#F4C653]/55 hover:border-[#F4C653] text-[11px] font-semibold text-[#FDE68A] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                      >
+                        <Sparkles className="w-3 h-3 text-[#F4C653]" />
+                        <span>{relic.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpenModal('pouch')}
+                  className="text-[10px] font-semibold text-[#CFE2DA] hover:text-[#F4C653] whitespace-nowrap"
+                >
+                  Details
+                </button>
+              </div>
+            )}
+
+            {/* STAGE 1: CHOOSE 1 OF 3 HORIZONTAL CARDS (NO SCROLL NEEDED) */}
+            {vault.turnStage === 'CHOOSE_CARD' && (
+              <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5">
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2">
+                  <div className="min-w-0">
+                    <h2 className="font-display text-base sm:text-lg font-semibold text-[#FDF8F0] leading-tight">
+                      {leadPartner.name}&apos;s Turn · Pick Difficulty &amp; Distance
+                    </h2>
+                    <p className="text-[11px] text-[#D6EBE3]">
+                      Room {currentRoom?.stage ?? 1} ·{' '}
+                      <strong className="text-[#F4C653]">
+                        Tier {roomCardTier} Cards
+                      </strong>{' '}
+                      · Bonus:{' '}
+                      <strong className="text-[#F4C653]">
+                        {currentRoom?.bonusTag}
+                      </strong>{' '}
+                      · Bold awards extra Keys &amp; Streak ·{' '}
+                      <span className="text-[#FDE68A]">
+                        {freeSwaps > 0
+                          ? `${freeSwaps} Free Swap`
+                          : 'Swap costs 1 Key'}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {vault.unbankedKeys > 0 && (
+                      <button
+                        type="button"
+                        onClick={onBankKeys}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#164E3D] border border-[#34D399]/70 hover:bg-[#1C614C] text-[11px] font-semibold text-[#A7F3D0] whitespace-nowrap"
+                      >
+                        Bank +{bankTotalWithBonus} &amp; Pass
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={!canRedealAll}
+                      onClick={onDealFreshChoices}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
+                        canRedealAll
+                          ? 'bg-[#271816] border-[#F4C653]/55 hover:bg-[#3A221E] text-[#FDF8F0]'
+                          : 'bg-[#181415]/60 border-white/15 text-[#9AAEA6] cursor-not-allowed'
+                      }`}
+                    >
+                      <RefreshCw className="w-3 h-3 text-[#F4C653]" />
+                      {redealCost === 0
+                        ? 'Free Re-deal'
+                        : `Re-deal (-${redealCost}K)`}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Required Active Trap Banner */}
+                {vault.activeTrap && (
+                  <div className="shrink-0 rounded-xl bg-gradient-to-r from-[#4E1624] to-[#34101B] border-2 border-[#FB7185]/75 px-3.5 py-2.5 flex items-start gap-2.5 shadow-lg">
+                    <AlertTriangle className="w-5 h-5 text-[#FDA4AF] shrink-0 mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#FFE4E6]">
+                          Required Trap for Your Next Card: {vault.activeTrap.title}
+                        </span>
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#230911] border border-[#F4C653]/55 text-[#FDE68A] whitespace-nowrap">
+                          +{vault.activeTrap.bonusKeysOnClear} Bonus Hold Key
+                          {vault.activeTrap.bonusKeysOnClear > 1 ? 's' : ''}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#FBCFE8] mt-0.5 leading-snug">
+                        {vault.activeTrap.description} Required before rolling &amp;
+                        drawing
+                        {vault.activeTrap.id === 'trap_blindfold'
+                          ? ' (vision-based prompts are automatically hidden).'
+                          : '.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Preserved Streak Banner & Inline Skeleton Key Token Peek */}
+                {(vault.unbankedKeys > 0 || hasSkeletonKey) && (
+                  <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#191412]/90 border border-[#F4C653]/40 px-3 py-2 text-xs">
+                    {vault.unbankedKeys > 0 ? (
+                      <div className="text-[#FDE68A] font-medium">
+                        Saved Streak:{' '}
+                        <strong className="font-mono-tabular">
+                          {vault.unbankedKeys} Hold Key
+                          {vault.unbankedKeys > 1 ? 's' : ''}
+                        </strong>{' '}
+                        + Step {vault.streakSteps} (+{streakBonus} Bonus)
+                        {vault.alarmsInStreak > 0 && (
+                          <span className="text-[#FDA4AF]">
+                            {' '}
+                            · {vault.alarmsInStreak}/{currentRoom?.alarmLimit}{' '}
+                            Alarms
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="text-[#D6EBE3]">
+                        Skeleton Key Relic active in {currentRoom?.name}
+                      </div>
+                    )}
+
+                    {hasSkeletonKey && (
+                      <div className="flex items-center gap-2">
+                        {vault.peekedToken ? (
+                          <div className="rounded-lg bg-[#2C2014] border border-[#F4C653] px-2.5 py-1 text-[11px] text-[#FDF8F0] inline-flex items-center gap-1.5">
+                            <Eye className="w-3.5 h-3.5 text-[#F4C653] shrink-0" />
+                            <span>
+                              <strong className="text-[#F4C653]">
+                                Next Token: {vault.peekedToken.label}
+                              </strong>{' '}
+                              — {vault.peekedToken.detail}
+                            </span>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={leadProg.peekUsedInRoom}
+                            onClick={onPeekToken}
+                            className="px-2.5 py-1 rounded-lg bg-[#2B1D14] border border-[#F4C653]/70 hover:border-[#F4C653] disabled:opacity-45 text-[11px] font-semibold text-[#FDE68A] inline-flex items-center gap-1.5 whitespace-nowrap"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-[#F4C653]" />
+                            {leadProg.peekUsedInRoom
+                              ? 'Skeleton Key Used'
+                              : 'Skeleton Key: Peek Next Token'}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {vault.currentChoices.length > 0 ? (
+                  <div className="flex-1 min-h-0 flex flex-col justify-center gap-2.5">
+                    {vault.currentChoices.map((choice, idx) => {
+                      const compat = isCardCompatibleWithPartnerStates(
+                        choice.card,
+                        leadState,
+                        recState,
+                        vault.activeTrap
+                      );
+                      const comfortCheck = isCardAllowedForReceiver(
+                        choice.card,
+                        receiverIndex,
+                        session.limits,
+                        session.partners
+                      );
+                      const isBlocked = !comfortCheck.allowed;
+                      const isCardUnplayable = isBlocked || !compat.compatible;
+                      const canSwapCard =
+                        isCardUnplayable ||
+                        freeSwaps > 0 ||
+                        totalKeysAvailable >= 1;
+
+                      const swapLabel = isCardUnplayable
+                        ? 'Swap (Free)'
+                        : freeSwaps > 0
+                        ? 'Swap (Free)'
+                        : totalKeysAvailable >= 1
+                        ? 'Swap (-1K)'
+                        : 'Swap (0K)';
+
+                      return (
+                        <PlayingCard
+                          key={choice.uid}
+                          card={choice.card}
+                          leadPartner={leadPartner}
+                          receiverPartner={receiverPartner}
+                          receiverScales={receiverScales}
+                          variant="row"
+                          dealIndex={idx}
+                          choiceMeta={choice}
+                          recSceneState={recState}
+                          compatibilityHint={
+                            compat.compatible ? null : compat.reason
+                          }
+                          comfortConflictHint={
+                            comfortCheck.allowed ? null : comfortCheck.reason
+                          }
+                          disabled={isBlocked}
+                          onSelect={() => onSelectChoice(choice.uid)}
+                          primaryLabel={isBlocked ? 'Blocked' : 'Play Card'}
+                          onSecondaryAction={() => onSwapSingleChoice(choice.uid)}
+                          secondaryLabel={swapLabel}
+                          secondaryDisabled={!canSwapCard}
+                        />
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-[#13382D] border border-white/15 p-6 text-center my-auto">
+                    <p className="text-sm text-[#D6EBE3] mb-3">
+                      No cards matched {receiverPartner.name}&apos;s current limits
+                      and scene state.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onOpenTab('limits')}
+                      className="px-4 py-2 rounded-lg bg-[#F4C653] text-xs font-semibold text-[#231412]"
+                    >
+                      Open Limits &amp; Gear
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* STAGE 2: ACTIVE CARD + POCKET-WATCH TIMER + VELVET POUCH */}
+            {vault.turnStage === 'PERFORMING_CARD' && vault.activeChoice && (
+              <div className="my-auto grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-center">
+                <div className="xl:col-span-8 flex flex-col gap-2.5">
+                  {vault.activeTrap && (
+                    <div className="rounded-xl bg-[#4A1723] border-2 border-[#FB7185]/80 px-3.5 py-2.5 text-xs text-[#FDF8F0] flex items-start gap-2.5 shadow-lg">
+                      <AlertTriangle className="w-4 h-4 text-[#FDA4AF] shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <strong className="text-[#FFE4E6]">
+                            Required Trap: {vault.activeTrap.title}
+                          </strong>
+                          <span className="text-[11px] font-bold text-[#FDE68A]">
+                            +{vault.activeTrap.bonusKeysOnClear} Bonus Hold Key
+                            {vault.activeTrap.bonusKeysOnClear > 1 ? 's' : ''}
+                          </span>
+                        </div>
+                        <p className="text-[#FBCFE8] mt-0.5">
+                          {vault.activeTrap.description}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <PlayingCard
+                    card={vault.activeChoice.card}
+                    leadPartner={leadPartner}
+                    receiverPartner={receiverPartner}
+                    receiverScales={receiverScales}
+                    variant="active"
+                    choiceMeta={vault.activeChoice}
+                    recSceneState={recState}
+                    onSelect={handleInteractiveTokenPull}
+                    primaryLabel={
+                      isShakingPouch
+                        ? 'Rolling Die...'
+                        : vault.activeChoice.safeDraw
+                        ? 'Complete & Roll Die (Safe)'
+                        : 'Complete & Roll Die'
+                    }
+                    onSecondaryAction={onPassChoice}
+                    secondaryLabel="Back to Hand"
+                  />
+                </div>
+
+                <div className="xl:col-span-4 flex flex-col gap-3">
+                  <aside className="rounded-2xl mahogany-tray border border-[#F4C653]/40 p-3.5 flex flex-col items-center text-center gap-2.5">
+                    <div className="text-xs font-semibold text-[#F4C653]">
+                      Pocket-Watch Timer
+                    </div>
+
+                    <div className="relative w-20 h-20 flex items-center justify-center">
+                      <svg
+                        viewBox="0 0 100 100"
+                        className="w-full h-full -rotate-90"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r={ringRadius}
+                          fill="none"
+                          stroke="rgba(244,198,83,0.18)"
+                          strokeWidth="6"
+                        />
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r={ringRadius}
+                          fill="none"
+                          stroke="#F4C653"
+                          strokeWidth="6"
+                          strokeLinecap="round"
+                          strokeDasharray={ringCircumference}
+                          strokeDashoffset={ringOffset}
+                          className="transition-[stroke-dashoffset] duration-300"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <span className="font-mono-tabular text-lg font-semibold text-[#FDF8F0]">
+                          {formatDuration(secondsLeft)}
+                        </span>
+                        <span className="text-[9px] text-[#D6C7BD]">
+                          {secondsLeft === 0 ? 'Done' : 'Guide'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 w-full">
+                      <button
+                        type="button"
+                        onClick={() => setTimerRunning((r) => !r)}
+                        className="flex-1 py-1.5 px-2 rounded-lg bg-[#F4C653] hover:bg-[#FAD36E] text-xs font-semibold text-[#231412] inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                      >
+                        {timerRunning ? (
+                          <>
+                            <Pause className="w-3.5 h-3.5" />
+                            Pause
+                          </>
+                        ) : (
+                          <>
+                            <Play className="w-3.5 h-3.5" />
+                            Start
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSecondsLeft((s) => s + 30);
+                          setTimerMax((m) => Math.max(m, secondsLeft + 30));
+                        }}
+                        className="py-1.5 px-2 rounded-lg bg-[#3A221E] border border-white/15 hover:border-[#F4C653] text-xs font-semibold text-[#FDF8F0] inline-flex items-center gap-0.5 whitespace-nowrap"
+                      >
+                        <Plus className="w-3 h-3 text-[#F4C653]" />
+                        30s
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTimerRunning(false);
+                          setSecondsLeft(activeDuration);
+                          setTimerMax(activeDuration);
+                        }}
+                        aria-label="Reset timer"
+                        className="p-1.5 rounded-lg bg-[#3A221E] border border-white/15 hover:border-[#F4C653] text-[#FDF8F0]"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </aside>
+
+                  <div className="rounded-2xl overflow-hidden border border-[#F4C653]/45 bg-[#1B1211]/92 p-3.5 flex flex-col gap-2.5 shadow-lg">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#F4C653] inline-flex items-center gap-1.5">
+                        <Dices className="w-4 h-4 text-[#F4C653]" />
+                        {vault.activeChoice.role === 'safe_step'
+                          ? 'Steady Step Movement Die (Safe)'
+                          : `Tier ${vault.activeChoice.card.intensity} Movement Die`}
+                      </span>
+                      <span className="font-mono-tabular text-[11px] font-bold px-2 py-0.5 rounded bg-[#2B1D14] border border-[#F4C653]/50 text-[#FDE68A]">
+                        {vault.activeChoice.dieRangeLabel}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-6 gap-1.5">
+                      {vault.activeChoice.dieFaces.map((face, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-lg bg-[#FFF6E5] border border-[#D49B35] py-1 text-center font-mono-tabular text-xs font-bold text-[#231412] shadow-sm"
+                        >
+                          {face}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[11px]">
+                      <span
+                        className={
+                          vault.activeChoice.safeDraw
+                            ? 'font-semibold text-[#6EE7B7]'
+                            : 'text-[#CFE2DA]'
+                        }
+                      >
+                        {vault.activeChoice.safeDraw
+                          ? 'Alarm Shield Active on Draw'
+                          : 'Velvet Pouch Token Awaits'}
+                      </span>
+                      <span className="text-[#B9D1C7]">
+                        Complete card to roll
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* STAGE 3: 3s DIE ROLL -> BAG-PULL ANIMATION -> TOKEN MEDALLION REVEAL & BANK / PUSH / UNLOCK GATE */}
+            {vault.turnStage === 'RESOLVE_TOKEN' && (
+              revealPhase === 'rolling' && vault.lastDieRoll ? (
+                <DieRollStage
+                  key={vault.lastDieRoll.timestamp}
+                  partnerName={leadPartner.name}
+                  tier={vault.lastDieRoll.tier}
+                  isSafeStep={Boolean(vault.lastDieRoll.isSafeStep)}
+                  faces={vault.lastDieRoll.faces}
+                  finalRoll={vault.lastDieRoll.roll}
+                  targetPosition={leadProg.position}
+                  routeLength={spec.routeLength}
+                  soundEnabled={session.soundEnabled}
+                  onComplete={handleDieRollComplete}
+                />
+              ) : revealPhase === 'pulling' ? (
+                <div
+                  onClick={() => setRevealPhase('revealed')}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setRevealPhase('revealed');
+                    }
+                  }}
+                  className="my-auto rounded-2xl game-board-panel border-2 border-[#F4C653]/70 p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 shadow-2xl cursor-pointer select-none"
+                >
+                  <div className="text-xs font-semibold text-[#F4C653]">
+                    {leadPartner.name}&apos;s Velvet Pouch Draw · Space #
+                    {leadProg.position}/{spec.routeLength}
+                  </div>
+                  <div className="relative w-40 h-40 flex items-center justify-center">
+                    <div className="w-28 h-28 rounded-2xl overflow-hidden border-2 border-[#F4C653]/75 shadow-2xl pouch-shake">
+                      <img
+                        src="/src/assets/images/velvet_token_pouch_1795709234606.jpg"
+                        alt="Velvet token pouch"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="pouch-draw-rise absolute -top-3 w-16 h-16 rounded-full p-1 bg-gradient-to-b from-[#FFE58F] to-[#D99B26] shadow-[0_14px_30px_rgba(244,198,83,0.85)]">
+                      <div className="w-full h-full rounded-full bg-[#2B1908] border-2 border-white/30 flex items-center justify-center">
+                        <Sparkles className="w-7 h-7 text-[#FFE89E]" />
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <h2 className="font-display text-2xl font-semibold text-[#FDF8F0]">
+                      Drawing Token From Bag...
+                    </h2>
+                    <p className="text-xs text-[#CFE2DA] mt-1">
+                      Tap anywhere to flip immediately
+                    </p>
+                  </div>
+                </div>
+              ) : (
+              <div className="my-auto rounded-2xl game-board-panel border-2 border-[#F4C653]/55 p-4 sm:p-5 flex flex-col gap-4 shadow-2xl">
+                {vault.lastTrapCleared && (
+                  <div className="rounded-xl bg-gradient-to-r from-[#134E3B] to-[#1A684F] border border-[#6EE7B7]/80 px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-md">
+                    <div className="flex items-center gap-2 text-xs text-[#ECFDF5]">
+                      <CheckCircle2 className="w-4 h-4 text-[#6EE7B7] shrink-0" />
+                      <span>
+                        <strong className="text-white">
+                          Trap Cleared ({vault.lastTrapCleared.title})!
+                        </strong>{' '}
+                        Added{' '}
+                        <strong className="text-[#FDE68A]">
+                          +{vault.lastTrapCleared.bonusKeys} Bonus Hold Key
+                          {vault.lastTrapCleared.bonusKeys > 1 ? 's' : ''}
+                        </strong>{' '}
+                        to your Pot.
+                      </span>
+                    </div>
+                    <span className="font-mono-tabular text-xs font-bold px-2 py-0.5 rounded bg-[#082E22] border border-[#6EE7B7]/50 text-[#A7F3D0] shrink-0">
+                      +{vault.lastTrapCleared.bonusKeys}K
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="flex items-center gap-3 shrink-0">
+                    {vault.lastDrawnToken && (
+                      <TokenMedallion kind={vault.lastDrawnToken.kind} />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-semibold text-[#F4C653] mb-0.5 flex flex-wrap items-center gap-1.5">
+                      <span>
+                        {leadPartner.name}&apos;s Draw · Space #{leadProg.position}/
+                        {spec.routeLength}
+                      </span>
+                    </div>
+                    <h2 className="font-display text-2xl font-semibold text-[#FDF8F0]">
+                      {vault.bustedThisTurn
+                        ? 'Alarm Limit Hit — Streak Busted!'
+                        : vault.lastDrawnToken?.label ?? 'Mystery Token Pulled'}
+                    </h2>
+                    <p className="text-xs text-[#E4ECE8] mt-1">
+                      {vault.lastDrawnToken?.detail}
+                    </p>
+                    {vault.lastResolutionSummary && (
+                      <p className="text-[11px] text-[#A8C4BA] mt-1">
+                        {vault.lastResolutionSummary}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5 rounded-xl felt-inset border border-white/15 p-3 text-center">
+                  <div>
+                    <div className="text-[11px] text-[#B9D1C7]">
+                      {leadPartner.name}&apos;s Keys
+                    </div>
+                    <div className="font-mono-tabular text-base font-semibold text-[#FDF8F0]">
+                      {leadProg.keys}{' '}
+                      <span className="text-xs text-[#F4C653]">
+                        (Gate: {gateToll})
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[#B9D1C7]">
+                      Hold Pot (Step {vault.streakSteps})
+                    </div>
+                    <div className="font-mono-tabular text-base font-semibold text-[#F4C653]">
+                      {vault.unbankedKeys} + {streakBonus} = {potTotal}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[#B9D1C7]">Alarms</div>
+                    <div
+                      className={`font-mono-tabular text-base font-semibold ${
+                        vault.alarmsInStreak > 0
+                          ? 'text-[#FDA4AF]'
+                          : 'text-[#FDF8F0]'
+                      }`}
+                    >
+                      {vault.alarmsInStreak} / {currentRoom?.alarmLimit}
+                    </div>
+                  </div>
+                </div>
+
+                {hasSkeletonKey && !vault.bustedThisTurn && (
+                  <div className="rounded-xl bg-[#241914] border border-[#F4C653]/55 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    {vault.peekedToken ? (
+                      <div className="text-[#FDF8F0] inline-flex items-center gap-2">
+                        <Eye className="w-4 h-4 text-[#F4C653] shrink-0" />
+                        <span>
+                          <strong className="text-[#F4C653]">
+                            Skeleton Key Peek — Next Token:{' '}
+                            {vault.peekedToken.label}
+                          </strong>{' '}
+                          ({vault.peekedToken.detail})
+                        </span>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="text-[#FDE68A] inline-flex items-center gap-1.5">
+                          <Eye className="w-4 h-4 text-[#F4C653]" />
+                          Skeleton Key Relic: Peek at the next Token before choosing!
+                        </span>
+                        <button
+                          type="button"
+                          disabled={leadProg.peekUsedInRoom}
+                          onClick={onPeekToken}
+                          className="px-3 py-1.5 rounded-lg bg-[#382315] border border-[#F4C653] hover:bg-[#4B2F1C] disabled:opacity-45 text-xs font-semibold text-[#FDE68A] whitespace-nowrap"
+                        >
+                          {leadProg.peekUsedInRoom
+                            ? 'Peeked This Room'
+                            : 'Peek Next Token'}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {vault.bustedThisTurn ? (
+                  <button
+                    type="button"
+                    onClick={onPushDeeper}
+                    className="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-[#BE2542] to-[#E13B57] hover:from-[#9E1C35] hover:to-[#C72B46] text-sm font-semibold text-white transition-all shadow-lg"
+                  >
+                    End Turn → Pass to {receiverPartner.name}
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-2.5">
+                    {canUnlockGate && (
+                      <button
+                        type="button"
+                        onClick={onUnlockGate}
+                        className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#E5A93B] to-[#F4C653] hover:from-[#D19528] hover:to-[#E5B842] text-sm font-bold text-[#231412] shadow-lg transition-all"
+                      >
+                        Spend {gateToll} Keys &amp; Unlock Room{' '}
+                        {currentRoom.stage} Gate!
+                      </button>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        disabled={vault.unbankedKeys <= 0}
+                        onClick={onBankKeys}
+                        className={`p-3.5 rounded-xl text-left transition-all ${
+                          vault.unbankedKeys <= 0
+                            ? 'bg-[#0C2921] border border-white/15 text-[#7CA194] cursor-not-allowed'
+                            : isBigHaul
+                            ? 'bg-gradient-to-br from-[#0F5E45] to-[#147D5B] border border-[#6EE7B7]/75 hover:from-[#0C4D38] hover:to-[#106B4D] text-white shadow-lg'
+                            : 'bg-[#173A2F] border border-[#F4C653]/70 hover:bg-[#1E4A3C] text-[#FDF8F0]'
+                        }`}
+                      >
+                        <div className="text-sm font-semibold">
+                          {isBigHaul
+                            ? `Big Haul! Bank +${bankTotalWithBonus} Keys & Pass`
+                            : `Bank +${bankTotalWithBonus} Keys & Pass`}
+                        </div>
+                        <div className="text-[11px] text-[#D6EBE3] mt-0.5">
+                          {isBigHaul
+                            ? `Hits ${bigHaulThreshold}+ Pot Keys: +2 Bonus Keys & 0 Alarm! Passes turn to ${receiverPartner.name}.`
+                            : `Saves Keys safely (+1 Alarm in pouch) and passes turn to ${receiverPartner.name}.`}
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={onPushDeeper}
+                        className="p-3.5 rounded-xl bg-gradient-to-r from-[#BE2542] to-[#E13B57] hover:from-[#9E1C35] hover:to-[#C72B46] text-left text-white transition-all shadow-lg"
+                      >
+                        <div className="text-sm font-semibold">
+                          Keep {potTotal} Pot &amp; Streak · Pass Turn
+                        </div>
+                        <div className="text-[11px] text-[#FFE4E6] mt-0.5">
+                          {vault.alarmsInStreak > 0
+                            ? `Keep your Pot (${vault.alarmsInStreak}/${currentRoom?.alarmLimit} Alarms!) for your next turn & pass to ${receiverPartner.name}.`
+                            : `Keep your ${potTotal} Pot Keys toward +${nextStepBonus} Bonus & pass turn to ${receiverPartner.name}.`}
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+              )
+            )}
+
+            {/* STAGE 4: ROOM GATE UNLOCKED */}
+            {vault.turnStage === 'ROOM_BREACHED' && vault.pendingBreach && (
+              <div className="my-auto rounded-2xl game-board-panel border-2 border-[#F4C653]/65 p-4 sm:p-5 flex flex-col gap-4 shadow-2xl">
+                <div className="border-b border-white/15 pb-2.5">
+                  <div className="text-xs font-semibold text-[#6EE7B7]">
+                    {leadPartner.name} Paid the Gate Toll!
+                  </div>
+                  <h2 className="font-display text-2xl font-semibold text-[#FDF8F0]">
+                    {vault.pendingBreach.clearedRoomName} Gate Unlocked!
+                  </h2>
+                </div>
+
+                {vault.pendingBreach.offeredRelicIds.length > 0 && (
+                  <div>
+                    <div className="text-xs font-semibold text-[#F4C653] mb-2">
+                      1. Claim 1 Personal Relic
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {vault.pendingBreach.offeredRelicIds.map((relicId) => {
+                        const relic = VAULT_RELIC_BY_ID[relicId];
+                        const active = selectedRelic === relicId;
+                        return (
+                          <button
+                            key={relicId}
+                            type="button"
+                            onClick={() => setSelectedRelic(relicId)}
+                            className={`text-left rounded-xl border p-3 transition-all ${
+                              active
+                                ? 'bg-[#2C2017] border-[#F4C653] ring-2 ring-[#F4C653]/40 text-[#FDF8F0]'
+                                : 'bg-[#0F3127] border-white/15 text-[#D1E5DD] hover:border-[#F4C653]/50'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-0.5">
+                              <span className="text-sm font-semibold text-[#FDF8F0] flex items-center gap-1.5">
+                                <Sparkles className="w-3.5 h-3.5 text-[#F4C653]" />
+                                {relic.name}
+                              </span>
+                              <span className="text-[11px] font-semibold text-[#F4C653]">
+                                {active ? 'Selected' : 'Select'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#D6EBE3]">
+                              {relic.description}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <div className="text-xs font-semibold text-[#FDF8F0] mb-2">
+                    {vault.pendingBreach.offeredRelicIds.length > 0
+                      ? '2. Choose Wing / Next Room (Passes Turn to Partner)'
+                      : 'Enter Next Room (Passes Turn to Partner)'}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {vault.pendingBreach.nextRoomIds.map((nextId) => {
+                      const nextRoom = vault.nodes[nextId];
+                      if (!nextRoom) return null;
+                      return (
+                        <button
+                          key={nextId}
+                          type="button"
+                          onClick={() => onAdvanceRoom(nextId, selectedRelic)}
+                          className="group relative overflow-hidden text-left rounded-xl border-2 border-[#F4C653]/65 hover:border-[#F4C653] text-[#FDF8F0] p-3.5 flex items-center justify-between gap-3 shadow-xl"
+                        >
+                          <CategoryArtwork
+                            category={nextRoom.themeCategory}
+                            className="absolute inset-0 w-full h-full opacity-60 group-hover:opacity-75 transition-opacity"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-r from-[#1A0D12]/90 via-[#1E1418]/75 to-[#1A0D12]/55 pointer-events-none" />
+                          <div className="relative z-10">
+                            <div className="text-base font-display font-semibold text-[#FDF8F0]">
+                              Enter {nextRoom.name}
+                            </div>
+                            <div className="text-xs text-[#FDE68A] font-medium">
+                              {getCategoryLabel(nextRoom.themeCategory)} · Tier{' '}
+                              {nextRoom.stage} (Next Gate: {nextRoom.lockTarget}{' '}
+                              Keys)
+                            </div>
+                          </div>
+                          <ArrowRight className="relative z-10 w-5 h-5 text-[#F4C653] shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* CLICK-TO-OPEN / EASY-TO-CLOSE OVERLAY MODALS */}
+      {openModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setOpenModal(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-2xl game-board-panel border-2 border-[#F4C653]/65 shadow-2xl flex flex-col"
+          >
+            <div className="sticky top-0 z-20 px-5 py-3.5 bg-[#1B1110]/95 border-b border-[#F4C653]/30 flex items-center justify-between gap-3">
+              <h2 className="font-display text-lg sm:text-xl font-semibold text-[#FDF8F0]">
+                {openModal === 'board' && `${spec.label} · ${spec.spacesLabel}`}
+                {openModal === 'pouch' &&
+                  'Velvet Token Pouch, Streak Ladder & Relics'}
+                {openModal === 'memory' && 'Active Scene Memory'}
+                {openModal === 'stakes' && 'Tonight’s Race Wagers & Stakes'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setOpenModal(null)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3A221E] border border-[#F4C653]/45 hover:border-[#F4C653] text-xs font-semibold text-[#FDF8F0]"
+              >
+                <X className="w-4 h-4 text-[#F4C653]" />
+                <span>Close</span>
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6">
+              {openModal === 'board' && <GameBoardView session={session} />}
+
+              {openModal === 'stakes' && session.wagers && (
+                <div className="flex flex-col gap-4">
+                  <div className="rounded-xl felt-inset border border-[#F4C653]/35 p-4 text-xs text-[#CFE2DA] leading-relaxed">
+                    Victory combines arriving at the Inner Vault first (+8 pts)
+                    with Total Keys Received (+1 pt per Key).{' '}
+                    {session.wagers.scaleByMargin
+                      ? 'Margin penalty is ON: win by 0–4 pts = Base · win by 5–11 pts = Base + 1× Penalty · win by 12+ pts = Base + 2× Penalty.'
+                      : 'Margin penalty is OFF: fixed Base duration applies regardless of final point margin.'}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[
+                      {
+                        loser: session.partners[0].name,
+                        winner: session.partners[1].name,
+                        wager: session.wagers.owedByPartnerA,
+                      },
+                      {
+                        loser: session.partners[1].name,
+                        winner: session.partners[0].name,
+                        wager: session.wagers.owedByPartnerB,
+                      },
+                    ].map((entry, idx) => {
+                      const catMeta = entry.wager
+                        ? WAGER_CATEGORY_META[entry.wager.category]
+                        : null;
+                      const req = entry.wager
+                        ? computeWagerRequirement(
+                            entry.wager,
+                            0,
+                            session.wagers!.scaleByMargin
+                          )
+                        : null;
+                      return (
+                        <div
+                          key={idx}
+                          className="rounded-xl felt-inset border border-white/15 p-4 flex flex-col gap-2"
+                        >
+                          <div className="text-[11px] font-semibold text-[#F4C653]">
+                            If {entry.loser} loses to {entry.winner}:
+                          </div>
+                          {entry.wager && catMeta && req ? (
+                            <>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-display text-base font-semibold text-[#FDF8F0]">
+                                  {entry.wager.title}
+                                </span>
+                                <span
+                                  className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${catMeta.badgeBg} ${catMeta.badgeBorder} ${catMeta.badgeText}`}
+                                >
+                                  {catMeta.shortLabel} · Base {req.baseText}
+                                </span>
+                              </div>
+                              <p className="text-xs text-[#CFE2DA] leading-relaxed">
+                                {entry.wager.description}
+                              </p>
+                              {session.wagers?.scaleByMargin && (
+                                <div className="pt-2 border-t border-white/10 text-[11px] font-mono-tabular text-[#FDE68A] flex flex-col gap-0.5">
+                                  <span>
+                                    0–4 pt win: {req.baseText}
+                                  </span>
+                                  <span>
+                                    5–11 pt win: {req.tierOneTotalText}
+                                  </span>
+                                  <span>
+                                    12+ pt win: {req.tierTwoTotalText}
+                                  </span>
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <p className="text-xs text-[#A8C4BA]">No stake set.</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {openModal === 'pouch' && (
+                <div className="flex flex-col gap-5">
+                  <div className="rounded-xl felt-inset border border-[#F4C653]/30 p-4 flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[#F4C653]">
+                        Remaining Tokens in Pouch
+                      </span>
+                      {hasSkeletonKey && vault.turnStage !== 'ROOM_BREACHED' && (
+                        <button
+                          type="button"
+                          disabled={leadProg.peekUsedInRoom}
+                          onClick={onPeekToken}
+                          className="px-3 py-1.5 rounded-lg bg-[#1A3B31] border border-[#F4C653]/45 hover:border-[#F4C653] disabled:opacity-45 text-xs font-semibold text-[#FDF8F0] inline-flex items-center gap-1.5"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#F4C653]" />
+                          {leadProg.peekUsedInRoom
+                            ? 'Peeked This Room'
+                            : 'Peek Next Token'}
+                        </button>
+                      )}
+                    </div>
+
+                    {vault.peekedToken && (
+                      <div className="rounded-lg bg-[#271E17] border border-[#F4C653]/65 px-3 py-2 text-xs text-[#FDF8F0]">
+                        <strong className="text-[#F4C653]">Peeked:</strong>{' '}
+                        {vault.peekedToken.label} — {vault.peekedToken.detail}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs font-mono-tabular">
+                      <div className="rounded-lg bg-[#102E24] border border-white/10 p-2.5 flex items-center justify-between">
+                        <span className="text-[#FDE68A]">Key Surge</span>
+                        <strong>{keySurgeCount}</strong>
+                      </div>
+                      <div className="rounded-lg bg-[#102E24] border border-white/10 p-2.5 flex items-center justify-between">
+                        <span className="text-[#FDBA74]">Passion Leap</span>
+                        <strong>{sparkCount}</strong>
+                      </div>
+                      <div className="rounded-lg bg-[#102E24] border border-white/10 p-2.5 flex items-center justify-between">
+                        <span className="text-[#6EE7B7]">Calm Breath</span>
+                        <strong>{breathCount}</strong>
+                      </div>
+                      <div className="rounded-lg bg-[#102E24] border border-white/10 p-2.5 flex items-center justify-between">
+                        <span className="text-[#D8B4FE]">Trap Wire</span>
+                        <strong>{trapCount}</strong>
+                      </div>
+                      <div className="rounded-lg bg-[#102E24] border border-white/10 p-2.5 flex items-center justify-between">
+                        <span className="text-[#FDA4AF]">Alarm</span>
+                        <strong>{alarmCount}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl felt-inset border border-white/15 p-4 flex flex-col gap-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[#FDF8F0]">
+                        Streak Track &amp; Big Haul Bonus
+                      </span>
+                      <span className="text-[#F4C653] font-semibold">
+                        Bank {bigHaulThreshold}+ Pot Keys = +2 Bonus Keys &amp; 0
+                        Alarms!
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-2 text-center text-xs font-mono-tabular">
+                      {STREAK_LADDER.map((tier) => (
+                        <div
+                          key={tier.step}
+                          className={`rounded-lg py-2 border ${
+                            vault.streakSteps >= tier.step
+                              ? 'bg-[#F4C653] text-[#231412] border-[#F4C653] font-bold'
+                              : 'bg-[#081F18] text-[#CFE2DA] border-white/15'
+                          }`}
+                        >
+                          Step {tier.step}: +{tier.bonus}K
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[
+                      { name: session.partners[0].name, relics: progA.relics },
+                      { name: session.partners[1].name, relics: progB.relics },
+                    ].map((p, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl felt-inset border border-white/15 p-4"
+                      >
+                        <div className="text-xs font-semibold text-[#F4C653] mb-2">
+                          {p.name}&apos;s Relics ({p.relics.length})
+                        </div>
+                        {p.relics.length === 0 ? (
+                          <p className="text-xs text-[#A8C4BA]">
+                            Unlock a Room Gate to claim your first Relic.
+                          </p>
+                        ) : (
+                          <ul className="flex flex-col gap-2 text-xs">
+                            {p.relics.map((id) => {
+                              const r = VAULT_RELIC_BY_ID[id];
+                              return (
+                                <li key={id} className="text-[#FDF8F0]">
+                                  <strong>{r.name}:</strong>{' '}
+                                  <span className="text-[#CFE2DA]">
+                                    {r.description}
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {openModal === 'memory' && (
+                <div className="flex flex-col gap-4">
+                  <p className="text-xs text-[#CFE2DA]">
+                    Active restraints, blindfolds, diapers, and postures stay
+                    tracked across turns. Click any tag below to manually
+                    release it.
+                  </p>
+                  {totalSceneConditions === 0 ? (
+                    <div className="rounded-xl felt-inset border border-white/15 p-6 text-center text-xs text-[#A8C4BA]">
+                      No active restraints or scene conditions right now.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {[0, 1].map((idx) => {
+                        const pIdx = idx as 0 | 1;
+                        const items =
+                          pIdx === 0 ? partner0Conditions : partner1Conditions;
+                        return (
+                          <div
+                            key={pIdx}
+                            className="rounded-xl felt-inset border border-white/15 p-4 flex flex-col gap-2.5"
+                          >
+                            <div className="text-xs font-semibold text-[#FDE68A]">
+                              {session.partners[pIdx].name}
+                            </div>
+                            {items.length === 0 ? (
+                              <span className="text-xs text-[#A8C4BA]">
+                                No active conditions
+                              </span>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {items.map((cond) => (
+                                  <button
+                                    key={cond.key}
+                                    type="button"
+                                    onClick={() =>
+                                      onClearSceneCondition(pIdx, cond.key)
+                                    }
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3D2520] hover:bg-[#52312B] border border-[#F4C653]/45 text-xs text-[#FDF8F0]"
+                                  >
+                                    <span>{cond.label}</span>
+                                    <X className="w-3.5 h-3.5 text-[#F4C653]" />
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* PRE-DRAW ACTIVE TRAP CONFIRMATION POPUP */}
+      {trapConfirmOpen && vault.activeTrap && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setTrapConfirmOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl game-board-panel border-2 border-[#FB7185]/80 p-5 sm:p-6 shadow-2xl flex flex-col gap-4"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#4E1624] border border-[#FB7185]/60 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 text-[#FDA4AF]" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[#FDA4AF]">
+                  Required Trap Check Before Rolling &amp; Drawing
+                </div>
+                <h2 className="font-display text-xl font-semibold text-[#FDF8F0]">
+                  Confirm &ldquo;{vault.activeTrap.title}&rdquo; Completed
+                </h2>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#271118]/90 border border-[#FB7185]/40 p-3.5 text-xs text-[#FDE8EC] leading-relaxed">
+              {vault.activeTrap.description}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => executeTokenPull(true)}
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#13795B] to-[#1D9D75] hover:from-[#0F654B] hover:to-[#168462] text-xs sm:text-sm font-bold text-white shadow-lg inline-flex items-center justify-center gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>
+                  Trap Completed — Roll Die &amp; Claim +
+                  {vault.activeTrap.bonusKeysOnClear} Hold Key
+                  {vault.activeTrap.bonusKeysOnClear > 1 ? 's' : ''}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTrapConfirmOpen(false)}
+                className="w-full py-2 px-3 rounded-xl bg-[#2A1C19] border border-white/20 hover:border-[#F4C653] text-xs font-semibold text-[#FDF8F0]"
+              >
+                Not Yet — Back to Card
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RELIC ACTIVATION CELEBRATION POPUP */}
+      {relicPopupQueue.length > 0 && !trapConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setRelicPopupQueue([])}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl game-board-panel border-2 border-[#F4C653] p-5 sm:p-6 shadow-[0_0_45px_rgba(244,198,83,0.45)] flex flex-col gap-4 text-center"
+          >
+            <div className="mx-auto w-14 h-14 rounded-full p-1 bg-gradient-to-b from-[#FFE58F] to-[#D99B26] shadow-lg">
+              <div className="w-full h-full rounded-full bg-[#2D1D0E] border-2 border-white/25 flex items-center justify-center">
+                {relicPopupQueue[0].relicId === 'velvet_glove' ? (
+                  <ShieldCheck className="w-7 h-7 text-[#6EE7B7]" />
+                ) : (
+                  <Sparkles className="w-7 h-7 text-[#FFE89E]" />
+                )}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs font-semibold text-[#F4C653]">
+                Relic Activated · {relicPopupQueue[0].relicName}
+              </div>
+              <h2 className="font-display text-2xl font-semibold text-[#FDF8F0] mt-0.5">
+                {relicPopupQueue[0].headline}
+              </h2>
+              <p className="text-xs text-[#E4ECE8] mt-1.5 leading-relaxed">
+                {relicPopupQueue[0].detail}
+              </p>
+            </div>
+
+            {relicPopupQueue.length > 1 && (
+              <div className="flex flex-col gap-2 text-left">
+                {relicPopupQueue.slice(1).map((extra) => (
+                  <div
+                    key={extra.id}
+                    className="rounded-xl felt-inset border border-[#F4C653]/40 px-3 py-2 text-xs text-[#FDF8F0]"
+                  >
+                    <strong className="text-[#F4C653]">
+                      {extra.relicName}:
+                    </strong>{' '}
+                    {extra.headline} — {extra.detail}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setRelicPopupQueue([])}
+              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#E5A93B] to-[#F4C653] hover:from-[#D19528] hover:to-[#E5B842] text-sm font-bold text-[#231412] shadow-lg"
+            >
+              Awesome, Continue
+            </button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+};
