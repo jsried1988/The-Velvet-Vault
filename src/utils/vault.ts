@@ -20,6 +20,7 @@ import {
   VaultToken,
   VaultTokenKind,
   VaultTrap,
+  WarmUpCurve,
 } from '../types/game';
 import {
   BOARD_MAP_SERPENTINE_IMG,
@@ -355,9 +356,85 @@ export const PACE_LOCK_TARGETS: Record<
   extended: [4, 5, 6, 8],
 };
 
+export const WARMUP_ROOM_DISTRIBUTIONS: Record<
+  SessionPace,
+  Record<WarmUpCurve, [number, number, number, number]>
+> = {
+  quick: {
+    quicker: [3, 4, 4, 5],
+    longer: [5, 4, 4, 3],
+  },
+  standard: {
+    quicker: [5, 6, 8, 9],
+    longer: [9, 8, 6, 5],
+  },
+  extended: {
+    quicker: [7, 9, 11, 13],
+    longer: [13, 11, 9, 7],
+  },
+};
+
+export function getWarmUpCurve(limits?: SessionLimits): WarmUpCurve {
+  return limits?.boardConfig?.warmUpCurve === 'longer' ? 'longer' : 'quicker';
+}
+
+export function getRoomSpaceCounts(
+  pace: SessionPace = 'standard',
+  warmUpCurve: WarmUpCurve = 'quicker'
+): [number, number, number, number] {
+  const byPace =
+    WARMUP_ROOM_DISTRIBUTIONS[pace] ?? WARMUP_ROOM_DISTRIBUTIONS.standard;
+  return byPace[warmUpCurve] ?? byPace.quicker;
+}
+
+export function getRoomStartPosition(
+  stage: IntensityTier,
+  pace: SessionPace = 'standard',
+  warmUpCurve: WarmUpCurve = 'quicker'
+): number {
+  const counts = getRoomSpaceCounts(pace, warmUpCurve);
+  let sum = 0;
+  for (let i = 0; i < stage - 1; i++) sum += counts[i];
+  return sum;
+}
+
+export function getRoomGatePosition(
+  stage: IntensityTier,
+  pace: SessionPace = 'standard',
+  warmUpCurve: WarmUpCurve = 'quicker'
+): number {
+  const counts = getRoomSpaceCounts(pace, warmUpCurve);
+  let sum = 0;
+  for (let i = 0; i < stage; i++) sum += counts[i];
+  return sum;
+}
+
+export function resolveStepLocation(
+  step: number,
+  pace: SessionPace = 'standard',
+  warmUpCurve: WarmUpCurve = 'quicker'
+): { stage: IntensityTier; localSpace: number; roomSpaceCount: number } {
+  const counts = getRoomSpaceCounts(pace, warmUpCurve);
+  const total = counts[0] + counts[1] + counts[2] + counts[3];
+  const clamped = Math.max(1, Math.min(total, step));
+  let acc = 0;
+  for (let i = 0; i < 4; i++) {
+    const roomLen = counts[i];
+    if (clamped <= acc + roomLen || i === 3) {
+      return {
+        stage: (i + 1) as IntensityTier,
+        localSpace: Math.max(1, Math.min(roomLen, clamped - acc)),
+        roomSpaceCount: roomLen,
+      };
+    }
+    acc += roomLen;
+  }
+  return { stage: 4, localSpace: counts[3], roomSpaceCount: counts[3] };
+}
+
 export const PACE_SPACES_PER_ROOM: Record<SessionPace, number> = {
-  quick: 5,
-  standard: 8,
+  quick: 4,
+  standard: 7,
   extended: 10,
 };
 
@@ -468,7 +545,8 @@ export function pickBoundarySafeTrap(
   }
 
   const silenceAllowed =
-    !recState?.silentRule &&
+    !recState?.isMuted &&
+    !recState?.hasPacifier &&
     limits.partnerComfort[0].enabledSubThemes.silence_control !== false &&
     limits.partnerComfort[1].enabledSubThemes.silence_control !== false;
 
@@ -498,7 +576,7 @@ export function pickBoundarySafeTrap(
     });
   }
 
-  if (!recState || recState.wristsBound === null) {
+  if (!recState || recState.wristsBound === 'none') {
     candidates.push({
       id: 'trap_hands_off',
       title: 'Hands-Off Restraint Wire',
@@ -565,6 +643,7 @@ export interface BoardLayoutSpec {
   subtitle: string;
   spacesLabel: string;
   spacesPerRoom: number;
+  roomSpaceCounts: [number, number, number, number];
   totalBoardSpaces: number;
   routeLength: number;
   mapImage: string;
@@ -715,7 +794,7 @@ function buildLinearBoardSpec(params: {
   label: string;
   subtitle: string;
   spacesLabel: string;
-  spacesPerRoom: number;
+  roomSpaceCounts: [number, number, number, number];
   mapImage: string;
   startCoord: [number, number];
   coords: Array<[number, number]>;
@@ -725,7 +804,7 @@ function buildLinearBoardSpec(params: {
     label,
     subtitle,
     spacesLabel,
-    spacesPerRoom,
+    roomSpaceCounts,
     mapImage,
     startCoord,
     coords,
@@ -749,13 +828,16 @@ function buildLinearBoardSpec(params: {
 
   const edges: BoardPathEdge[] = [];
 
+  let stageIdx = 0;
+  let localSpace = 0;
   coords.forEach(([x, y], idx) => {
     const step = idx + 1;
-    const stageIdx = Math.floor(idx / spacesPerRoom);
-    const localSpace = (idx % spacesPerRoom) + 1;
+    localSpace += 1;
+    const roomLen = roomSpaceCounts[stageIdx] ?? roomSpaceCounts[3];
     const roomId = roomIds[stageIdx] ?? 's4_vault';
     const nodeId = `${roomId}:${localSpace}`;
     const prevNodeId = nodes[nodes.length - 1].nodeId;
+    const isGate = localSpace === roomLen;
 
     nodes.push({
       nodeId,
@@ -766,11 +848,16 @@ function buildLinearBoardSpec(params: {
       displayNumber: step,
       x,
       y,
-      isGate: localSpace === spacesPerRoom,
+      isGate,
       isFinal: step === totalBoardSpaces,
     });
 
     edges.push({ fromId: prevNodeId, toId: nodeId });
+
+    if (isGate && stageIdx < 3) {
+      stageIdx += 1;
+      localSpace = 0;
+    }
   });
 
   return {
@@ -778,7 +865,8 @@ function buildLinearBoardSpec(params: {
     label,
     subtitle,
     spacesLabel,
-    spacesPerRoom,
+    spacesPerRoom: Math.round(totalBoardSpaces / 4),
+    roomSpaceCounts,
     totalBoardSpaces,
     routeLength: totalBoardSpaces,
     mapImage,
@@ -822,7 +910,10 @@ function resamplePolyline(
   return result;
 }
 
-function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
+function buildTwinWingsSpec(
+  roomSpaceCounts: [number, number, number, number] = [5, 6, 8, 9]
+): BoardLayoutSpec {
+  const [n1, n2, n3, n4] = roomSpaceCounts;
   const nodes: BoardPathNode[] = [
     {
       nodeId: 'start',
@@ -846,7 +937,7 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
     [45, 73],
     [50, 68],
   ];
-  const foyerCoords = resamplePolyline(foyerBase, spacesPerRoom);
+  const foyerCoords = resamplePolyline(foyerBase, n1);
   foyerCoords.forEach(([x, y], idx) => {
     const localSpace = idx + 1;
     const nodeId = `s1_foyer:${localSpace}`;
@@ -860,7 +951,7 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       displayNumber: localSpace,
       x,
       y,
-      isGate: localSpace === spacesPerRoom,
+      isGate: localSpace === n1,
     });
     edges.push({ fromId: prevId, toId: nodeId });
   });
@@ -874,13 +965,13 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       [13, 49],
       [23, 45],
     ],
-    spacesPerRoom
+    n2
   );
   leftS2Coords.forEach(([x, y], idx) => {
     const localSpace = idx + 1;
-    const routeStep = spacesPerRoom + localSpace;
+    const routeStep = n1 + localSpace;
     const nodeId = `s2_left:${localSpace}`;
-    const prevId = idx === 0 ? `s1_foyer:${spacesPerRoom}` : `s2_left:${localSpace - 1}`;
+    const prevId = idx === 0 ? `s1_foyer:${n1}` : `s2_left:${localSpace - 1}`;
     nodes.push({
       nodeId,
       roomId: 's2_left',
@@ -890,7 +981,7 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       displayNumber: routeStep,
       x,
       y,
-      isGate: localSpace === spacesPerRoom,
+      isGate: localSpace === n2,
       wing: 'left',
     });
     edges.push({ fromId: prevId, toId: nodeId, wing: 'left' });
@@ -905,13 +996,13 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       [87, 49],
       [77, 45],
     ],
-    spacesPerRoom
+    n2
   );
   rightS2Coords.forEach(([x, y], idx) => {
     const localSpace = idx + 1;
-    const routeStep = spacesPerRoom + localSpace;
+    const routeStep = n1 + localSpace;
     const nodeId = `s2_right:${localSpace}`;
-    const prevId = idx === 0 ? `s1_foyer:${spacesPerRoom}` : `s2_right:${localSpace - 1}`;
+    const prevId = idx === 0 ? `s1_foyer:${n1}` : `s2_right:${localSpace - 1}`;
     nodes.push({
       nodeId,
       roomId: 's2_right',
@@ -921,7 +1012,7 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       displayNumber: routeStep,
       x,
       y,
-      isGate: localSpace === spacesPerRoom,
+      isGate: localSpace === n2,
       wing: 'right',
     });
     edges.push({ fromId: prevId, toId: nodeId, wing: 'right' });
@@ -936,13 +1027,13 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       [33, 28],
       [41, 26],
     ],
-    spacesPerRoom
+    n3
   );
   leftS3Coords.forEach(([x, y], idx) => {
     const localSpace = idx + 1;
-    const routeStep = spacesPerRoom * 2 + localSpace;
+    const routeStep = n1 + n2 + localSpace;
     const nodeId = `s3_left:${localSpace}`;
-    const prevId = idx === 0 ? `s2_left:${spacesPerRoom}` : `s3_left:${localSpace - 1}`;
+    const prevId = idx === 0 ? `s2_left:${n2}` : `s3_left:${localSpace - 1}`;
     nodes.push({
       nodeId,
       roomId: 's3_left',
@@ -952,7 +1043,7 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       displayNumber: routeStep,
       x,
       y,
-      isGate: localSpace === spacesPerRoom,
+      isGate: localSpace === n3,
       wing: 'left',
     });
     edges.push({ fromId: prevId, toId: nodeId, wing: 'left' });
@@ -967,13 +1058,13 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       [67, 28],
       [59, 26],
     ],
-    spacesPerRoom
+    n3
   );
   rightS3Coords.forEach(([x, y], idx) => {
     const localSpace = idx + 1;
-    const routeStep = spacesPerRoom * 2 + localSpace;
+    const routeStep = n1 + n2 + localSpace;
     const nodeId = `s3_right:${localSpace}`;
-    const prevId = idx === 0 ? `s2_right:${spacesPerRoom}` : `s3_right:${localSpace - 1}`;
+    const prevId = idx === 0 ? `s2_right:${n2}` : `s3_right:${localSpace - 1}`;
     nodes.push({
       nodeId,
       roomId: 's3_right',
@@ -983,7 +1074,7 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       displayNumber: routeStep,
       x,
       y,
-      isGate: localSpace === spacesPerRoom,
+      isGate: localSpace === n3,
       wing: 'right',
     });
     edges.push({ fromId: prevId, toId: nodeId, wing: 'right' });
@@ -998,11 +1089,11 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       [57, 10],
       [50, 6.5],
     ],
-    spacesPerRoom
+    n4
   );
   vaultCoords.forEach(([x, y], idx) => {
     const localSpace = idx + 1;
-    const routeStep = spacesPerRoom * 3 + localSpace;
+    const routeStep = n1 + n2 + n3 + localSpace;
     const nodeId = `s4_vault:${localSpace}`;
     nodes.push({
       nodeId,
@@ -1013,30 +1104,31 @@ function buildTwinWingsSpec(spacesPerRoom = 8): BoardLayoutSpec {
       displayNumber: routeStep,
       x,
       y,
-      isGate: localSpace === spacesPerRoom,
-      isFinal: localSpace === spacesPerRoom,
+      isGate: localSpace === n4,
+      isFinal: localSpace === n4,
     });
     if (idx === 0) {
-      edges.push({ fromId: `s3_left:${spacesPerRoom}`, toId: nodeId, wing: 'left' });
-      edges.push({ fromId: `s3_right:${spacesPerRoom}`, toId: nodeId, wing: 'right' });
+      edges.push({ fromId: `s3_left:${n3}`, toId: nodeId, wing: 'left' });
+      edges.push({ fromId: `s3_right:${n3}`, toId: nodeId, wing: 'right' });
     } else {
       edges.push({ fromId: `s4_vault:${localSpace - 1}`, toId: nodeId });
     }
   });
 
   // Subtle dashed bridge showing Stage 2 gates can cross wings at Stage 3
-  edges.push({ fromId: `s2_left:${spacesPerRoom}`, toId: `s2_right:${spacesPerRoom}`, dashed: true });
+  edges.push({ fromId: `s2_left:${n2}`, toId: `s2_right:${n2}`, dashed: true });
 
-  const routeLength = spacesPerRoom * 4;
-  const totalBoardSpaces = spacesPerRoom * 6;
+  const routeLength = n1 + n2 + n3 + n4;
+  const totalBoardSpaces = n1 + n2 * 2 + n3 * 2 + n4;
 
   return {
     id: 'twin_wings',
     label: 'Twin-Wing Boudoir Manor',
     subtitle:
-      `${totalBoardSpaces} distinct spaces (${routeLength}-step route) splitting into Crimson Left & Golden Right Manor Wings`,
+      `${totalBoardSpaces} distinct spaces (${routeLength}-step route · ${roomSpaceCounts.join('·')}) splitting into Crimson & Golden Manor Wings`,
     spacesLabel: `${routeLength}-Step Route`,
-    spacesPerRoom,
+    spacesPerRoom: Math.round(routeLength / 4),
+    roomSpaceCounts,
     totalBoardSpaces,
     routeLength,
     mapImage: BOARD_MAP_TWIN_WINGS_IMG,
@@ -1049,28 +1141,30 @@ const LAYOUT_SPEC_CACHE = new Map<string, BoardLayoutSpec>();
 
 function buildLayoutSpecForPace(
   layout: BoardLayoutStyle,
-  pace: SessionPace = 'standard'
+  pace: SessionPace = 'standard',
+  warmUpCurve: WarmUpCurve = 'quicker'
 ): BoardLayoutSpec {
-  const spacesPerRoom = PACE_SPACES_PER_ROOM[pace] ?? 8;
-  const routeLength = spacesPerRoom * 4;
+  const roomSpaceCounts = getRoomSpaceCounts(pace, warmUpCurve);
+  const [n1, n2, n3, n4] = roomSpaceCounts;
+  const routeLength = n1 + n2 + n3 + n4;
 
   if (layout === 'twin_wings') {
-    return buildTwinWingsSpec(spacesPerRoom);
+    return buildTwinWingsSpec(roomSpaceCounts);
   }
 
   if (layout === 'spiral_vault') {
     const coords = [
-      ...resamplePolyline(SPIRAL_COORDS.slice(0, 10), spacesPerRoom),
-      ...resamplePolyline(SPIRAL_COORDS.slice(10, 20), spacesPerRoom),
-      ...resamplePolyline(SPIRAL_COORDS.slice(20, 30), spacesPerRoom),
-      ...resamplePolyline(SPIRAL_COORDS.slice(30, 40), spacesPerRoom),
+      ...resamplePolyline(SPIRAL_COORDS.slice(0, 10), n1),
+      ...resamplePolyline(SPIRAL_COORDS.slice(10, 20), n2),
+      ...resamplePolyline(SPIRAL_COORDS.slice(20, 30), n3),
+      ...resamplePolyline(SPIRAL_COORDS.slice(30, 40), n4),
     ];
     return buildLinearBoardSpec({
       id: 'spiral_vault',
       label: 'Grand Spiral Sanctum',
-      subtitle: `${routeLength}-space clockwise inward spiral closing into the center Sanctum bedchamber`,
+      subtitle: `${routeLength}-space (${roomSpaceCounts.join('·')}) clockwise inward spiral closing into the center Sanctum bedchamber`,
       spacesLabel: `${routeLength} Spaces`,
-      spacesPerRoom,
+      roomSpaceCounts,
       mapImage: BOARD_MAP_SPIRAL_IMG,
       startCoord: [50, 93],
       coords,
@@ -1078,17 +1172,17 @@ function buildLayoutSpecForPace(
   }
 
   const windingCoords = [
-    ...resamplePolyline(WINDING_COORDS.slice(0, 8), spacesPerRoom),
-    ...resamplePolyline(WINDING_COORDS.slice(8, 16), spacesPerRoom),
-    ...resamplePolyline(WINDING_COORDS.slice(16, 24), spacesPerRoom),
-    ...resamplePolyline(WINDING_COORDS.slice(24, 32), spacesPerRoom),
+    ...resamplePolyline(WINDING_COORDS.slice(0, 8), n1),
+    ...resamplePolyline(WINDING_COORDS.slice(8, 16), n2),
+    ...resamplePolyline(WINDING_COORDS.slice(16, 24), n3),
+    ...resamplePolyline(WINDING_COORDS.slice(24, 32), n4),
   ];
   return buildLinearBoardSpec({
     id: 'winding_path',
     label: 'Velvet Serpentine Estate',
-    subtitle: `${routeLength}-space winding S-curve weaving from balcony terrace to canopy bed`,
+    subtitle: `${routeLength}-space (${roomSpaceCounts.join('·')}) winding S-curve weaving from balcony terrace to canopy bed`,
     spacesLabel: `${routeLength} Spaces`,
-    spacesPerRoom,
+    roomSpaceCounts,
     mapImage: BOARD_MAP_SERPENTINE_IMG,
     startCoord: [14, 92],
     coords: windingCoords,
@@ -1097,14 +1191,16 @@ function buildLayoutSpecForPace(
 
 export function getBoardLayoutSpec(
   layout: BoardLayoutStyle,
-  pace: SessionPace = 'standard'
+  pace: SessionPace = 'standard',
+  warmUpCurve: WarmUpCurve = 'quicker'
 ): BoardLayoutSpec {
   const safeLayout: BoardLayoutStyle =
     layout === 'twin_wings' || layout === 'spiral_vault' ? layout : 'winding_path';
-  const key = `${safeLayout}:${pace}`;
+  const safeCurve: WarmUpCurve = warmUpCurve === 'longer' ? 'longer' : 'quicker';
+  const key = `${safeLayout}:${pace}:${safeCurve}`;
   let cached = LAYOUT_SPEC_CACHE.get(key);
   if (!cached) {
-    cached = buildLayoutSpecForPace(safeLayout, pace);
+    cached = buildLayoutSpecForPace(safeLayout, pace, safeCurve);
     LAYOUT_SPEC_CACHE.set(key, cached);
   }
   return cached;
@@ -1112,32 +1208,36 @@ export function getBoardLayoutSpec(
 
 export function getSpacesPerRoom(
   layout: BoardLayoutStyle,
-  pace: SessionPace = 'standard'
+  pace: SessionPace = 'standard',
+  warmUpCurve: WarmUpCurve = 'quicker'
 ): number {
-  return getBoardLayoutSpec(layout, pace).spacesPerRoom;
+  return getBoardLayoutSpec(layout, pace, warmUpCurve).spacesPerRoom;
 }
 
 export function getRouteLength(
   layout: BoardLayoutStyle,
-  pace: SessionPace = 'standard'
+  pace: SessionPace = 'standard',
+  warmUpCurve: WarmUpCurve = 'quicker'
 ): number {
-  return getBoardLayoutSpec(layout, pace).routeLength;
+  return getBoardLayoutSpec(layout, pace, warmUpCurve).routeLength;
 }
 
 export function resolvePartnerBoardNodeId(
   prog: PartnerVaultProgress,
   layout: BoardLayoutStyle,
-  pace: SessionPace = 'standard'
+  pace: SessionPace = 'standard',
+  warmUpCurve: WarmUpCurve = 'quicker'
 ): string {
-  const spec = getBoardLayoutSpec(layout, pace);
+  const spec = getBoardLayoutSpec(layout, pace, warmUpCurve);
   const clampedPos = Math.max(0, Math.min(spec.routeLength, prog.position));
   if (clampedPos === 0) return 'start';
 
-  const stageIdx = Math.min(
-    3,
-    Math.floor((clampedPos - 1) / spec.spacesPerRoom)
+  const { stage, localSpace } = resolveStepLocation(
+    clampedPos,
+    pace,
+    warmUpCurve
   );
-  const localSpace = ((clampedPos - 1) % spec.spacesPerRoom) + 1;
+  const stageIdx = stage - 1;
 
   if (layout === 'twin_wings') {
     if (stageIdx === 0) return `s1_foyer:${localSpace}`;
@@ -1157,7 +1257,10 @@ export function resolvePartnerBoardNodeId(
   return `${roomIds[stageIdx]}:${localSpace}`;
 }
 
-export function getBoardLayoutOptions(pace: SessionPace = 'standard'): Array<{
+export function getBoardLayoutOptions(
+  pace: SessionPace = 'standard',
+  warmUpCurve: WarmUpCurve = 'quicker'
+): Array<{
   id: BoardLayoutStyle;
   label: string;
   subtitle: string;
@@ -1165,7 +1268,7 @@ export function getBoardLayoutOptions(pace: SessionPace = 'standard'): Array<{
   mapImage: string;
 }> {
   return (['winding_path', 'twin_wings', 'spiral_vault'] as const).map((id) => {
-    const s = getBoardLayoutSpec(id, pace);
+    const s = getBoardLayoutSpec(id, pace, warmUpCurve);
     return {
       id: s.id,
       label: s.label,
@@ -1176,7 +1279,7 @@ export function getBoardLayoutOptions(pace: SessionPace = 'standard'): Array<{
   });
 }
 
-export const BOARD_LAYOUT_OPTIONS = getBoardLayoutOptions('standard');
+export const BOARD_LAYOUT_OPTIONS = getBoardLayoutOptions('standard', 'quicker');
 
 export const PAWN_ICON_OPTIONS: Array<{ id: PawnTokenIcon; label: string }> = [
   { id: 'crown', label: 'Crown' },
@@ -1378,57 +1481,69 @@ function defaultSpecialTilesForStage(
 ): Record<number, BoardSpecialTileKind> {
   if (stage === 1) {
     return {
-      1: 'none',
-      2: 'chest',
+      1: 'chest',
+      2: 'sanctuary',
       3: 'none',
-      4: 'sanctuary',
-      5: 'spark',
+      4: 'spark',
+      5: 'swap_fountain',
       6: 'none',
-      7: 'swap_fountain',
-      8: 'chest',
-      9: 'trap',
-      10: 'none',
+      7: 'chest',
+      8: 'trap',
+      9: 'sanctuary',
+      10: 'spark',
+      11: 'none',
+      12: 'chest',
+      13: 'none',
     };
   }
   if (stage === 2) {
     return {
       1: 'swap_fountain',
-      2: 'none',
-      3: 'trap',
-      4: 'chest',
+      2: 'trap',
+      3: 'chest',
+      4: 'spark',
       5: 'none',
-      6: 'spark',
-      7: 'none',
-      8: 'sanctuary',
-      9: 'trap',
-      10: 'chest',
+      6: 'sanctuary',
+      7: 'trap',
+      8: 'chest',
+      9: 'none',
+      10: 'spark',
+      11: 'swap_fountain',
+      12: 'chest',
+      13: 'none',
     };
   }
   if (stage === 3) {
     return {
       1: 'spark',
-      2: 'none',
-      3: 'trap',
+      2: 'trap',
+      3: 'chest',
       4: 'sanctuary',
-      5: 'chest',
+      5: 'swap_fountain',
       6: 'none',
       7: 'trap',
-      8: 'swap_fountain',
-      9: 'spark',
+      8: 'spark',
+      9: 'chest',
       10: 'none',
+      11: 'sanctuary',
+      12: 'trap',
+      13: 'none',
     };
   }
   return {
     1: 'chest',
-    2: 'none',
-    3: 'swap_fountain',
-    4: 'trap',
-    5: 'spark',
+    2: 'swap_fountain',
+    3: 'trap',
+    4: 'spark',
+    5: 'sanctuary',
     6: 'none',
-    7: 'sanctuary',
-    8: 'trap',
-    9: 'chest',
-    10: 'spark',
+    7: 'trap',
+    8: 'chest',
+    9: 'spark',
+    10: 'sanctuary',
+    11: 'trap',
+    12: 'chest',
+    13: 'none',
   };
 }
 
@@ -1446,6 +1561,7 @@ export function createDefaultBoardConfig(limits: SessionLimits): BoardConfig {
 
   return {
     layout: 'winding_path',
+    warmUpCurve: 'quicker',
     pawnA: { icon: 'crown', color: 'sapphire' },
     pawnB: { icon: 'heart', color: 'rose' },
     rooms: {
@@ -1497,7 +1613,7 @@ export function sanitizeBoardConfig(
     const fbSlot = fallback.rooms[roomId];
     const existing = raw.rooms?.[roomId];
     const specialTiles: Record<number, BoardSpecialTileKind> = {};
-    for (let space = 1; space <= 10; space++) {
+    for (let space = 1; space <= 13; space++) {
       const kind = existing?.specialTiles?.[space];
       specialTiles[space] =
         kind && SPECIAL_TILE_META[kind] ? kind : fbSlot.specialTiles[space];
@@ -1520,6 +1636,7 @@ export function sanitizeBoardConfig(
       raw.layout === 'spiral_vault'
         ? raw.layout
         : fallback.layout,
+    warmUpCurve: raw.warmUpCurve === 'longer' ? 'longer' : 'quicker',
     pawnA: {
       icon: PAWN_ICON_OPTIONS.some((p) => p.id === raw.pawnA?.icon)
         ? raw.pawnA.icon
@@ -1554,7 +1671,7 @@ export function randomizeBoardSpecialTiles(config: BoardConfig): BoardConfig {
   const nextRooms: Record<string, BoardRoomSlot> = {};
   for (const [roomId, slot] of Object.entries(config.rooms)) {
     const specialTiles: Record<number, BoardSpecialTileKind> = {};
-    for (let space = 1; space <= 10; space++) {
+    for (let space = 1; space <= 13; space++) {
       specialTiles[space] = pool[Math.floor(Math.random() * pool.length)];
     }
     nextRooms[roomId] = { ...slot, specialTiles };

@@ -249,13 +249,11 @@ export interface PartnerComfortProfile {
 }
 
 export type WristRestraintKind =
+  | 'none'
   | 'front'
   | 'back'
   | 'overhead'
-  | 'spread'
   | 'mitts';
-
-export type AnkleRestraintKind = 'together' | 'apart';
 
 export type PostureKind =
   | 'free'
@@ -271,28 +269,31 @@ export type ClothingStage = 'clothed' | 'partial' | 'nude';
 export type DiaperState = 'dry' | 'padded_thick';
 
 export interface PartnerSceneState {
-  wristsBound: WristRestraintKind | null;
-  anklesBound: AnkleRestraintKind | null;
+  wristsBound: WristRestraintKind;
+  anklesBound: boolean;
   blindfolded: boolean;
   earplugs: boolean;
   collared: boolean;
   clampsOn: boolean;
-  silentRule: boolean;
+  isMuted: boolean;
+  muteTurnsRemaining: number;
+  hasPacifier: boolean;
+  pacifierTurnsRemaining: number;
   diapered: DiaperState | null;
   diaperWet: boolean;
+  diaperOpen: boolean;
   onesieOn: boolean;
   plasticPantsOn?: boolean;
   chestHarnessOn?: boolean;
-  pacifierIn?: boolean;
   posture: PostureKind;
   clothing: ClothingStage;
   clothesOn?: ClothingItemId[];
 }
 
 export interface SceneEffects {
-  setsWrists?: WristRestraintKind;
+  setsWrists?: Exclude<WristRestraintKind, 'none'>;
   clearsWrists?: boolean;
-  setsAnkles?: AnkleRestraintKind;
+  setsAnkles?: boolean;
   clearsAnkles?: boolean;
   setsBlindfold?: boolean;
   clearsBlindfold?: boolean;
@@ -304,9 +305,12 @@ export interface SceneEffects {
   clearsClamps?: boolean;
   setsSilent?: boolean;
   clearsSilent?: boolean;
+  muteDurationTurns?: number;
   setsDiaper?: DiaperState;
   clearsDiaper?: boolean;
   setsDiaperWet?: boolean;
+  setsDiaperOpen?: boolean;
+  clearsDiaperOpen?: boolean;
   setsOnesie?: boolean;
   clearsOnesie?: boolean;
   setsPlasticPants?: boolean;
@@ -315,6 +319,7 @@ export interface SceneEffects {
   clearsChestHarness?: boolean;
   setsPacifier?: boolean;
   clearsPacifier?: boolean;
+  pacifierDurationTurns?: number;
   setsPosture?: PostureKind;
   setsClothing?: ClothingStage;
   removesClothes?: ClothingItemId[];
@@ -493,8 +498,11 @@ export interface BoardRoomSlot {
   specialTiles: Record<number, BoardSpecialTileKind>;
 }
 
+export type WarmUpCurve = 'quicker' | 'longer';
+
 export interface BoardConfig {
   layout: BoardLayoutStyle;
+  warmUpCurve?: WarmUpCurve;
   pawnA: { icon: PawnTokenIcon; color: PawnColorId };
   pawnB: { icon: PawnTokenIcon; color: PawnColorId };
   rooms: Record<string, BoardRoomSlot>;

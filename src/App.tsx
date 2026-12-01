@@ -18,12 +18,14 @@ import {
   FinalePreference,
   GameSession,
   PartnerProfile,
+  PartnerSceneState,
   ScaleLevel,
   SessionLimits,
   SessionPace,
   SessionWagers,
   TableTab,
   VaultRelicId,
+  WristRestraintKind,
 } from './types/game';
 import {
   advanceVaultRoom,
@@ -51,6 +53,7 @@ import {
   getChoiceDieFaces,
   getChoiceDieRangeLabel,
   getRouteLength,
+  getWarmUpCurve,
   sanitizeBoardConfig,
 } from './utils/vault';
 
@@ -281,7 +284,11 @@ export default function App() {
       const synced = syncLimitsSummary(normalizedLimits);
       const board = sanitizeBoardConfig(synced.boardConfig, synced);
       const activePace: SessionPace = parsed.pace ?? 'standard';
-      const maxPos = getRouteLength(board.layout, activePace);
+      const maxPos = getRouteLength(
+        board.layout,
+        activePace,
+        getWarmUpCurve(synced)
+      );
       const hydrateProgress = (
         p: GameSession['vault']['partnerProgress'][0],
         isActiveLead: boolean
@@ -388,32 +395,71 @@ export default function App() {
       );
 
       const defaultClothes = getInitialClothesOn(synced);
+      const hydratePartnerState = (rawState: unknown): PartnerSceneState => {
+        const s = (rawState ?? {}) as Partial<PartnerSceneState> & {
+          silentRule?: boolean;
+          pacifierIn?: boolean;
+        };
+        const rawWrists = s.wristsBound as string | null | undefined;
+        const wristsBound: WristRestraintKind =
+          rawWrists === 'front' ||
+          rawWrists === 'back' ||
+          rawWrists === 'overhead' ||
+          rawWrists === 'mitts'
+            ? rawWrists
+            : rawWrists === 'spread'
+            ? 'overhead'
+            : 'none';
+        const isMuted = Boolean(s.isMuted ?? s.silentRule);
+        const hasPacifier = Boolean(s.hasPacifier ?? s.pacifierIn);
+        const clothesOn = Array.isArray(s.clothesOn)
+          ? s.clothesOn
+          : [...defaultClothes];
+        return {
+          wristsBound,
+          anklesBound: Boolean(s.anklesBound),
+          blindfolded: Boolean(s.blindfolded),
+          earplugs: Boolean(s.earplugs),
+          collared: Boolean(s.collared),
+          clampsOn: Boolean(s.clampsOn),
+          isMuted,
+          muteTurnsRemaining:
+            typeof s.muteTurnsRemaining === 'number'
+              ? s.muteTurnsRemaining
+              : isMuted
+              ? 2
+              : 0,
+          hasPacifier,
+          pacifierTurnsRemaining:
+            typeof s.pacifierTurnsRemaining === 'number'
+              ? s.pacifierTurnsRemaining
+              : hasPacifier
+              ? 2
+              : 0,
+          diapered: s.diapered ?? null,
+          diaperWet: Boolean(s.diaperWet),
+          diaperOpen: Boolean(s.diaperOpen),
+          onesieOn: Boolean(s.onesieOn),
+          plasticPantsOn: Boolean(s.plasticPantsOn),
+          chestHarnessOn: Boolean(s.chestHarnessOn),
+          posture: s.posture ?? 'free',
+          clothing:
+            s.clothing ??
+            (clothesOn.length === 0
+              ? 'nude'
+              : clothesOn.length <= 2
+              ? 'partial'
+              : 'clothed'),
+          clothesOn,
+        };
+      };
+
       const hydratedStates: [
         GameSession['partnerStates'][0],
         GameSession['partnerStates'][1]
       ] = [
-        {
-          ...parsed.partnerStates[0],
-          diaperWet: Boolean(parsed.partnerStates[0]?.diaperWet),
-          onesieOn: Boolean(parsed.partnerStates[0]?.onesieOn),
-          plasticPantsOn: Boolean(parsed.partnerStates[0]?.plasticPantsOn),
-          chestHarnessOn: Boolean(parsed.partnerStates[0]?.chestHarnessOn),
-          pacifierIn: Boolean(parsed.partnerStates[0]?.pacifierIn),
-          clothesOn: Array.isArray(parsed.partnerStates[0]?.clothesOn)
-            ? parsed.partnerStates[0].clothesOn
-            : [...defaultClothes],
-        },
-        {
-          ...parsed.partnerStates[1],
-          diaperWet: Boolean(parsed.partnerStates[1]?.diaperWet),
-          onesieOn: Boolean(parsed.partnerStates[1]?.onesieOn),
-          plasticPantsOn: Boolean(parsed.partnerStates[1]?.plasticPantsOn),
-          chestHarnessOn: Boolean(parsed.partnerStates[1]?.chestHarnessOn),
-          pacifierIn: Boolean(parsed.partnerStates[1]?.pacifierIn),
-          clothesOn: Array.isArray(parsed.partnerStates[1]?.clothesOn)
-            ? parsed.partnerStates[1].clothesOn
-            : [...defaultClothes],
-        },
+        hydratePartnerState(parsed.partnerStates[0]),
+        hydratePartnerState(parsed.partnerStates[1]),
       ];
 
       return {

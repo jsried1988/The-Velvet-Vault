@@ -10,6 +10,7 @@ import {
 import {
   computeVaultVictorySummary,
   getBoardLayoutSpec,
+  getWarmUpCurve,
   sanitizeBoardConfig,
 } from '../utils/vault';
 
@@ -561,7 +562,11 @@ export function computeWagerOutcome(
   if (!owedWager) return null;
 
   const board = sanitizeBoardConfig(session.limits.boardConfig, session.limits);
-  const spec = getBoardLayoutSpec(board.layout, session.pace);
+  const spec = getBoardLayoutSpec(
+    board.layout,
+    session.pace,
+    getWarmUpCurve(session.limits)
+  );
   const winnerProg = session.vault.partnerProgress[winnerIdx];
   const loserProg = session.vault.partnerProgress[loserIdx];
 

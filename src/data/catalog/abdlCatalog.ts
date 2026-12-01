@@ -271,7 +271,7 @@ export const ABDL_CARDS: ActionCard[] = [
           '{lead} wets {recPos} dry diaper with half a pitcher of body-warm water over a towel-lined bed and presses the waistband back flush.',
         ],
         actions: [
-          '{lead} holds both warm palms flat over the front of the freshly wetted diaper while {rec} feels the warm water soak deep into the padding.',
+          '{lead} holds both warm palms flat over the front of the freshly wetted diaper while {sub} feel{s} the warm water soak deep into the padding.',
           '{lead} gently squeezes the swelling, warm padding between {recPos} thighs for forty-five seconds while kissing {pos} neck.',
           '{lead} watches the wetness indicator line fade as the padding thickens, whispering: "Look how warm and heavy your diaper just got, {rec}."',
           '{lead} presses slow, rhythmic palm warmth through the wet padding against {externalRubSpot} until {recPos} hips rock up.',
@@ -292,7 +292,7 @@ export const ABDL_CARDS: ActionCard[] = [
           '{lead} kneels between wet-diapered {recPos} thighs and rests both warm palms along the swollen, heavy padding.',
           '{lead} conducts a slow wetness check on {recPos} soaked diaper by sliding two fingertips just inside the front waistband to feel the warm wetness.',
           '{lead} settles {rec} back on a soft bath towel so the heavy wet diaper bulges noticeably between {pos} knees.',
-          '{lead} pulls plastic waterproof pants snugly over {recPos} heavy wet diaper to trap every degree of warmth and squish.',
+          '{lead} smooths both palms firmly over the swollen front waistband of {recPos} heavy wet diaper while holding warm eye contact.',
           '{lead} cradles wet-diapered {recPos} hips firmly while looking down at the full, sagging padding.',
         ],
         actions: [
@@ -575,7 +575,7 @@ export const ABDL_CARDS: ActionCard[] = [
         ],
         actions: [
           '{lead} delivers eight firm, stinging open-palm strikes across {recPos} bare buttcheeks, then immediately pulls the thick diaper back up and refastens it snug over the flushed heat.',
-          '{lead} lands six sharp leather-paddle strikes across {recPos} bare buttcheeks—pausing at three to rub heat in—then immediately pulls the thick diaper back up snug over the flush and chases the sting with thirty seconds of rapid manual strokes.',
+          '{lead} lands six sharp leather-paddle strikes across {recPos} bare buttcheeks—pausing at three to rub heat in—then immediately pulls the thick diaper back up snug over the flush and chases the sting with thirty seconds of rapid manual strokes on {recManualTarget}.',
           '{lead} delivers ten measured open-palm spanks across blushing bare buttcheeks, smooths on soothing lotion and baby powder, and refastens {recPos} crinkly diaper tight.',
           '{lead} lands six firm leather-paddle strikes across {recPos} bare buttcheeks, pulls the diaper back shut, and holds a buzzing wand vibrator firmly over {externalRubSpot}.',
           '{lead} delivers eight sharp open-palm spanks across {recPos} bare buttcheeks—pausing at four to rub deep heat in—before pulling the diaper back up snug and stroking {recManualTarget} straight to the brink.',
@@ -600,7 +600,7 @@ export const ABDL_CARDS: ActionCard[] = [
         ],
         actions: [
           '{lead} feeds {rec} warm sips from the baby bottle while holding a strong wand vibrator steadily over {recManualTarget} through the thick plastic pants.',
-          '{lead} unsnaps just the onesie crotch, pulls one diaper tab aside, and drives relentless slick finger strokes across {externalRubSpot} until {rec} trembles.',
+          '{lead} unsnaps just the onesie crotch, slides the waterproof plastic pants aside, pulls one diaper tab open, and drives relentless slick finger strokes across {externalRubSpot} until {rec} trembles.',
           '{lead} tucks a soft plushie between {recPos} mittened hands and commands smoothly: "Hold your plushie tight and do not close your knees while I hold the wand vibrator right over your padding."',
           '{lead} alternates fierce verbal praise ("Look how deep in this scene you are for me") with thirty-second bursts of high-speed wand vibration.',
           '{lead} holds {rec} helplessly in mittens and thick padding right on peak brink with steady wand pressure before comforting {obj} with forehead kisses.',

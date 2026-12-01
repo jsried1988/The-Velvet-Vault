@@ -49,10 +49,12 @@ import {
   getChoiceDieFaces,
   getChoiceDieRangeLabel,
   getRoomCardTier,
-  getSpacesPerRoom,
+  getRoomGatePosition,
   getStreakBonusKeys,
+  getWarmUpCurve,
   offerRelicChoices,
   pickBoundarySafeTrap,
+  resolveStepLocation,
   rollChoiceMovementDie,
   sanitizeBoardConfig,
   SPECIAL_TILE_META,
@@ -64,18 +66,18 @@ export const PACE_TARGETS: Record<
 > = {
   quick: {
     label: 'Quick Spark',
-    summary: '20-Space Route · 4 Gates (4–8 Keys/Gate)',
-    description: '25–30 minutes · brisk 5-space rooms across a compact 20-step board.',
+    summary: '16-Space Route · 4 Gates (4–8 Keys/Gate)',
+    description: '20–30 minutes · brisk 4-room route (3–5 spaces per room) across a 16-step board.',
   },
   standard: {
     label: 'Standard Evening',
-    summary: '32-Space Route · 4 Gates (4–8 Keys/Gate)',
-    description: '45–60 minutes · balanced 8-space rooms across a 32-step board.',
+    summary: '28-Space Route · 4 Gates (4–8 Keys/Gate)',
+    description: '45–60 minutes · balanced 4-room route (5–9 spaces per room) across a 28-step board.',
   },
   extended: {
     label: 'Slow Burn',
     summary: '40-Space Route · 4 Gates (4–8 Keys/Gate)',
-    description: '70–90 minutes · unhurried 10-space rooms across a 40-step board.',
+    description: '70–90 minutes · unhurried 4-room route (7–13 spaces per room) across a 40-step board.',
   },
 };
 
@@ -99,19 +101,22 @@ export function getInitialClothesOn(limits?: SessionLimits): ClothingItemId[] {
 export function createDefaultPartnerState(limits?: SessionLimits): PartnerSceneState {
   const clothesOn = getInitialClothesOn(limits);
   return {
-    wristsBound: null,
-    anklesBound: null,
+    wristsBound: 'none',
+    anklesBound: false,
     blindfolded: false,
     earplugs: false,
     collared: false,
     clampsOn: false,
-    silentRule: false,
+    isMuted: false,
+    muteTurnsRemaining: 0,
+    hasPacifier: false,
+    pacifierTurnsRemaining: 0,
     diapered: null,
     diaperWet: false,
+    diaperOpen: false,
     onesieOn: false,
     plasticPantsOn: false,
     chestHarnessOn: false,
-    pacifierIn: false,
     posture: 'free',
     clothing:
       clothesOn.length === 0 ? 'nude' : clothesOn.length <= 2 ? 'partial' : 'clothed',
@@ -262,6 +267,12 @@ export function filterAllowedPlayableCards(limits: SessionLimits): ActionCard[] 
   );
 }
 
+function isClosedDiaperCard(card: ActionCard): boolean {
+  return /\b(?:over[- ]the[- ]diaper|over[- ]diaper|diaper front|through the (?:diaper|padding|wet padding)|leg[- ]?(?:gather|cuff)s?|wetness[- ]?(?:check|indicator)|pours? .*warm water|tapes? tight|seals? the top tab|padded seat|plastic-backed)\b/i.test(
+    card.prompt
+  );
+}
+
 export function isCardCompatibleWithPartnerStates(
   card: ActionCard,
   leadState?: PartnerSceneState,
@@ -280,19 +291,19 @@ export function isCardCompatibleWithPartnerStates(
         reason: 'Lead is currently blindfolded (needs sight / eye contact)',
       };
     }
-    if (leadState.silentRule && eff.requiresSpeechLead) {
+    if (leadState.isMuted && eff.requiresSpeechLead) {
       return {
         compatible: false,
-        reason: 'Lead currently has a silence rule active',
+        reason: 'Lead currently has a mute rule active',
       };
     }
-    if (leadState.pacifierIn && eff.requiresSpeechLead) {
+    if (leadState.hasPacifier && eff.requiresSpeechLead) {
       return {
         compatible: false,
         reason: 'Lead currently has a pacifier in (needs spoken delivery)',
       };
     }
-    if (leadState.wristsBound !== null && eff.requiresFreeHandsLead) {
+    if (leadState.wristsBound !== 'none' && eff.requiresFreeHandsLead) {
       return {
         compatible: false,
         reason: 'Lead’s hands are currently bound or in mitts',
@@ -355,16 +366,24 @@ export function isCardCompatibleWithPartnerStates(
 
   if (!recState) return { compatible: true };
 
-  if (recState.wristsBound !== null) {
+  if (recState.wristsBound !== 'none') {
     if (eff.setsWrists) {
       return { compatible: false, reason: 'Wrists are already restrained' };
     }
-    if (eff.requiresFreeHandsRec) {
-      return { compatible: false, reason: 'Requires receiver hands free' };
+    if (
+      eff.requiresFreeHandsRec &&
+      (recState.wristsBound === 'back' ||
+        recState.wristsBound === 'overhead' ||
+        recState.wristsBound === 'mitts')
+    ) {
+      return {
+        compatible: false,
+        reason: 'Requires receiver hands free (currently tied or mitted)',
+      };
     }
   }
 
-  if (recState.anklesBound !== null) {
+  if (recState.anklesBound) {
     if (eff.setsAnkles) {
       return { compatible: false, reason: 'Ankles are already restrained' };
     }
@@ -397,16 +416,16 @@ export function isCardCompatibleWithPartnerStates(
     return { compatible: false, reason: 'Nipple clips are already on' };
   }
 
-  if (recState.silentRule && eff.requiresSpeechRec) {
-    return { compatible: false, reason: 'Silence rule is currently active' };
+  if (recState.isMuted && eff.requiresSpeechRec) {
+    return { compatible: false, reason: 'Mute rule is currently active' };
   }
 
-  if (recState.silentRule && eff.setsSilent && !eff.clearsSilent) {
-    return { compatible: false, reason: 'Silence rule is already active' };
+  if (recState.isMuted && eff.setsSilent && !eff.clearsSilent) {
+    return { compatible: false, reason: 'Mute rule is already active' };
   }
 
-  if (recState.pacifierIn) {
-    if (eff.setsPacifier) {
+  if (recState.hasPacifier) {
+    if (eff.setsPacifier && !eff.clearsPacifier) {
       return { compatible: false, reason: 'Pacifier is already in' };
     }
     if (eff.requiresSpeechRec) {
@@ -414,7 +433,7 @@ export function isCardCompatibleWithPartnerStates(
     }
   }
 
-  if (eff.clearsPacifier && !eff.setsPacifier && !recState.pacifierIn) {
+  if (eff.clearsPacifier && !eff.setsPacifier && !recState.hasPacifier) {
     return { compatible: false, reason: 'No pacifier currently in' };
   }
 
@@ -430,11 +449,37 @@ export function isCardCompatibleWithPartnerStates(
     return { compatible: false, reason: 'Requires a wet diaper first' };
   }
 
-  if (recState.diapered !== null && eff.setsDiaper && !eff.clearsDiaper) {
+  if (
+    recState.diapered !== null &&
+    eff.setsDiaper &&
+    !eff.clearsDiaper &&
+    !recState.diaperWet &&
+    !recState.diaperOpen
+  ) {
     return {
       compatible: false,
-      reason: 'Already wearing a diaper (use an over-diaper or tab-open card)',
+      reason: 'Already wearing a fresh fastened diaper',
     };
+  }
+
+  if (recState.diapered && recState.diaperOpen) {
+    if (eff.setsDiaperOpen && !eff.clearsDiaperOpen) {
+      return {
+        compatible: false,
+        reason: 'Diaper is already unfastened/open',
+      };
+    }
+    if (
+      isClosedDiaperCard(card) &&
+      !eff.clearsDiaperOpen &&
+      !eff.setsDiaper &&
+      !eff.clearsDiaper
+    ) {
+      return {
+        compatible: false,
+        reason: 'Diaper tabs are currently open (requires fastened padding)',
+      };
+    }
   }
 
   if (eff.requiresPlasticPants && !recState.plasticPantsOn) {
@@ -546,14 +591,14 @@ export function isCardCompatibleWithPartnerStates(
     }
   }
 
-  if (eff.requiresWristsBound && recState.wristsBound === null) {
+  if (eff.requiresWristsBound && recState.wristsBound === 'none') {
     return { compatible: false, reason: 'Requires wrists to be restrained first' };
   }
 
   if (
     eff.requiresBound &&
-    recState.wristsBound === null &&
-    recState.anklesBound === null
+    recState.wristsBound === 'none' &&
+    !recState.anklesBound
   ) {
     return { compatible: false, reason: 'Requires active restraints first' };
   }
@@ -577,8 +622,8 @@ export function isCardCompatibleWithPartnerStates(
 
   if (
     isPureRestraintRelease &&
-    recState.wristsBound === null &&
-    recState.anklesBound === null &&
+    recState.wristsBound === 'none' &&
+    !recState.anklesBound &&
     !recState.blindfolded &&
     !recState.collared &&
     !recState.clampsOn &&
@@ -629,18 +674,18 @@ export function applySceneEffectsToPartnerState(
 
   let nextWrists = prev.wristsBound;
   if (eff.setsWrists && eff.clearsWrists) {
-    nextWrists = null;
+    nextWrists = 'none';
   } else {
-    if (eff.clearsWrists) nextWrists = null;
+    if (eff.clearsWrists) nextWrists = 'none';
     if (eff.setsWrists) nextWrists = eff.setsWrists;
   }
 
   let nextAnkles = prev.anklesBound;
   if (eff.setsAnkles && eff.clearsAnkles) {
-    nextAnkles = null;
+    nextAnkles = false;
   } else {
-    if (eff.clearsAnkles) nextAnkles = null;
-    if (eff.setsAnkles) nextAnkles = eff.setsAnkles;
+    if (eff.clearsAnkles) nextAnkles = false;
+    if (eff.setsAnkles) nextAnkles = true;
   }
 
   let nextBlindfold = prev.blindfolded;
@@ -675,13 +720,27 @@ export function applySceneEffectsToPartnerState(
     if (eff.setsClamps) nextClamps = true;
   }
 
-  let nextSilent = prev.silentRule;
-  if (eff.clearsSilent) nextSilent = false;
-  if (eff.setsSilent) nextSilent = true;
+  let nextMuted = prev.isMuted;
+  let nextMuteTurns = prev.muteTurnsRemaining;
+  if (eff.clearsSilent) {
+    nextMuted = false;
+    nextMuteTurns = 0;
+  }
+  if (eff.setsSilent) {
+    nextMuted = true;
+    nextMuteTurns = Math.max(1, eff.muteDurationTurns ?? 2);
+  }
 
-  let nextPacifier = Boolean(prev.pacifierIn);
-  if (eff.clearsPacifier) nextPacifier = false;
-  if (eff.setsPacifier) nextPacifier = true;
+  let nextPacifier = prev.hasPacifier;
+  let nextPacifierTurns = prev.pacifierTurnsRemaining;
+  if (eff.clearsPacifier) {
+    nextPacifier = false;
+    nextPacifierTurns = 0;
+  }
+  if (eff.setsPacifier) {
+    nextPacifier = true;
+    nextPacifierTurns = Math.max(1, eff.pacifierDurationTurns ?? 2);
+  }
 
   let nextDiaper = prev.diapered;
   if (eff.clearsDiaper) nextDiaper = null;
@@ -691,6 +750,19 @@ export function applySceneEffectsToPartnerState(
   if (eff.clearsDiaper || eff.setsDiaper) nextDiaperWet = false;
   if (eff.setsDiaperWet && nextDiaper !== null) nextDiaperWet = true;
 
+  let nextDiaperOpen = prev.diaperOpen;
+  if (eff.clearsDiaper || eff.setsDiaper || eff.clearsDiaperOpen) {
+    nextDiaperOpen = false;
+  }
+  if (
+    eff.setsDiaperOpen &&
+    !eff.clearsDiaper &&
+    !eff.clearsDiaperOpen &&
+    nextDiaper !== null
+  ) {
+    nextDiaperOpen = true;
+  }
+
   let nextPlasticPants = Boolean(prev.plasticPantsOn);
   if (eff.clearsPlasticPants || eff.clearsDiaper) nextPlasticPants = false;
   if (eff.setsPlasticPants && nextDiaper !== null) nextPlasticPants = true;
@@ -699,11 +771,12 @@ export function applySceneEffectsToPartnerState(
   if (eff.clearsOnesie) nextOnesie = false;
   if (eff.setsOnesie) nextOnesie = true;
 
+  // Do not persist temporary body postures across turns unless wrists/ankles lock it
   let nextPosture = prev.posture;
-  if ((eff.clearsWrists || eff.clearsAnkles) && !eff.setsPosture) {
+  if (eff.clearsWrists || eff.clearsAnkles || (!eff.setsPosture && nextWrists === 'none' && !nextAnkles)) {
     nextPosture = 'free';
   }
-  if (eff.setsPosture) {
+  if (eff.setsPosture && (eff.setsWrists || eff.setsAnkles || nextWrists !== 'none' || nextAnkles)) {
     nextPosture = eff.setsPosture;
   }
 
@@ -758,13 +831,16 @@ export function applySceneEffectsToPartnerState(
     earplugs: nextEarplugs,
     collared: nextCollar,
     clampsOn: nextClamps,
-    silentRule: nextSilent,
+    isMuted: nextMuted,
+    muteTurnsRemaining: nextMuteTurns,
+    hasPacifier: nextPacifier,
+    pacifierTurnsRemaining: nextPacifierTurns,
     diapered: nextDiaper,
     diaperWet: nextDiaperWet,
+    diaperOpen: nextDiaperOpen,
     onesieOn: nextOnesie,
     plasticPantsOn: nextPlasticPants,
     chestHarnessOn: nextChestHarness,
-    pacifierIn: nextPacifier,
     posture: nextPosture,
     clothing: nextClothing,
     clothesOn: nextClothesOn,
@@ -781,10 +857,10 @@ export function clearSceneCondition(
 
   switch (key) {
     case 'wristsBound':
-      updated.wristsBound = null;
+      updated.wristsBound = 'none';
       break;
     case 'anklesBound':
-      updated.anklesBound = null;
+      updated.anklesBound = false;
       break;
     case 'blindfolded':
       updated.blindfolded = false;
@@ -801,19 +877,25 @@ export function clearSceneCondition(
     case 'clampsOn':
       updated.clampsOn = false;
       break;
-    case 'silentRule':
-      updated.silentRule = false;
+    case 'isMuted':
+      updated.isMuted = false;
+      updated.muteTurnsRemaining = 0;
       break;
-    case 'pacifierIn':
-      updated.pacifierIn = false;
+    case 'hasPacifier':
+      updated.hasPacifier = false;
+      updated.pacifierTurnsRemaining = 0;
       break;
     case 'diapered':
       updated.diapered = null;
       updated.diaperWet = false;
+      updated.diaperOpen = false;
       updated.plasticPantsOn = false;
       break;
     case 'diaperWet':
       updated.diaperWet = false;
+      break;
+    case 'diaperOpen':
+      updated.diaperOpen = false;
       break;
     case 'plasticPantsOn':
       updated.plasticPantsOn = false;
@@ -1178,14 +1260,45 @@ export function dealThreeVaultChoices(params: {
     return matches[0];
   };
 
+  const hasSpeechBlock =
+    leadState.isMuted ||
+    leadState.hasPacifier ||
+    recState.isMuted ||
+    recState.hasPacifier;
+
+  const isNonVerbalPreferred = (c: ActionCard): boolean =>
+    !c.sceneEffects?.requiresSpeechRec &&
+    !c.sceneEffects?.requiresSpeechLead &&
+    (c.category === 'connection' ||
+      c.category === 'sensation' ||
+      c.category === 'bondage' ||
+      c.tags.includes('Sensory') ||
+      c.tags.includes('Breath') ||
+      c.tags.includes('Touch') ||
+      c.tags.includes('Massage') ||
+      c.tags.includes('Restraint') ||
+      c.tags.includes('Kissing'));
+
   // 1. Room Match card — matches room category/tag strictly at roomTier
   const roomMatchCard =
+    (hasSpeechBlock
+      ? pickBest(
+          (c) =>
+            c.intensity === roomTier &&
+            isNonVerbalPreferred(c) &&
+            (c.category === room.themeCategory || c.tags.includes(room.bonusTag)),
+          'random'
+        )
+      : undefined) ??
     pickBest(
       (c) =>
         c.intensity === roomTier &&
         (c.category === room.themeCategory || c.tags.includes(room.bonusTag)),
       'random'
     ) ??
+    (hasSpeechBlock
+      ? pickBest((c) => c.intensity === roomTier && isNonVerbalPreferred(c), 'random')
+      : undefined) ??
     pickBest((c) => c.intensity === roomTier, 'random') ??
     pickBest(
       (c) =>
@@ -1216,6 +1329,16 @@ export function dealThreeVaultChoices(params: {
 
   // 3. Bold Challenge — demanding / longer prompt at roomTier in a contrasting category
   const boldCard =
+    (hasSpeechBlock
+      ? pickBest(
+          (c) =>
+            c.intensity === roomTier &&
+            isNonVerbalPreferred(c) &&
+            c.category !== roomMatchCard?.category &&
+            c.category !== safeCard?.category,
+          'hardest'
+        )
+      : undefined) ??
     pickBest(
       (c) =>
         c.intensity === roomTier &&
@@ -1602,9 +1725,9 @@ function applyBoardMovement(params: {
     recState,
   } = params;
   const board = sanitizeBoardConfig(limits.boardConfig, limits);
-  const spacesPerRoom = getSpacesPerRoom(board.layout, pace);
+  const warmUpCurve = getWarmUpCurve(limits);
   const slot = board.rooms[room.id];
-  const gateSpace = room.stage * spacesPerRoom;
+  const gateSpace = getRoomGatePosition(room.stage, pace, warmUpCurve);
 
   let nextPosition = Math.min(gateSpace, startPosition + stepsToMove);
   const triggered = [...(vault.triggeredBoardSpaces ?? [])];
@@ -1620,7 +1743,7 @@ function applyBoardMovement(params: {
     globalSpace <= Math.min(gateSpace - 1, nextPosition);
     globalSpace++
   ) {
-    const localSpace = ((globalSpace - 1) % spacesPerRoom) + 1;
+    const { localSpace } = resolveStepLocation(globalSpace, pace, warmUpCurve);
     const partnerSpaceKey = `${partnerIndex}:${room.id}:${localSpace}`;
     if (triggered.includes(partnerSpaceKey)) continue;
     triggered.push(partnerSpaceKey);
@@ -1725,21 +1848,58 @@ export function completeVaultAction(
   const leadProg = getPartnerProgress(vault, leadIdx);
   const room = vault.nodes[leadProg.currentRoomId] ?? vault.nodes[vault.currentRoomId];
 
-  // Update receiver scene state
+  // Update receiver scene state & auto-expire pre-existing mute / pacifier timers after turn completion
   const receiverIndex: 0 | 1 = leadIdx === 0 ? 1 : 0;
-  const updatedReceiverState = applySceneEffectsToPartnerState(
+  const tickTimed = (
+    st: PartnerSceneState,
+    skipMute: boolean,
+    skipPacifier: boolean
+  ): { next: PartnerSceneState; expiredNotes: string[] } => {
+    const expiredNotes: string[] = [];
+    let next = st;
+    if (!skipMute && next.isMuted && next.muteTurnsRemaining > 0) {
+      const rem = next.muteTurnsRemaining - 1;
+      if (rem <= 0) {
+        next = { ...next, isMuted: false, muteTurnsRemaining: 0 };
+        expiredNotes.push('Mute rule lifted');
+      } else {
+        next = { ...next, muteTurnsRemaining: rem };
+      }
+    }
+    if (!skipPacifier && next.hasPacifier && next.pacifierTurnsRemaining > 0) {
+      const rem = next.pacifierTurnsRemaining - 1;
+      if (rem <= 0) {
+        next = { ...next, hasPacifier: false, pacifierTurnsRemaining: 0 };
+        expiredNotes.push('Pacifier removed');
+      } else {
+        next = { ...next, pacifierTurnsRemaining: rem };
+      }
+    }
+    return { next, expiredNotes };
+  };
+
+  const appliedReceiverState = applySceneEffectsToPartnerState(
     session.partnerStates[receiverIndex],
     card.sceneEffects
   );
+  const recTick = tickTimed(
+    appliedReceiverState,
+    Boolean(card.sceneEffects?.setsSilent && !card.sceneEffects?.clearsSilent),
+    Boolean(card.sceneEffects?.setsPacifier && !card.sceneEffects?.clearsPacifier)
+  );
+  const leadTick = tickTimed(session.partnerStates[leadIdx], false, false);
+
+  const updatedReceiverState = recTick.next;
+  const updatedLeadState = leadTick.next;
   const nextPartnerStates: [PartnerSceneState, PartnerSceneState] =
     receiverIndex === 0
-      ? [updatedReceiverState, session.partnerStates[1]]
-      : [session.partnerStates[0], updatedReceiverState];
+      ? [updatedReceiverState, updatedLeadState]
+      : [updatedLeadState, updatedReceiverState];
 
   let nextUnbanked = vault.unbankedKeys + choice.holdKeys;
   let nextPersonalKeys = leadProg.keys;
   let bonusSteps = 0;
-  const notes: string[] = [];
+  const notes: string[] = [...recTick.expiredNotes, ...leadTick.expiredNotes];
   const relicTriggers: TriggeredRelicNotice[] = [];
   let clearedTrapInfo: { title: string; bonusKeys: number } | null = null;
 
@@ -2282,27 +2442,26 @@ export function unlockVaultGate(session: GameSession): GameSession {
   const leadIdx = session.activePartnerIndex;
   const leadProg = getPartnerProgress(vault, leadIdx);
   const room = vault.nodes[leadProg.currentRoomId] ?? vault.nodes[vault.currentRoomId];
-  const board = sanitizeBoardConfig(session.limits.boardConfig, session.limits);
-  const gateSpace = room.stage * getSpacesPerRoom(board.layout, session.pace);
+  const warmUpCurve = getWarmUpCurve(session.limits);
+  const gateSpace = getRoomGatePosition(room.stage, session.pace, warmUpCurve);
 
   if (leadProg.position < gateSpace) return session;
 
-  // Include current Hold Pot if unlocking right out of RESOLVE_TOKEN
-  let potGain = 0;
-  if (vault.turnStage === 'RESOLVE_TOKEN' && !vault.bustedThisTurn && vault.unbankedKeys > 0) {
-    const streakBonus = getStreakBonusKeys(vault.streakSteps);
-    const potTotal = vault.unbankedKeys + streakBonus;
-    const bigHaulThreshold = leadProg.relics.includes('master_keychain')
-      ? BIG_HAUL_THRESHOLD - 1
-      : BIG_HAUL_THRESHOLD;
-    const isBigHaul = potTotal >= bigHaulThreshold;
-    potGain = potTotal + (isBigHaul ? 2 : 0);
-  }
-  const availableKeys = leadProg.keys + potGain;
-
+  // Spend Personal Keys first, then cover any gate shortfall from Unbanked Hold Keys
+  // while leaving any remaining Hold Keys & Streak intact across the Room Gate.
+  const availableKeys = leadProg.keys + vault.unbankedKeys;
   if (availableKeys < room.lockTarget) return session;
 
-  const remainingKeys = availableKeys - room.lockTarget;
+  const fromPersonal = Math.min(leadProg.keys, room.lockTarget);
+  const remainingPersonalKeys = leadProg.keys - fromPersonal;
+  const fromUnbanked = room.lockTarget - fromPersonal;
+  const remainingUnbanked = Math.max(0, vault.unbankedKeys - fromUnbanked);
+
+  const keepStreak = remainingUnbanked > 0;
+  const nextStreakCount = keepStreak ? vault.streakCount : 0;
+  const nextStreakSteps = keepStreak ? vault.streakSteps : 0;
+  const nextAlarmsInStreak = keepStreak ? vault.alarmsInStreak : 0;
+
   const partnerCompleted = leadProg.completedRoomIds.includes(room.id)
     ? leadProg.completedRoomIds
     : [...leadProg.completedRoomIds, room.id];
@@ -2312,15 +2471,15 @@ export function unlockVaultGate(session: GameSession): GameSession {
 
   const nextPartnerProgress = updatePartnerProgress(vault, leadIdx, (p) => ({
     ...p,
-    keys: remainingKeys,
-    totalKeysReceived: (p.totalKeysReceived ?? 0) + potGain,
+    keys: remainingPersonalKeys,
+    totalKeysReceived: (p.totalKeysReceived ?? 0) + fromUnbanked,
     completedRoomIds: partnerCompleted,
-    unbankedKeys: 0,
-    streakCount: 0,
-    streakSteps: 0,
-    alarmsInStreak: 0,
-    activeTrap: null,
-    freeSwapsLeft: 1,
+    unbankedKeys: remainingUnbanked,
+    streakCount: nextStreakCount,
+    streakSteps: nextStreakSteps,
+    alarmsInStreak: nextAlarmsInStreak,
+    activeTrap: vault.activeTrap,
+    freeSwapsLeft: Math.max(1, vault.freeSwapsLeftInTurn ?? p.freeSwapsLeft ?? 1),
   }));
 
   if (room.nextRoomIds.length === 0) {
@@ -2356,11 +2515,11 @@ export function unlockVaultGate(session: GameSession): GameSession {
         partnerProgress: nextPartnerProgress,
         firstToFinishPartnerIndex: leadIdx,
         winnerPartnerIndex: victory.winnerIndex,
-        roomKeysBanked: remainingKeys,
-        unbankedKeys: 0,
-        streakCount: 0,
-        streakSteps: 0,
-        alarmsInStreak: 0,
+        roomKeysBanked: remainingPersonalKeys,
+        unbankedKeys: remainingUnbanked,
+        streakCount: nextStreakCount,
+        streakSteps: nextStreakSteps,
+        alarmsInStreak: nextAlarmsInStreak,
         bustedThisTurn: false,
         lastMoveAnimation: null,
         lastDieRoll: null,
@@ -2377,14 +2536,14 @@ export function unlockVaultGate(session: GameSession): GameSession {
       completedRoomIds: globalCompleted,
       partnerProgress: nextPartnerProgress,
       turnStage: 'ROOM_BREACHED',
-      roomKeysBanked: remainingKeys,
-      unbankedKeys: 0,
-      streakCount: 0,
-      streakSteps: 0,
-      alarmsInStreak: 0,
+      roomKeysBanked: remainingPersonalKeys,
+      unbankedKeys: remainingUnbanked,
+      streakCount: nextStreakCount,
+      streakSteps: nextStreakSteps,
+      alarmsInStreak: nextAlarmsInStreak,
       bustedThisTurn: false,
       lastMoveAnimation: null,
-      activeTrap: null,
+      activeTrap: vault.activeTrap,
       lastDrawnToken: null,
       lastResolutionSummary: null,
       pendingBreach: {
@@ -2560,12 +2719,48 @@ export function reconcileLimitsMidSession(
       ? 'CHOOSE_CARD'
       : vault.turnStage;
 
-  const filterDisabledClothes = (state: PartnerSceneState): PartnerSceneState => {
+  const filterDisabledState = (state: PartnerSceneState): PartnerSceneState => {
     const nextClothesOn = (state.clothesOn ?? []).filter(
       (id) => newLimits.availableItems[id] !== false
     );
+    const avail = newLimits.availableItems;
+    const clearDiaper = avail.adult_diapers === false;
     return {
       ...state,
+      wristsBound:
+        state.wristsBound === 'mitts' && avail.bondage_mitts === false && avail.baby_mittens === false
+          ? 'none'
+          : state.wristsBound !== 'none' &&
+            avail.wrist_cuffs === false &&
+            avail.bondage_rope === false &&
+            avail.silk_scarf === false
+          ? 'none'
+          : state.wristsBound,
+      anklesBound:
+        state.anklesBound &&
+        avail.ankle_cuffs === false &&
+        avail.bondage_rope === false &&
+        avail.spreader_bar === false
+          ? false
+          : state.anklesBound,
+      blindfolded: state.blindfolded && avail.blindfold === false ? false : state.blindfolded,
+      collared: state.collared && avail.collar === false ? false : state.collared,
+      clampsOn:
+        state.clampsOn && avail.nipple_clamps === false && avail.clothespins === false
+          ? false
+          : state.clampsOn,
+      hasPacifier:
+        state.hasPacifier && avail.adult_pacifier === false ? false : state.hasPacifier,
+      pacifierTurnsRemaining:
+        avail.adult_pacifier === false ? 0 : state.pacifierTurnsRemaining,
+      chestHarnessOn:
+        state.chestHarnessOn && avail.chest_harness === false ? false : state.chestHarnessOn,
+      diapered: clearDiaper ? null : state.diapered,
+      diaperWet: clearDiaper ? false : state.diaperWet,
+      diaperOpen: clearDiaper ? false : state.diaperOpen,
+      plasticPantsOn:
+        clearDiaper || avail.plastic_pants === false ? false : state.plasticPantsOn,
+      onesieOn: state.onesieOn && avail.onesie === false ? false : state.onesieOn,
       clothesOn: nextClothesOn,
       clothing:
         nextClothesOn.length === 0
@@ -2577,8 +2772,8 @@ export function reconcileLimitsMidSession(
   };
 
   const nextPartnerStates: [PartnerSceneState, PartnerSceneState] = [
-    filterDisabledClothes(session.partnerStates[0]),
-    filterDisabledClothes(session.partnerStates[1]),
+    filterDisabledState(session.partnerStates[0]),
+    filterDisabledState(session.partnerStates[1]),
   ];
 
   const nextChoices = dealThreeVaultChoices({

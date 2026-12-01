@@ -33,9 +33,10 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
             How The Velvet Vault Plays
           </h1>
           <p className="text-sm text-[#D6EBE3] max-w-[54ch]">
-            A competitive race across 4 locked boudoir rooms on 20-, 32-, or
-            40-step routes scaled by Session Pace—take higher-tier cards to
-            move faster, bank Keys, and unlock the Finale first.
+            A competitive race across 4 locked boudoir rooms on 16-, 28-, or
+            40-step routes scaled by Session Pace and Warm-Up Curve—take
+            higher-tier cards to move faster, bank Keys, and unlock the Finale
+            first.
           </p>
         </div>
         <button
@@ -99,9 +100,11 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
               card and award Bonus Hold Keys when confirmed (vision prompts are
               filtered out while blindfolded). Reach a Gate and{' '}
               <strong className="text-[#FDE68A]">
-                spend your Personal Keys
+                spend your Personal or Hold Keys
               </strong>{' '}
-              to unlock the next room! Hitting 2 Alarms Busts your unbanked pot.
+              to unlock the next room—remaining Hold Keys and your active Streak
+              carry safely across the gate until you choose to Bank or hit 2
+              Alarms and Bust!
             </p>
           </div>
         </section>
@@ -115,10 +118,11 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
             </h2>
             <p className="text-sm text-[#D6EBE3] leading-relaxed">
               Choose between the Serpentine Estate, Twin-Wing Manor, or Grand
-              Spiral Sanctum (20 steps on Quick, 32 on Standard, or 40 on
-              Extended). Stepping stones trigger Elixir Key Caches, Rose
-              Blindfold Havens, Silk Cuffs Traps, Desire Fountains, and Passion
-              Leaps. Unlocking the Final Vault awards{' '}
+              Spiral Sanctum (16 steps on Quick, 28 on Standard, or 40 on
+              Extended) with Quicker or Longer Warm-Up room curves. Stepping
+              stones trigger Elixir Key Caches, Rose Blindfold Havens, Silk Cuffs
+              Traps, Desire Fountains, and Passion Leaps. Unlocking the Final
+              Vault awards{' '}
               <strong className="text-[#F4C653]">+8 Finish Bonus</strong>—added
               to each partner&apos;s{' '}
               <strong className="text-[#6EE7B7]">Total Keys Received</strong>{' '}

@@ -207,8 +207,8 @@ export const SUB_THEMES: SubThemeMeta[] = [
     id: 'hair_pulling',
     category: 'impact',
     group: 'Implements & Acts',
-    label: 'Hair Pulling (Hand Spanking Only)',
-    description: 'Firm, controlled holds and steady tugs at the base of the scalp (used strictly during hand spanking).',
+    label: 'Hair Pulling & Scalp Grip',
+    description: 'Firm, controlled holds and steady tugs at the base of the scalp across hand spanking and impact implements.',
     defaultEnabled: false,
   },
 
@@ -265,8 +265,8 @@ export const SUB_THEMES: SubThemeMeta[] = [
     id: 'impact_pos_all_fours',
     category: 'impact',
     group: 'Spanking & Impact Positions',
-    label: 'Position: Kneeling / All Fours (Hand Spanking Only)',
-    description: 'Kneeling on hands and knees with chest dropped low and hips raised (used strictly with hand spanking).',
+    label: 'Position: Kneeling / All Fours',
+    description: 'Kneeling on hands and knees with chest dropped low and hips raised for spanking or implement play.',
     defaultEnabled: false,
   },
   {
@@ -819,17 +819,19 @@ export function inferSubThemesFromCard(params: {
       else set.add('public_risk_fantasy');
       break;
     case 'oral':
-      if (/\b(69|simultaneous|\{bothOralGen\})\b/i.test(params.prompt)) {
+      if (/\b(69|simultaneous)\b|\{bothOralGen\}/i.test(params.prompt)) {
         set.add('mutual_69');
       } else if (
         params.tags.includes('Oral') &&
-        /\b(tongue|lick|suck|mouth|oral|\{recOralTarget\}|\{recTip\})\b/.test(lower)
+        (/\b(tongue|lick|suck|mouth|oral)\b/.test(lower) ||
+          /\{(?:recOralTarget|recTip)\}/i.test(params.prompt))
       ) {
         set.add('oral_genital');
       }
       if (
         params.tags.includes('Manual') ||
-        /\b(finger|fingers|stroke|hand|thumb|palm|\{recManualTarget\}|\{recInternal\})\b/.test(lower)
+        /\b(finger|fingers|stroke|hand|thumb|palm)\b/.test(lower) ||
+        /\{(?:recManualTarget|recInternal)\}/i.test(params.prompt)
       ) {
         set.add('manual_genital');
       }
@@ -840,7 +842,7 @@ export function inferSubThemesFromCard(params: {
         set.add('edging_denial');
       }
       if (
-        /\b(\{penisIntoVagina\}|\{penisInVaginaAction\}|\{penetratingNoun\}|thrust|vagina)\b/i.test(
+        /\{(penisIntoVagina|penisInVaginaAction|penetratingNoun)\}|\b(thrust|vagina)\b/i.test(
           params.prompt
         )
       ) {
@@ -870,7 +872,7 @@ export function inferSubThemesFromCard(params: {
       if (/\b(spank|paddle|thuds? across \{recpos\} diapered)\b/.test(lower)) {
         set.add('diaper_spanking');
       } else if (
-        /\b(\{recOralTarget\}|\{penisIntoVagina\}|diaper-aside|unfastens one side|folded-down)\b/i.test(
+        /\{(recOralTarget|penisIntoVagina)\}|\b(diaper-aside|unfastens one side|folded-down)\b/i.test(
           params.prompt
         )
       ) {

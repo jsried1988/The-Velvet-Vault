@@ -551,6 +551,13 @@ export function applySceneStateToPrompt(
       .replace(/\bover clothes\b/gi, 'onto bare skin')
       .replace(/\bclothed buttcheeks\b/gi, 'bare buttcheeks');
 
+    if (recState?.diaperOpen) {
+      const refastenTail = recState?.onesieOn
+        ? ' and snap the onesie back shut afterward.'
+        : ' afterward.';
+      return `${text} Since ${recPossessive} diaper is already unfastened/open, deliver strikes directly onto bare skin, then pull it back up and refasten${refastenTail}`;
+    }
+
     const extraPrep = [
       recState?.onesieOn ? `unsnap ${recPossessive} onesie crotch` : '',
       recState?.plasticPantsOn ? 'slide down the plastic pants' : '',
@@ -575,13 +582,6 @@ export function applySceneStateToPrompt(
       (_m, _adj: string, target: string) => target
     );
     const wetWord = recState.diaperWet ? 'wet ' : '';
-    const extraLayers = [
-      recState.onesieOn ? `unsnap ${recPossessive} onesie` : '',
-      recState.plasticPantsOn ? 'slide off the plastic pants' : '',
-    ]
-      .filter(Boolean)
-      .join(', ');
-    const layerPrefix = extraLayers ? `${extraLayers} and ` : '';
     const postRestore = [
       recState.plasticPantsOn ? 'plastic pants' : '',
       recState.onesieOn ? 'onesie' : '',
@@ -591,7 +591,31 @@ export function applySceneStateToPrompt(
         ? ` and put ${recPossessive} ${postRestore.join(' and ')} back in place afterward.`
         : ' afterward.';
 
+    if (recState.diaperOpen) {
+      return `${cleaned} Since ${recPossessive} ${wetWord}diaper is already unfastened/open, go straight ahead—then pull it back up and refasten it cleanly${restoreSuffix}`;
+    }
+
+    const extraLayers = [
+      recState.onesieOn ? `unsnap ${recPossessive} onesie` : '',
+      recState.plasticPantsOn ? 'slide off the plastic pants' : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const layerPrefix = extraLayers ? `${extraLayers} and ` : '';
+
     return `${cleaned} Since ${recName} is wearing a ${wetWord}diaper, ${layerPrefix}unfasten and pull the diaper down first for full access, then pull it back up and refasten it cleanly${restoreSuffix}`;
+  }
+
+  if (
+    recState?.diapered &&
+    (recState.diaperWet || recState.diaperOpen) &&
+    card.sceneEffects?.setsDiaper &&
+    !card.sceneEffects?.clearsDiaper &&
+    !/\b(remove|unfasten|take off).{0,30}diaper\b/i.test(renderedPrompt)
+  ) {
+    return `Remove ${recPossessive} current ${
+      recState.diaperWet ? 'wet ' : ''
+    }diaper and wipe clean first, then ${renderedPrompt.charAt(0).toLowerCase()}${renderedPrompt.slice(1)}`;
   }
 
   return renderedPrompt;
@@ -608,13 +632,14 @@ export type SceneConditionKey =
   | 'earplugs'
   | 'collared'
   | 'clampsOn'
-  | 'silentRule'
+  | 'isMuted'
+  | 'hasPacifier'
   | 'diapered'
   | 'diaperWet'
+  | 'diaperOpen'
   | 'onesieOn'
   | 'plasticPantsOn'
   | 'chestHarnessOn'
-  | 'pacifierIn'
   | 'cloth_top'
   | 'cloth_bra'
   | 'cloth_bottom'
@@ -626,12 +651,11 @@ export function describePartnerSceneState(
   state: PartnerSceneState
 ): Array<{ key: SceneConditionKey; label: string }> {
   const list: Array<{ key: SceneConditionKey; label: string }> = [];
-  if (state.wristsBound) {
-    const map = {
+  if (state.wristsBound && state.wristsBound !== 'none') {
+    const map: Record<Exclude<PartnerSceneState['wristsBound'], 'none'>, string> = {
       front: 'Wrists tied in front',
       back: 'Wrists tied behind back',
       overhead: 'Wrists tied overhead',
-      spread: 'Wrists tied spread',
       mitts: 'Wearing bondage mitts',
     };
     list.push({ key: 'wristsBound', label: map[state.wristsBound] });
@@ -639,10 +663,7 @@ export function describePartnerSceneState(
   if (state.anklesBound) {
     list.push({
       key: 'anklesBound',
-      label:
-        state.anklesBound === 'together'
-          ? 'Ankles tied together'
-          : 'Ankles tied spread apart',
+      label: 'Ankles tied',
     });
   }
   if (state.blindfolded) {
@@ -660,11 +681,13 @@ export function describePartnerSceneState(
   if (state.clampsOn) {
     list.push({ key: 'clampsOn', label: 'Nipple clips on' });
   }
-  if (state.silentRule) {
-    list.push({ key: 'silentRule', label: 'Silence rule active' });
+  if (state.isMuted) {
+    const turns = state.muteTurnsRemaining > 0 ? ` (${state.muteTurnsRemaining}t left)` : '';
+    list.push({ key: 'isMuted', label: `Mute rule active${turns}` });
   }
-  if (state.pacifierIn) {
-    list.push({ key: 'pacifierIn', label: 'Pacifier in mouth' });
+  if (state.hasPacifier) {
+    const turns = state.pacifierTurnsRemaining > 0 ? ` (${state.pacifierTurnsRemaining}t left)` : '';
+    list.push({ key: 'hasPacifier', label: `Pacifier in mouth${turns}` });
   }
   if (state.diapered) {
     list.push({
@@ -681,6 +704,9 @@ export function describePartnerSceneState(
   }
   if (state.diapered && state.diaperWet) {
     list.push({ key: 'diaperWet', label: 'Wet diaper' });
+  }
+  if (state.diapered && state.diaperOpen) {
+    list.push({ key: 'diaperOpen', label: 'Diaper unfastened / open' });
   }
   if (state.plasticPantsOn) {
     list.push({ key: 'plasticPantsOn', label: 'Wearing plastic pants' });
@@ -736,9 +762,9 @@ export function getSceneContinuityNote(
   const leadName = lead.name.trim() || 'Partner A';
   const r = getPronounForms(getPartnerPronouns(receiver));
 
-  if (eff?.clearsWrists && recState.wristsBound) {
+  if (eff?.clearsWrists && recState.wristsBound !== 'none') {
     notes.push(`Releases ${recName}’s wrist restraints`);
-  } else if (recState.wristsBound) {
+  } else if (recState.wristsBound && recState.wristsBound !== 'none') {
     const posDesc =
       recState.wristsBound === 'overhead'
         ? 'overhead'
@@ -746,16 +772,12 @@ export function getSceneContinuityNote(
         ? 'behind back'
         : recState.wristsBound === 'mitts'
         ? 'in mitts'
-        : 'bound';
+        : 'bound in front';
     notes.push(`Keep ${recName}’s wrists ${posDesc} while performing this`);
   }
 
   if (recState.anklesBound && !eff?.clearsAnkles) {
-    notes.push(
-      `Ankles stay ${
-        recState.anklesBound === 'together' ? 'tied together' : 'tied apart'
-      }`
-    );
+    notes.push('Ankles stay tied');
   }
 
   if (eff?.clearsBlindfold && recState.blindfolded) {
@@ -775,7 +797,13 @@ export function getSceneContinuityNote(
       );
     } else if (impactMode === 'pull_down') {
       notes.push(
-        `Unfasten tabs & pull ${recName}’s ${wetNote}diaper down to bare skin, then refasten afterward`
+        recState.diaperOpen
+          ? `${recName}’s ${wetNote}diaper is already open—refasten afterward`
+          : `Unfasten tabs & pull ${recName}’s ${wetNote}diaper down to bare skin, then refasten afterward`
+      );
+    } else if (recState.diaperOpen) {
+      notes.push(
+        `${recName}’s ${wetNote}diaper is unfastened/open for easy access`
       );
     } else {
       notes.push(
@@ -792,10 +820,14 @@ export function getSceneContinuityNote(
     notes.push(`Keep gentle nipple clips on (check 2-minute comfort)`);
   }
 
-  if (recState.silentRule && !eff?.clearsSilent) {
+  if (recState.isMuted && !eff?.clearsSilent) {
     notes.push(
       `${recName} stays silent (${r.sub} use${r.s} safeword anytime)`
     );
+  }
+
+  if (recState.hasPacifier && !eff?.clearsPacifier) {
+    notes.push(`${recName} keeps adult pacifier in mouth`);
   }
 
   if (recState.collared && !eff?.clearsCollar) {

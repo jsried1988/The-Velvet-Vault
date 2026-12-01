@@ -483,6 +483,21 @@ export const SENSATION_CARDS: ActionCard[] = [
           '{lead} uses the slick warmth to glide hands continuously across {recPos} body for two full minutes.',
         ],
       },
+    ],
+    [
+      {
+        title: 'Silicone Suction Cups & Nipple Rush',
+        tags: ['Sensory', 'Tease', 'Toys'],
+        cost: 5,
+        durationSec: 120,
+        desireGain: 4,
+        climaxGain: 5,
+        coolDownDelta: 0,
+        requiredItems: ['suction_cups'],
+        sceneEffects: { setsClamps: true, requiresTopOff: true },
+        prompt:
+          '{lead} lays bare-chested {rec} back on stacked pillows, warms both nipples with gentle kisses, and settles two soft silicone suction cups snugly onto {recPos} nipples. While the suction builds, {lead} strokes slick fingers across {recManualTarget} for sixty seconds before popping both suction cups off into hot, soothing tongue circles.',
+      },
     ]
   ),
 
@@ -556,10 +571,10 @@ export const SENSATION_CARDS: ActionCard[] = [
         coolDownDelta: 0,
         openings: [
           '{lead} lines up four distinct sensation tools (soft makeup brush, ice cube, Wartenberg pinwheel, wand vibrator) beside blindfolded {rec}.',
-          '{lead} spreads {rec} comfortably across the bed with legs relaxed wide.',
-          '{lead} runs a hand softly from {recPos} neck to knees before starting the sequence.',
-          '{lead} reminds {rec} of the stoplight check-in words before beginning.',
-          '{lead} positions {rec} face-up on stacked pillows so both front and inner thighs are open.',
+          '{lead} spreads {rec} comfortably across the bed with legs relaxed wide and sets a soft makeup brush, chilled ice cube, Wartenberg pinwheel, and wand vibrator beside the pillows.',
+          '{lead} runs a hand softly from {recPos} neck to knees before starting the sequence with a soft brush, ice cube, pinwheel, and wand vibrator.',
+          '{lead} reminds {rec} of the stoplight check-in words before readying a makeup brush, ice cube, Wartenberg pinwheel, and wand vibrator.',
+          '{lead} positions {rec} face-up on stacked pillows so both front and inner thighs are open beside a brush, ice cube, pinwheel, and wand vibrator.',
         ],
         actions: [
           '{lead} runs thirty seconds each: soft brush on chest, Wartenberg wheel down thighs, chilled ice around hips, and strong vibrator right on {externalRubSpot}.',
@@ -602,12 +617,13 @@ export const SENSATION_CARDS: ActionCard[] = [
         desireGain: 5,
         climaxGain: 7,
         coolDownDelta: 0,
+        sceneEffects: { setsClamps: true, requiresTopOff: true },
         openings: [
-          '{lead} lays {rec} nude and blindfolded across the bed with legs draped over {leadPos} shoulders.',
-          '{lead} places light padded clamps on {recPos} nipples (or pinches gently with fingertips) while holding an ice cube nearby.',
-          '{lead} kisses deeply up {recPos} inner thighs, grazing teeth lightly along sensitive skin.',
-          '{lead} holds {recPos} hips firmly pinned against the mattress.',
-          '{lead} sets a clear two-minute timer for high-contrast sensory and oral play.',
+          '{lead} lays bare-chested, blindfolded {rec} across the bed with legs draped over {leadPos} shoulders and clips two light padded nipple clamps gently onto {pos} chest.',
+          '{lead} places light padded nipple clamps cleanly onto bare-chested {recPos} nipples while holding a chilled ice cube nearby.',
+          '{lead} attaches two padded nipple clamps onto {recPos} bare nipples, then kisses deeply up {recPos} inner thighs, grazing teeth lightly along sensitive skin.',
+          '{lead} settles two gentle padded nipple clamps onto {recPos} chest beside an ice cube and holds {recPos} hips firmly pinned against the mattress.',
+          '{lead} clips two padded nipple clamps onto {recPos} bare nipples beside an ice cube and sets a clear two-minute timer for high-contrast sensory and oral play.',
         ],
         actions: [
           '{lead} bites softly along {recPos} inner thighs and hip bones while maintaining relentless, wet licking and suction across {recOralTarget}.',

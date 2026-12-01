@@ -562,10 +562,13 @@ export function inferRequiredItemsFromPrompt(
   explicitItems?: EquipId[]
 ): EquipId[] {
   const set = new Set<EquipId>(explicitItems ?? []);
-  const lower = prompt.toLowerCase();
+  // Normalize posture phrase "diaper position" so it never triggers adult_diapers
+  const lower = prompt
+    .toLowerCase()
+    .replace(/\bdiaper position\b/g, 'knees-to-chest position');
 
   // Room & Furniture
-  if (/\b(headboard|bedpost|bedframe|bed frame|under-mattress strap)\b/.test(lower)) {
+  if (/\b(headboard|bedpost|bed[- ]frame|under-mattress strap)\b/.test(lower)) {
     set.add('headboard');
   }
   if (/\b(against the wall|against a wall|against an open wall|wall beside)\b/.test(lower)) {
@@ -582,49 +585,49 @@ export function inferRequiredItemsFromPrompt(
   }
 
   // Restraints & Bondage
-  if (/\b(blindfold|eye mask|blindfolded)\b/.test(lower)) {
+  if (/\b(blindfold|eye[- ]mask|blindfolded)\b/.test(lower)) {
     set.add('blindfold');
   }
-  if (/\b(silk scarf|soft scarf|scarves|satin ribbon|ribbon)\b/.test(lower)) {
+  if (/\b(silk[- ]scarf|soft[- ]scarf|scarves|satin[- ]ribbon|ribbon)\b/.test(lower)) {
     set.add('silk_scarf');
   }
   if (
-    /\b(bondage rope|soft rope|rope|slip-knot|hogtie|frog-tie|wide strap|robe belt|tether)\b/.test(
+    /\b(bondage[- ]rope|soft[- ]rope|rope|slip-knot|hogtie|frog-tie|wide[- ]strap|robe[- ]belt|tether)\b/.test(
       lower
     )
   ) {
     set.add('bondage_rope');
   }
   if (
-    /\b(wrist cuff|wrist cuffs|front-cuffed|cuffs onto \{recpos\} wrists|soft cuffs)\b/.test(
+    /\b(wrist[- ]cuff|wrist[- ]cuffs|front-cuffed|cuffs onto \{recpos\} wrists|soft[- ]cuffs)\b/.test(
       lower
     )
   ) {
     set.add('wrist_cuffs');
   }
-  if (/\b(ankle cuff|ankle cuffs)\b/.test(lower)) {
+  if (/\b(ankle[- ]cuff|ankle[- ]cuffs)\b/.test(lower)) {
     set.add('ankle_cuffs');
   }
   if (
     /\bcuffs\b/.test(lower) &&
-    !/\bleg cuffs\b|\bankle cuffs?\b|\bwrist cuffs?\b|\bsoft cuffs\b/.test(lower)
+    !/\b(leg|ankle|wrist|soft)[- ]cuffs?\b/.test(lower)
   ) {
     set.add('wrist_cuffs');
   }
-  if (/\b(bondage mitts|mitts over|mitt-covered)\b/.test(lower)) {
+  if (/\b(bondage[- ]mitts|mitts over|mitt-covered)\b/.test(lower)) {
     set.add('bondage_mitts');
   }
-  const lowerNoShirtCollar = lower.replace(/\bshirt collar\b/g, 'shirt neckline');
+  const lowerNoShirtCollar = lower.replace(/\bshirt[- ]collar\b/g, 'shirt neckline');
   if (/\b(collar|collared|uncollar)\b/.test(lowerNoShirtCollar)) {
     set.add('collar');
   }
   if (/\b(leash|leashed|clip-on lead|soft lead)\b/.test(lower)) {
     set.add('leash');
   }
-  if (/\bspreader bar\b/.test(lower)) {
+  if (/\bspreader[- ]bar\b/.test(lower)) {
     set.add('spreader_bar');
   }
-  if (/\b(chest harness|chest-harness|harness straps|under-bust harness)\b/.test(lower)) {
+  if (/\b(chest[- ]harness|harness straps|under-bust harness)\b/.test(lower)) {
     set.add('chest_harness');
   }
 
@@ -632,19 +635,19 @@ export function inferRequiredItemsFromPrompt(
   if (/\b(feather|feathers)\b/.test(lower)) {
     set.add('feather');
   }
-  if (/\b(makeup brush|soft brush|hairbrush|bristles)\b/.test(lower)) {
+  if (/\b(makeup[- ]brush|soft[- ]brush|hairbrush|bristles)\b/.test(lower)) {
     set.add('soft_brush');
   }
   if (/\b(wartenberg|pinwheel)\b/.test(lower)) {
     set.add('pinwheel');
   }
-  if (/\b(ice cube|ice cubes|crushed ice|\bice\b)\b/.test(lower)) {
+  if (/\b(ice[- ]cube|ice[- ]cubes|crushed[- ]ice|\bice\b)\b/.test(lower)) {
     set.add('ice_cubes');
   }
-  if (/\b(chilled metal|chilled spoon|metal spoon|cold metal|cold spoon)\b/.test(lower)) {
+  if (/\b(chilled[- ]metal|chilled[- ]spoon|metal[- ]spoon|cold[- ]metal|cold[- ]spoon)\b/.test(lower)) {
     set.add('chilled_spoon');
   }
-  if (/\bwooden spoon\b/.test(lower)) {
+  if (/\bwooden[- ]spoon\b/.test(lower)) {
     set.add('wooden_spoon');
   }
   if (/\b(headphone|headphones)\b/.test(lower)) {
@@ -668,11 +671,11 @@ export function inferRequiredItemsFromPrompt(
 
   // Impact & Clamps
   const hasOtherImpactImplement =
-    /\b(flogger|cat-o|padded paddle|padded-paddle|cushioned paddle|leather paddle|firm paddle|paddle|riding crop|crop|leather belt|leather strap|wooden spoon|cane)\b/.test(
+    /\b(flogger|cat-o|padded[- ]paddle|cushioned[- ]paddle|leather[- ]paddle|firm[- ]paddle|paddle|riding[- ]crop|crop|leather[- ]belt|leather[- ]strap|wooden[- ]spoon|cane)\b/.test(
       lower
     );
   if (
-    /\b(open-palm|open palm|open-handed|open hand|bare-palm|bare palm|palm spank|palm spanks|palm strike|palm strikes|palm stroke|palm strokes|firm palm|hand spank|hand spanks|butt slaps?|thigh slaps?)\b/.test(
+    /\b(open[- ]palm|open[- ]handed|open[- ]hand|bare[- ]palm|palm[- ]spanks?|palm[- ]strikes?|palm[- ]strokes?|firm[- ]palm|hand[- ]spanks?|butt[- ]slaps?|thigh[- ]slaps?)\b/.test(
       lower
     ) ||
     (/\b(spank|spanks|spanked|spanking)\b/.test(lower) && !hasOtherImpactImplement)
@@ -682,40 +685,52 @@ export function inferRequiredItemsFromPrompt(
   if (/\b(flogger|cat-o)\b/.test(lower)) {
     set.add('flogger');
   }
-  if (/\b(padded paddle|padded-paddle|cushioned paddle)\b/.test(lower)) {
+  if (/\b(padded[- ]paddle|cushioned[- ]paddle)\b/.test(lower)) {
     set.add('padded_paddle');
   }
-  if (/\b(leather paddle|firm paddle)\b/.test(lower)) {
+  if (/\b(leather[- ]paddle|firm[- ]paddle)\b/.test(lower)) {
     set.add('leather_paddle');
   }
   if (
     /\bpaddle\b/.test(lower) &&
-    !/\b(padded paddle|padded-paddle|cushioned paddle|leather paddle|firm paddle)\b/.test(
+    !/\b(padded[- ]paddle|cushioned[- ]paddle|leather[- ]paddle|firm[- ]paddle)\b/.test(
       lower
     )
   ) {
     set.add('leather_paddle');
   }
-  if (/\b(riding crop|crop)\b/.test(lower)) {
+  if (/\b(riding[- ]crop|crop)\b/.test(lower)) {
     set.add('riding_crop');
   }
-  if (/\b(leather belt|leather strap)\b/.test(lower)) {
+  if (/\b(leather[- ]belt|leather[- ]strap|folded[- ]belt)\b/.test(lower)) {
     set.add('leather_belt');
   }
   if (/\bcane\b/.test(lower)) {
     set.add('cane');
   }
-  if (
-    /\b(nipple clamp|nipple clamps|padded clips|gentle clamp|clamps on \{recpos\} nipples|clamp chain)\b/.test(
+
+  // Respect "or" alternatives for clothespins / nipple_clamps without requiring both
+  const hasClothespinsOrClamps =
+    /\bwooden clothespins\s+or\s+(?:light )?padded (?:nipple )?clamps\b|\bpadded nipple clamps\s+or\s+wooden clothespins\b|\bclothespins\s*\(or (?:light )?padded clamps\)\b|\bclamps or clothespins\b/.test(
       lower
-    )
-  ) {
-    set.add('nipple_clamps');
+    );
+  if (hasClothespinsOrClamps) {
+    if (!explicitItems?.includes('nipple_clamps')) {
+      set.add('clothespins');
+    }
+  } else {
+    if (
+      /\b(nipple[- ]clamps?|padded[- ]clips?|gentle[- ]clamps?|clamps on \{recpos\} nipples|clamp[- ]chain|clamps)\b/.test(
+        lower
+      )
+    ) {
+      set.add('nipple_clamps');
+    }
+    if (/\bclothespins?\b/.test(lower)) {
+      set.add('clothespins');
+    }
   }
-  if (/\b(clothespin|clothespins)\b/.test(lower)) {
-    set.add('clothespins');
-  }
-  if (/\b(suction cup|suction cups)\b/.test(lower)) {
+  if (/\bsuction[- ]cups?\b/.test(lower)) {
     set.add('suction_cups');
   }
 
@@ -723,14 +738,14 @@ export function inferRequiredItemsFromPrompt(
   if (/\b(wearable|remote)\b/.test(lower) && /\b(vibrator|vibe|bullet)\b/.test(lower)) {
     set.add('remote_vibe');
   }
-  if (/\b(wand vibrator|vibrating wand|buzzing wand|wand vibe|magic wand)\b/.test(lower)) {
+  if (/\b(wand[- ]vibrator|vibrating[- ]wand|buzzing[- ]wand|wand[- ]vibe|magic[- ]wand)\b/.test(lower)) {
     set.add('wand_vibrator');
   }
-  if (/\b(bullet vibrator|bullet vibe|compact vibe|bullet)\b/.test(lower)) {
+  if (/\b(bullet[- ]vibrator|bullet[- ]vibe|compact[- ]vibe|bullet)\b/.test(lower)) {
     set.add('bullet_vibrator');
   }
   if (
-    /\b(vibrator|buzzing toy|vibe)\b/.test(lower) &&
+    /\b(vibrator|buzzing[- ]toy|vibe)\b/.test(lower) &&
     !/\b(wearable|remote|wand|bullet)\b/.test(lower)
   ) {
     set.add('bullet_vibrator');
@@ -738,64 +753,64 @@ export function inferRequiredItemsFromPrompt(
   if (/\b(dildo|strap-on|curved internal toy|insertable toy)\b/.test(lower)) {
     set.add('dildo');
   }
-  if (/\b(glass wand|glass toy|glass curve)\b/.test(lower)) {
+  if (/\b(glass[- ]wand|glass[- ]toy|glass[- ]curve)\b/.test(lower)) {
     set.add('glass_wand');
   }
-  if (/\b(butt plug|small plug|anal plug)\b/.test(lower)) {
+  if (/\b(butt[- ]plug|small[- ]plug|anal[- ]plug)\b/.test(lower)) {
     set.add('butt_plug');
   }
-  if (/\b(anal beads|beaded toy)\b/.test(lower)) {
+  if (/\b(anal[- ]beads|beaded[- ]toy)\b/.test(lower)) {
     set.add('anal_beads');
   }
-  if (/\b(cock ring|silicone ring|base ring)\b/.test(lower)) {
+  if (/\b(cock[- ]ring|silicone[- ]ring|base[- ]ring)\b/.test(lower)) {
     set.add('cock_ring');
   }
-  if (/\b(textured sleeve|stroker sleeve|stroker)\b/.test(lower)) {
+  if (/\b(textured[- ]sleeve|stroker[- ]sleeve|stroker)\b/.test(lower)) {
     set.add('stroker_sleeve');
   }
   if (
-    /\b(personal lube|personal lubricant|water-based lube|slick lube|generous lube|lube|lubricated|lubrication)\b/.test(
+    /\b(personal[- ]lube|personal[- ]lubricant|water-based[- ]lube|slick[- ]lube|generous[- ]lube|lube|lubricated|lubrication)\b/.test(
       lower
     )
   ) {
     set.add('personal_lube');
   }
-  if (/\b(massage oil|body oil|warm oil|oiled)\b/.test(lower)) {
+  if (/\b(massage[- ]oil|body[- ]oil|warm[- ]oil|oiled)\b/.test(lower)) {
     set.add('massage_oil');
   }
-  if (/\b(lotion|soothing balm|body balm)\b/.test(lower)) {
+  if (/\b(lotion|soothing[- ]balm|body[- ]balm)\b/.test(lower)) {
     set.add('body_lotion');
   }
-  if (/\b(massage candle|melted massage oil|candle pourer)\b/.test(lower)) {
+  if (/\b(massage[- ]candle|melted[- ]massage[- ]oil|candle pourer)\b/.test(lower)) {
     set.add('massage_candle');
   }
 
   // Diapers & ABDL Gear
-  if (/\b(diaper|diapers|diapered|wetness indicator)\b/.test(lower)) {
+  if (/\b(diaper|diapers|diapered|wetness[- ]indicator)\b/.test(lower)) {
     set.add('adult_diapers');
   }
-  if (/\b(plastic pants|plastic waterproof pants|waterproof pants|waterproof cover|crinkly cover)\b/.test(lower)) {
+  if (/\b(plastic[- ]pants|plastic[- ]waterproof[- ]pants|waterproof[- ]pants|waterproof[- ]cover|crinkly[- ]cover)\b/.test(lower)) {
     set.add('plastic_pants');
   }
-  if (/\b(booster pad|double-padded|double-diaper)\b/.test(lower)) {
+  if (/\b(booster[- ]pad|double-padded|double-diaper)\b/.test(lower)) {
     set.add('diaper_booster');
   }
-  if (/\bpacifier\b/.test(lower)) {
+  if (/\b(adult[- ]pacifier|pacifier)\b/.test(lower)) {
     set.add('adult_pacifier');
   }
-  if (/\b(baby bottle|warm bottle|sippy cup|from the bottle|from a bottle)\b/.test(lower)) {
+  if (/\b(baby[- ]bottle|warm[- ]bottle|sippy[- ]cup|from the bottle|from a bottle)\b/.test(lower)) {
     set.add('baby_bottle');
   }
-  if (/\b(baby powder|powder puff)\b/.test(lower)) {
+  if (/\b(baby[- ]powder|powder[- ]puff)\b/.test(lower)) {
     set.add('baby_powder');
   }
-  if (/\b(rash cream|barrier cream|rash\/barrier cream)\b/.test(lower)) {
+  if (/\b(rash[- ]cream|barrier[- ]cream|rash\/barrier cream)\b/.test(lower)) {
     set.add('rash_cream');
   }
-  if (/\b(baby wipes|warm wipes)\b/.test(lower)) {
+  if (/\b(baby[- ]wipes|warm[- ]wipes)\b/.test(lower)) {
     set.add('baby_wipes');
   }
-  if (/\bbaby oil\b/.test(lower)) {
+  if (/\bbaby[- ]oil\b/.test(lower)) {
     set.add('baby_oil');
   }
   if (/\b(onesie|snap-crotch)\b/.test(lower)) {
@@ -805,12 +820,12 @@ export function inferRequiredItemsFromPrompt(
     set.add('bib');
   }
   if (
-    /\b(abdl mittens|baby mittens|soft mittens|mittened|mittens)\b/.test(lower) &&
-    !/\bbondage mittens\b/.test(lower)
+    /\b(abdl[- ]mittens|baby[- ]mittens|soft[- ]mittens|mittened|mittens)\b/.test(lower) &&
+    !/\bbondage[- ]mittens\b/.test(lower)
   ) {
     set.add('baby_mittens');
   }
-  if (/\b(plushie|stuffed animal)\b/.test(lower)) {
+  if (/\b(plushie|stuffed[- ]animal)\b/.test(lower)) {
     set.add('plushie');
   }
 
@@ -823,8 +838,17 @@ export function inferSceneEffects(params: {
   tags: CardTag[];
   explicit?: SceneEffects;
 }): SceneEffects {
-  const lower = params.prompt.toLowerCase();
+  // Normalize posture phrase "diaper position" so it never sets requiresDiaper
+  const lower = params.prompt
+    .toLowerCase()
+    .replace(/\bdiaper position\b/g, 'knees-to-chest position');
   const eff: SceneEffects = { ...(params.explicit ?? {}) };
+
+  // Strip safeword reminder phrases before evaluating verbal speech requirements
+  const lowerForSpeech = lower
+    .replace(/\b(?:except for|use|using|with|or say)\s+(?:your|their|our|the)?\s*safeword\b/g, 'safeword check')
+    .replace(/\bsay(?:ing)?\s+['"“]?(?:yellow|green|red)(?: or (?:yellow|green|red))?['"”]?(?: anytime)?\b/g, 'color check')
+    .replace(/\b(?:green|yellow|red)\s+or\s+(?:green|yellow|red)(?:\s+anytime)?\b/g, 'color check');
 
   // Detect UNBINDING / RELEASE first so we don't mark release cards as binding
   const isReleaseWrists =
@@ -840,7 +864,7 @@ export function inferSceneEffects(params: {
       lower
     );
   const isReleaseClamps =
-    /\b(removes them slowly|unclips clamps|removes each clamp|removes each clothespin|releases the clamps|releases slowly|unclips both clothespins)\b/.test(
+    /\b(removes them slowly|unclips clamps|removes each clamp|removes each clothespin|releases the clamps|releases slowly|unclips both clothespins|removing each clamp)\b/.test(
       lower
     );
   const isReleaseDiaper =
@@ -863,14 +887,17 @@ export function inferSceneEffects(params: {
   if (isReleaseBlindfold) eff.clearsBlindfold = true;
   if (isReleaseCollar) eff.clearsCollar = true;
   if (isReleaseClamps) eff.clearsClamps = true;
-  if (isReleaseDiaper) eff.clearsDiaper = true;
+  if (isReleaseDiaper) {
+    eff.clearsDiaper = true;
+    eff.clearsDiaperOpen = true;
+  }
   if (isReleaseChestHarness) eff.clearsChestHarness = true;
   if (isReleasePlasticPants) eff.clearsPlasticPants = true;
 
   // Detect APPLYING RESTRAINTS (only if not purely releasing)
   if (!isReleaseWrists && !eff.clearsWrists && !eff.setsWrists) {
     if (
-      /\b(wrists.*overhead|wrists.*headboard|spread-eagle|four-point|ties \{recpos\} wrists.*bedpost|wrists pinned overhead)\b/.test(
+      /\b(wrists.*overhead|wrists.*headboard|spread-eagle|four-point|ties \{recpos\} wrists.*bedpost|wrists pinned overhead|wrists above \{pos\} head)\b/.test(
         lower
       )
     ) {
@@ -887,10 +914,10 @@ export function inferSceneEffects(params: {
       )
     ) {
       eff.setsWrists = 'front';
-    } else if (/\b(bondage mitts|soft mittens|baby mittens)\b/.test(lower)) {
+    } else if (/\b(bondage[- ]mitts|soft[- ]mittens|baby[- ]mittens)\b/.test(lower)) {
       eff.setsWrists = 'mitts';
     } else if (
-      /\b(ties (?:a |two )?soft|cuffs \{pos\} wrists|cuffs onto \{recpos\} wrists|binds \{recpos\} wrists|catches both of \{recpos\} wrists|restrains only \{recpos\} left wrist|secures \{recpos\} wrists)\b/.test(
+      /\b(ties (?:a |two )?soft|cuffs \{pos\} wrists|cuffs onto \{recpos\} wrists|cuffs (?:diapered |bare )?\{recpos\} wrists|binds \{recpos\} wrists|catches both of \{recpos\} wrists|restrains only \{recpos\} left wrist|secures \{recpos\} wrists)\b/.test(
         lower
       )
     ) {
@@ -898,22 +925,20 @@ export function inferSceneEffects(params: {
     }
   }
 
-  if (!eff.clearsAnkles && !eff.setsAnkles) {
-    if (/\b(ankles loosely together|ankles.*tethered together|ankle cuffs|ties \{recpos\} ankles together)\b/.test(lower)) {
-      eff.setsAnkles = 'together';
-    } else if (
-      /\b(ankles lightly apart|spreader bar|spread-eagle|ankles apart|frog-tie|hogtie)\b/.test(
+  if (!eff.clearsAnkles && eff.setsAnkles === undefined) {
+    if (
+      /\b(ankles loosely together|ankles.*tethered together|ankle[- ]cuffs|ties \{recpos\} ankles together|ankles lightly apart|spreader[- ]bar|spread-eagle|ankles apart|frog-tie|hogtie|ankles.*to the front legs)\b/.test(
         lower
       )
     ) {
-      eff.setsAnkles = 'apart';
+      eff.setsAnkles = true;
     }
   }
 
   if (
     !eff.clearsBlindfold &&
     !eff.setsBlindfold &&
-    /\b(blindfolds \{rec\}|ties a comfortable silk blindfold|places a blindfold|secures a silk blindfold|drapes a soft scarf across \{recpos\} eyes|blindfold over \{recpos\} eyes|adds a comfortable blindfold|masks \{recpos\} eyes)\b/.test(
+    /\b(blindfolds \{rec\}|ties a comfortable silk blindfold|places a blindfold|secures a silk blindfold|drapes a soft scarf across \{recpos\} eyes|blindfold over \{recpos\} eyes|slips a blindfold over \{pos\} eyes|adds a comfortable blindfold|masks \{recpos\} eyes)\b/.test(
       lower
     )
   ) {
@@ -943,7 +968,7 @@ export function inferSceneEffects(params: {
   if (
     !eff.clearsClamps &&
     !eff.setsClamps &&
-    /\b(places .*clamps|attaches .*clamps|clips .*nipple clamps|places .*clothespins|clips .*clothespins|light padded clamps on \{recpos\} nipples)\b/.test(
+    /\b(places .*clamps|attaches .*clamps|clips .*nipple clamps|places .*clothespins|clips .*clothespins|light padded clamps on \{recpos\} nipples|attaching gentle, negotiated wooden clothespins|two gentle wooden clothespins cleanly across \{pos\} nipples)\b/.test(
       lower
     )
   ) {
@@ -963,34 +988,49 @@ export function inferSceneEffects(params: {
   if (
     !eff.setsPlasticPants &&
     !eff.clearsPlasticPants &&
-    /\b(plastic pants|plastic waterproof pants|waterproof pants|waterproof cover)\b/.test(
+    /\b(plastic[- ]pants|plastic waterproof pants|waterproof[- ]pants|waterproof[- ]cover)\b/.test(
       lower
     )
   ) {
     eff.requiresPlasticPants = true;
   }
-  if (/\b(offers? a clean adult pacifier|tucks? a pacifier|gives? \{rec\} a pacifier|sucks? on (?:a |the )?pacifier)\b/.test(lower)) {
+  if (
+    !eff.clearsPacifier &&
+    /\b(offers? a clean adult pacifier|tucks? a(?:n adult)? pacifier|places an adult pacifier|gives? \{rec\} a(?:n adult)? pacifier|sucks? on (?:a |the |an adult )?pacifier|pairs an adult pacifier)\b/.test(
+      lower
+    )
+  ) {
     eff.setsPacifier = true;
+    if (eff.pacifierDurationTurns === undefined) {
+      eff.pacifierDurationTurns = /\b(for this card|for the next ninety seconds|for sixty seconds)\b/.test(
+        lower
+      )
+        ? 1
+        : 2;
+    }
   }
   if (/\b(takes? the pacifier out|removes? the pacifier|pops? out the pacifier)\b/.test(lower)) {
     eff.clearsPacifier = true;
   }
 
   // Diaper state transitions & prerequisites (ABDL)
-  const isRefasteningDiaper = /\b(back up|back shut|back over|refasten|refastens|re-tape|retape)\b/.test(
-    lower
-  );
+  const isRefasteningDiaper =
+    /\b(pulls? (?:the |\{recpos\} )?(?:thick |crinkly |clean front )?(?:diaper|panel) back (?:up|shut|over)|back shut|refasten|refastens|re-tape|retape|seals? the top tab back shut)\b/.test(
+      lower
+    );
+
   if (
     !eff.setsDiaper &&
     !eff.requiresDiaper &&
     !isRefasteningDiaper &&
-    /\b(fresh (?:dry )?adult diaper|fresh (?:thick |taped )?diaper|fastens all four tapes|fastens a fresh dry diaper|tapes the lower and upper tabs|tapes a fresh[^.]*diaper|puts? \{rec\} into (?:a |full nursery)|dresses? \{rec\} in a (?:thick|fresh) diaper|put on a thick|puts? on a crisp|double-padded diaper|secures? \{rec\} in a fresh thick taped diaper|straps? a clean, plush-padded diaper|tapes (?:it|all four tapes|a fresh[^.]*) snugly)\b/.test(
+    /\b(fresh (?:dry )?adult diaper|fresh (?:thick |taped )?diaper|fastens all four tapes|fastens a fresh dry diaper|tapes the lower and upper tabs|tapes a fresh[^.]*diaper|puts? \{rec\} into (?:a |full nursery)|dresses? \{rec\} in a (?:thick|fresh) diaper|put on a thick|puts? on a crisp|double-padded diaper|secures? \{rec\} in a fresh thick taped diaper|straps? a clean, plush-padded diaper|tapes a double-padded thick diaper|tapes (?:it|all four tapes|a fresh[^.]*) snugly)\b/.test(
       lower
     )
   ) {
     eff.setsDiaper = /double|thick|booster|full nursery|plush-padded/.test(lower)
       ? 'padded_thick'
       : 'dry';
+    eff.clearsDiaperOpen = true;
     delete eff.clearsDiaper;
   }
 
@@ -998,11 +1038,24 @@ export function inferSceneEffects(params: {
     !eff.setsDiaper &&
     !eff.clearsDiaper &&
     !eff.requiresDiaper &&
-    /\b(diaper|diapers|diapered|over-diaper|plastic pants|plastic waterproof pants|waterproof pants|leg-gather|leg cuffs|puffy padding|double padding|thick back padding|thick front padding|wetness indicator|wetness check|absorbent core|diaper tabs?|diaper flaps?|diaper tapes|padded seat|padded hips|padded butt|padded thighs|crinkly seat|soggy)\b/.test(
+    /\b(diaper|diapers|diapered|over-diaper|plastic[- ]pants|plastic waterproof pants|waterproof[- ]pants|leg-gather|leg cuffs|puffy padding|double padding|thick back padding|thick front padding|wetness indicator|wetness check|absorbent core|diaper tabs?|diaper flaps?|diaper tapes|padded seat|padded hips|padded butt|padded thighs|crinkly seat|soggy)\b/.test(
       lower
     )
   ) {
     eff.requiresDiaper = true;
+  }
+
+  // Diaper open vs refastened transitions
+  if (isRefasteningDiaper) {
+    eff.clearsDiaperOpen = true;
+  } else if (
+    !eff.clearsDiaper &&
+    !eff.clearsDiaperOpen &&
+    /\b(unfastens? (?:both top diaper tabs|one side of \{recpos\} worn diaper|\{recpos\} diaper flaps|the front tabs)|folds? (?:the )?(?:front |padded )?(?:panel|flap) (?:neatly )?(?:down|aside)|(?:pulls?|slips?|tucks?|pushes?) (?:the |\{recpos\} )?(?:worn )?(?:diaper(?: front)?|padded (?:seat|front)|narrow front panel) (?:cleanly |gently |neatly )?(?:aside|open|down)|pulls? one diaper tab open|opens? the front panel of \{recpos\} diaper|peels? back one tape|unlocks? one side flap|over the opened diaper)\b/.test(
+      lower
+    )
+  ) {
+    eff.setsDiaperOpen = true;
   }
 
   // Wet diaper & Onesie state transitions / prerequisites
@@ -1031,7 +1084,7 @@ export function inferSceneEffects(params: {
 
   if (
     !eff.setsOnesie &&
-    /\b(snaps? a soft cotton onesie|puts? on a (?:soft )?(?:cotton )?onesie|dresses? \{rec\} in a (?:soft )?(?:cotton )?onesie|snaps? \{recpos\} onesie shut)\b/.test(
+    /\b(snaps? a soft cotton onesie|puts? on a (?:soft )?(?:cotton )?onesie|dresses? \{rec\} in a (?:soft )?(?:cotton )?onesie|snaps? \{recpos\} onesie shut|buttons? and snaps? a fresh cotton onesie|cotton onesie over it|waterproof pants, onesie)\b/.test(
       lower
     )
   ) {
@@ -1145,7 +1198,7 @@ export function inferSceneEffects(params: {
   if (
     !eff.requiresTopOn &&
     !eff.requiresBraOn &&
-    /\b(bare chest|bare breasts?|bare nipples?|across \{recpos\} nipples|on \{recpos\} nipples|chest harness|nipple clamps|clothespins on \{recpos\} nipples|suction cups)\b/.test(
+    /\b(bare chest|bare breasts?|bare nipples?|across \{recpos\} nipples|on \{recpos\} nipples|chest[- ]harness|nipple[- ]clamps|clothespins on \{recpos\} nipples|suction[- ]cups)\b/.test(
       lower
     )
   ) {
@@ -1169,7 +1222,7 @@ export function inferSceneEffects(params: {
   if (
     !eff.requiresUnderwearOn &&
     !eff.requiresDiaper &&
-    (/\b(bare (?:ass|butt|buttocks|waist-down|from the waist down)|completely nude|\{recoraltarget\}|\{recinternal\}|\{penisintovagina\}|\{analpenetrator\}|licks \{rec|mouth over \{rec|tongue against \{rec)\b/.test(
+    (/\b(bare (?:ass|butt|buttocks|waist-down|from the waist down)|completely nude|licks \{rec|mouth over \{rec|tongue against \{rec)\b|\{(?:recoraltarget|recinternal|penisintovagina|analpenetrator)\}/.test(
       lower
     ) ||
       params.category === 'penetrative' ||
@@ -1182,9 +1235,9 @@ export function inferSceneEffects(params: {
   if (
     params.category === 'penetrative' ||
     params.category === 'oral' ||
-    (/\b(\{penisintovagina\}|\{penisinvaginaaction\}|\{bothoralgen\}|\{recoraltarget\}|\{recinternal\}|\{recgen\}|\{externalrubspot\} directly against)\b/.test(
+    ((/\{(penisintovagina|penisinvaginaaction|bothoralgen|recoraltarget|recinternal|recgen)\}|\{externalrubspot\} directly against\b/.test(
       lower
-    ) &&
+    )) &&
       !eff.requiresDiaper &&
       params.category !== 'abdl')
   ) {
@@ -1193,7 +1246,7 @@ export function inferSceneEffects(params: {
 
   if (
     params.category === 'penetrative' ||
-    /\b(\{penisintovagina\}|\{penisinvaginaaction\}|\{bothoralgen\}|\{leadoraltarget\}|\{leadexternalrubspot\})\b/.test(
+    /\{(penisintovagina|penisinvaginaaction|bothoralgen|leadoraltarget|leadexternalrubspot)\}/.test(
       lower
     )
   ) {
@@ -1212,23 +1265,30 @@ export function inferSceneEffects(params: {
     eff.adaptsDiaperPullDown = true;
   }
 
-  // Speech / Silent rule
-  if (
-    /\b(stay completely silent|not to speak a single word|forbids speaking|without speaking|silently obey|silent countdown)\b/.test(
-      lower
-    ) &&
-    !/\blifts silence\b/.test(lower)
-  ) {
+  // Silence / whisper-only / only-speak-when-asked rule with explicit short duration
+  const setsSilenceRule =
+    /\b(stay completely silent|not to speak a single word|forbids speaking|without speaking|silently obey|silent countdown|enforces the speak rule|enforces the whisper-only rule|neither of us speaks above a whisper|stays completely sightless and silent)\b/.test(
+      lowerForSpeech
+    ) && !/\blifts silence\b/.test(lowerForSpeech);
+
+  if (setsSilenceRule) {
     eff.setsSilent = true;
+    if (eff.muteDurationTurns === undefined) {
+      eff.muteDurationTurns = /\b(for the next (?:sixty|ninety) seconds|for thirty seconds)\b/.test(
+        lower
+      )
+        ? 1
+        : 2;
+    }
   }
-  if (/\blifts silence|speak completely freely\b/.test(lower)) {
+  if (/\blifts silence|speak completely freely|earned your voice back\b/.test(lowerForSpeech)) {
     eff.clearsSilent = true;
   }
 
+  // Receiver verbal speech requirement (spoken answers, counting, dirty talk, begging)
   if (
-    !eff.setsSilent &&
-    /\b(ask cleanly|say ['"“]|answers? out loud|replies? out loud|repeat(?:ing)? out loud|repeat this|count(?:ing)? out loud|count(?:ing)? backwards|confession out loud|whispers? (?:back|one|two|a )|begs? aloud|speaks? clearly|tells? \{lead\} what|says? ["'“]yes)\b/.test(
-      lower
+    /\b(ask cleanly|may i speak|how did i serve you|say ['"“]|says? ["'“]|answers? out loud|replies? out loud|repeat(?:ing)? out loud|repeat this|count(?:ing)? out loud|count(?:ing)? backwards|confession out loud|confesses? out loud|whispers? (?:back|one|two|a |how|what)|has \{rec\} whisper|begs? aloud|speaks? clearly|tell me|tells? \{lead\}|earned your voice back|say my name|give me an honest moan or tell)\b/.test(
+      lowerForSpeech
     )
   ) {
     eff.requiresSpeechRec = true;
@@ -1238,8 +1298,8 @@ export function inferSceneEffects(params: {
   if (
     params.category === 'verbal_dirty' ||
     params.category === 'power_commands' ||
-    /\b(\{lead\} (?:whispers|murmurs|describes|narrates|speaks|tells|commands|asks|praises|teases|counts|dictates|gives clear spoken|talks \{rec\} through))\b/.test(
-      lower
+    /\{lead\} (?:whispers|murmurs|describes|narrates|speaks|tells|commands|asks|praises|teases|counts|dictates|gives clear spoken|talks \{rec\} through|confirms|instructs)\b|\benforces the whisper-only rule\b/.test(
+      lowerForSpeech
     )
   ) {
     eff.requiresSpeechLead = true;
@@ -1248,7 +1308,7 @@ export function inferSceneEffects(params: {
   // Lead sight requirement
   if (
     params.tags.includes('Eye Contact') ||
-    /\b(\{lead\} (?:watches|stares|looks|maintains eye contact|locks eyes|inspects|reads|guides \{rec\} to a mirror)|watching each other|mirror)\b/.test(
+    /\{lead\} (?:watches|stares|looks|maintains eye contact|locks eyes|inspects|reads|guides \{rec\} to a mirror)\b|\b(?:watching each other|mirror)\b/.test(
       lower
     )
   ) {
@@ -1259,29 +1319,15 @@ export function inferSceneEffects(params: {
   if (
     params.category === 'impact' ||
     params.category === 'bondage' ||
-    /\b(\{lead\} (?:ties|cuffs|binds|spanks|paddles|flogs|crops|canes|straps|unbuttons|slides|traces|massages|strokes|fingers|holds|guides|applies|drips|pours|clips|places|fastens|tapes|buckles|clips|unclips))\b/.test(
+    /\{lead\} (?:ties|cuffs|binds|spanks|paddles|flogs|crops|canes|straps|unbuttons|slides|traces|massages|strokes|fingers|holds|guides|applies|drips|pours|clips|places|fastens|tapes|buckles|unclips|unfastens|peels|unlocks)\b/.test(
       lower
     )
   ) {
     eff.requiresFreeHandsLead = true;
   }
 
-  // Posture tracking
-  if (/\b(kneel|kneels|kneeling)\b/.test(lower) && /\b\{rec\}/.test(lower)) {
-    if (
-      /\{rec\} kneels|\{rec\} to kneel|kneeling \{rec\}|collared \{rec\} to kneel/.test(
-        lower
-      )
-    ) {
-      eff.setsPosture = 'kneeling';
-    }
-  } else if (/\bface-down|prone|stomach-down\b/.test(lower)) {
-    eff.setsPosture = 'face_down';
-  } else if (/\bface-up|lies flat on \{pos\} back|lie on \{pos\} back\b/.test(lower)) {
-    eff.setsPosture = 'face_up';
-  } else if (/\bon hands and knees\b/.test(lower)) {
-    eff.setsPosture = 'all_fours';
-  }
+  // NOTE: Temporary postures (kneeling, lying face-down, lying face-up, hands and knees)
+  // are intentionally NOT persisted in PartnerSceneState across turns unless explicit.setsPosture is set.
 
   // Receiver sight requirement
   const closesEyesPrompt =
@@ -1290,7 +1336,7 @@ export function inferSceneEffects(params: {
     !eff.setsBlindfold &&
     !closesEyesPrompt &&
     (params.tags.includes('Eye Contact') ||
-      /\b(eye contact|locks? eyes|eyes locked|keep eyes|eyes fixed|eyes open|unbroken gaze|steady gaze|maintains? gaze|gaze into|mirror|watches? helplessly|watches? in|watches? closely|\{rec\} watches|\{rec\} looks|look straight into|look straight down|look at me|don’t look away|don't look away|eye-to-eye|eye-level|eyes raised up|eyes lowered|stare|stares|watching each other|watching and being watched|read aloud)\b/.test(
+      /\b(eye contact|locks? eyes|eyes locked|keep eyes|eyes fixed|eyes open|unbroken gaze|steady gaze|maintains? gaze|gaze into|mirror|watches? helplessly|watches? in|watches? closely|look straight into|look straight down|look at me|don’t look away|don't look away|eye-to-eye|eye-level|eyes raised up|eyes lowered|stare|stares|watching each other|watching and being watched|read aloud)\b|\{rec\} (?:watches|looks)\b/.test(
         lower
       ))
   ) {
@@ -1298,7 +1344,8 @@ export function inferSceneEffects(params: {
   }
 
   if (
-    /\b(\{rec\} traces|\{rec\} massages|\{rec\} unbuttons|\{rec\} slides off|\{rec\} grips|\{rec\} holds the toy|\{rec\} places both hands|\{rec\} feeds|\{rec\} hands the toy|\{rec\} works the toy|\{rec\} brings a fresh glass|\{rec\} strokes \{lead|\{rec\} wraps \{pos\} hand)\b/.test(
+    !eff.setsWrists &&
+    /\{rec\} (?:traces|massages|unbuttons|slides off|grips|holds (?:the toy|onto|both)|places both hands|feeds|hands the toy|works the toy|brings a fresh glass|strokes \{lead|wraps \{pos\} hand)\b|\b(?:hands flat on \{pos\} thighs|holds \{pos\} own ankles|holds plushie|on hands and knees)\b/.test(
       lower
     )
   ) {
@@ -1306,7 +1353,7 @@ export function inferSceneEffects(params: {
   }
 
   if (
-    /\b(\{rec\} crawls|\{rec\} stands tall|\{rec\} walks|\{rec\} steps|\{rec\} turns a quarter-turn|\{rec\} straddles|\{rec\} climbs astride|\{rec\} squats)\b/.test(
+    /\{rec\} (?:crawls|stands tall|walks|steps|turns a quarter-turn|straddles|climbs astride|squats)\b/.test(
       lower
     )
   ) {

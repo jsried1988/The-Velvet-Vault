@@ -15,12 +15,14 @@ import {
   PartnerProfile,
   SessionPace,
   VaultRoomNode,
+  WarmUpCurve,
 } from '../types/game';
 import { getCategoryLabel } from '../utils/engine';
 import {
   BoardPathNode,
   getBoardLayoutSpec,
   getJewelTilePalette,
+  getWarmUpCurve,
   resolvePartnerBoardNodeId,
   sanitizeBoardConfig,
   SPECIAL_TILE_META,
@@ -34,6 +36,7 @@ interface GameBoardViewProps {
   previewNodes?: Record<string, VaultRoomNode>;
   previewPartners?: [PartnerProfile, PartnerProfile];
   pace?: SessionPace;
+  warmUpCurve?: WarmUpCurve;
   onEditSpace?: (roomId: string, localSpace: number) => void;
   onSelectRoom?: (roomId: string) => void;
   selectedRoomId?: string;
@@ -48,6 +51,7 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
   previewNodes,
   previewPartners,
   pace,
+  warmUpCurve,
   onEditSpace,
   onSelectRoom,
   selectedRoomId,
@@ -61,8 +65,15 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
   const nodesMap = session ? session.vault.nodes : previewNodes!;
   const partners = session ? session.partners : previewPartners!;
   const activePace: SessionPace = pace ?? session?.pace ?? 'standard';
+  const activeCurve: WarmUpCurve =
+    warmUpCurve ??
+    (session
+      ? getWarmUpCurve(session.limits)
+      : board.warmUpCurve === 'longer'
+      ? 'longer'
+      : 'quicker');
 
-  const spec = getBoardLayoutSpec(board.layout, activePace);
+  const spec = getBoardLayoutSpec(board.layout, activePace, activeCurve);
   const progA = session?.vault.partnerProgress[0];
   const progB = session?.vault.partnerProgress[1];
 
@@ -164,7 +175,8 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
       ? resolvePartnerBoardNodeId(
           { ...progA, position: effectivePosA },
           board.layout,
-          activePace
+          activePace,
+          activeCurve
         )
       : null;
   const nodeIdB =
@@ -172,7 +184,8 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
       ? resolvePartnerBoardNodeId(
           { ...progB, position: effectivePosB },
           board.layout,
-          activePace
+          activePace,
+          activeCurve
         )
       : null;
 

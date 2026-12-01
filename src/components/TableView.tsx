@@ -52,7 +52,9 @@ import {
   getBoardLayoutSpec,
   getPartnerTotalKeysReceived,
   getRoomCardTier,
+  getRoomGatePosition,
   getStreakBonusKeys,
+  getWarmUpCurve,
   sanitizeBoardConfig,
   VAULT_RELIC_BY_ID,
 } from '../utils/vault';
@@ -196,7 +198,8 @@ export const TableView: React.FC<TableViewProps> = ({
     : 1;
 
   const board = sanitizeBoardConfig(session.limits.boardConfig, session.limits);
-  const spec = getBoardLayoutSpec(board.layout, session.pace);
+  const warmUpCurve = getWarmUpCurve(session.limits);
+  const spec = getBoardLayoutSpec(board.layout, session.pace, warmUpCurve);
   const leadPawn = leadIndex === 0 ? board.pawnA : board.pawnB;
 
   const partner0Conditions = describePartnerSceneState(
@@ -380,14 +383,14 @@ export const TableView: React.FC<TableViewProps> = ({
   const bankTotalWithBonus =
     vault.unbankedKeys > 0 ? potTotal + (isBigHaul ? 2 : 0) : 0;
 
-  const gateSpace = (currentRoom?.stage ?? 1) * spec.spacesPerRoom;
+  const gateSpace = getRoomGatePosition(
+    currentRoom?.stage ?? 1,
+    session.pace,
+    warmUpCurve
+  );
   const atGate = leadProg.position >= gateSpace;
   const gateToll = currentRoom?.lockTarget ?? 4;
-  const effectiveKeysForGate =
-    leadProg.keys +
-    (vault.turnStage === 'RESOLVE_TOKEN' && !vault.bustedThisTurn
-      ? bankTotalWithBonus
-      : 0);
+  const effectiveKeysForGate = leadProg.keys + vault.unbankedKeys;
   const canUnlockGate = atGate && effectiveKeysForGate >= gateToll;
   const keysNeededForGate = Math.max(0, gateToll - effectiveKeysForGate);
 
@@ -1345,6 +1348,9 @@ export const TableView: React.FC<TableViewProps> = ({
                       >
                         Spend {gateToll} Keys &amp; Unlock Room{' '}
                         {currentRoom.stage} Gate!
+                        {leadProg.keys < gateToll
+                          ? ' (Draws from Hold Keys · Extras Carry Over)'
+                          : ''}
                       </button>
                     )}
 

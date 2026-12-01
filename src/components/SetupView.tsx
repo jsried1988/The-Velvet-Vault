@@ -19,6 +19,7 @@ import {
   PartnerProfile,
   SessionLimits,
   SessionPace,
+  WarmUpCurve,
 } from '../types/game';
 import {
   filterAllowedPlayableCards,
@@ -28,7 +29,9 @@ import {
 } from '../utils/engine';
 import { getGenderShortLabel, personalizePrompt } from '../utils/personalize';
 import {
-  BOARD_LAYOUT_OPTIONS,
+  getBoardLayoutOptions,
+  getRoomSpaceCounts,
+  getWarmUpCurve,
   sanitizeBoardConfig,
 } from '../utils/vault';
 import { AvailableItemsPanel } from './AvailableItemsPanel';
@@ -334,7 +337,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
             <span className="text-[#B9D1C7] shrink-0">Game Board</span>
             <span className="font-semibold text-[#F4C653] truncate">
               {
-                BOARD_LAYOUT_OPTIONS.find(
+                getBoardLayoutOptions(pace, getWarmUpCurve(syncedLimits)).find(
                   (b) =>
                     b.id ===
                     sanitizeBoardConfig(syncedLimits.boardConfig, syncedLimits)
@@ -574,6 +577,69 @@ export const SetupView: React.FC<SetupViewProps> = ({
                       </button>
                     );
                   })}
+                </div>
+
+                {/* Warm-Up Curve */}
+                <div className="mt-4 rounded-xl felt-inset border border-white/15 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold text-[#FDF8F0]">
+                      Room Warm-Up Curve
+                    </div>
+                    <div className="text-xs text-[#CFE2DA] mt-0.5">
+                      Choose whether early warm-up rooms fly by or linger before the deep finale.
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 shrink-0">
+                    {(
+                      [
+                        {
+                          id: 'quicker' as WarmUpCurve,
+                          label: 'Quicker Warm-Up',
+                          subtitle: 'Shorter early rooms, deeper Vault stretch',
+                        },
+                        {
+                          id: 'longer' as WarmUpCurve,
+                          label: 'Longer Warm-Up',
+                          subtitle: 'Extended sensual buildup, swift Vault sprint',
+                        },
+                      ] as const
+                    ).map((opt) => {
+                      const active = getWarmUpCurve(syncedLimits) === opt.id;
+                      const counts = getRoomSpaceCounts(pace, opt.id).join(' · ');
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            setLimits((prev) => ({
+                              ...prev,
+                              boardConfig: {
+                                ...sanitizeBoardConfig(prev.boardConfig, prev),
+                                warmUpCurve: opt.id,
+                              },
+                            }))
+                          }
+                          className={`text-left px-3.5 py-2.5 rounded-xl border-2 transition-all ${
+                            active
+                              ? 'bg-[#362717] border-[#F4C653] text-[#FDF8F0] shadow-md'
+                              : 'bg-[#09211A] border-white/15 text-[#CFE2DA] hover:border-white/35'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold whitespace-nowrap">
+                              {opt.label}
+                            </span>
+                            <span className="font-mono-tabular text-[11px] font-bold text-[#F4C653] whitespace-nowrap">
+                              {counts}
+                            </span>
+                          </div>
+                          <div className="text-[11px] opacity-85 mt-0.5 leading-snug">
+                            {opt.subtitle}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
