@@ -125,8 +125,11 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
               Vault awards{' '}
               <strong className="text-[#F4C653]">+8 Finish Bonus</strong>—added
               to each partner&apos;s{' '}
-              <strong className="text-[#6EE7B7]">Total Keys Received</strong>{' '}
-              (+1 pt each) to crown the overall winner!
+              <strong className="text-[#6EE7B7]">
+                Banked &amp; Gate-Used Keys
+              </strong>{' '}
+              (+1 pt each; unbanked Hold Pots at game end earn 0 pts) to crown
+              the overall winner!
             </p>
           </div>
         </section>
@@ -139,9 +142,12 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
         </h2>
         <p className="text-sm text-[#D6EBE3] leading-relaxed">
           Every card honors each partner&apos;s individual comfort profile,
-          available items, and active Scene Memory (restraints, blindfolds,
-          diapers, postures). You can deal 3 fresh cards or pass an active card
-          anytime with zero penalty, or adjust Limits &amp; Gear mid-session.
+          available items, clothing layers, and active Scene Memory
+          (restraints, blindfolds, diapers). When a partner has active limb
+          restraints, their Lead turn is skipped so the other partner plays the
+          next prompt—then restraints automatically untie upon completion. You
+          can deal 3 fresh cards or pass an active card anytime with zero
+          penalty, or adjust Limits &amp; Gear mid-session.
         </p>
       </section>
     </main>

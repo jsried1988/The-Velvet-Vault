@@ -41,6 +41,7 @@ import {
   getCategoryLabel,
   isCardAllowedForReceiver,
   isCardCompatibleWithPartnerStates,
+  isPartnerRestrained,
 } from '../utils/engine';
 import {
   describePartnerSceneState,
@@ -183,6 +184,9 @@ export const TableView: React.FC<TableViewProps> = ({
   const receiverPartner = session.partners[receiverIndex];
   const leadState = session.partnerStates[leadIndex];
   const recState = session.partnerStates[receiverIndex];
+  const recIsRestrained = isPartnerRestrained(recState);
+  const willSkipRestrainedTurn =
+    recIsRestrained && !isPartnerRestrained(leadState);
   const receiverScales = session.limits.partnerComfort[receiverIndex]?.scales;
 
   const progA = vault.partnerProgress[0];
@@ -1000,6 +1004,19 @@ export const TableView: React.FC<TableViewProps> = ({
                     </div>
                   )}
 
+                  {recIsRestrained &&
+                    !vault.activeChoice.card.sceneEffects?.clearsWrists &&
+                    !vault.activeChoice.card.sceneEffects?.clearsAnkles && (
+                      <div className="rounded-xl bg-[#341E2B]/90 border border-[#F9A8D4]/55 px-3.5 py-2 text-xs text-[#FDF2F8] flex items-center gap-2 shadow-md">
+                        <ShieldCheck className="w-4 h-4 text-[#F9A8D4] shrink-0" />
+                        <span>
+                          <strong>Active Limb Restraints:</strong>{' '}
+                          {receiverPartner.name} stays restrained for this prompt, then
+                          unties automatically upon completion.
+                        </span>
+                      </div>
+                    )}
+
                   <PlayingCard
                     card={vault.activeChoice.card}
                     leadPartner={leadPartner}
@@ -1336,7 +1353,9 @@ export const TableView: React.FC<TableViewProps> = ({
                     onClick={onPushDeeper}
                     className="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-[#BE2542] to-[#E13B57] hover:from-[#9E1C35] hover:to-[#C72B46] text-sm font-semibold text-white transition-all shadow-lg"
                   >
-                    End Turn → Pass to {receiverPartner.name}
+                    {willSkipRestrainedTurn
+                      ? `End Turn · ${leadPartner.name} Plays Next (${receiverPartner.name} Restrained)`
+                      : `End Turn → Pass to ${receiverPartner.name}`}
                   </button>
                 ) : (
                   <div className="flex flex-col gap-2.5">
@@ -1369,13 +1388,25 @@ export const TableView: React.FC<TableViewProps> = ({
                       >
                         <div className="text-sm font-semibold">
                           {isBigHaul
-                            ? `Big Haul! Bank +${bankTotalWithBonus} Keys & Pass`
-                            : `Bank +${bankTotalWithBonus} Keys & Pass`}
+                            ? `Big Haul! Bank +${bankTotalWithBonus} Keys${
+                                willSkipRestrainedTurn ? ' & Continue' : ' & Pass'
+                              }`
+                            : `Bank +${bankTotalWithBonus} Keys${
+                                willSkipRestrainedTurn ? ' & Continue' : ' & Pass'
+                              }`}
                         </div>
                         <div className="text-[11px] text-[#D6EBE3] mt-0.5">
                           {isBigHaul
-                            ? `Hits ${bigHaulThreshold}+ Pot Keys: +2 Bonus Keys & 0 Alarm! Passes turn to ${receiverPartner.name}.`
-                            : `Saves Keys safely (+1 Alarm in pouch) and passes turn to ${receiverPartner.name}.`}
+                            ? `Hits ${bigHaulThreshold}+ Pot Keys: +2 Bonus Keys & 0 Alarm! ${
+                                willSkipRestrainedTurn
+                                  ? `Skips restrained ${receiverPartner.name} for 1 prompt.`
+                                  : `Passes turn to ${receiverPartner.name}.`
+                              }`
+                            : `Saves Keys safely (+1 Alarm in pouch). ${
+                                willSkipRestrainedTurn
+                                  ? `Skips restrained ${receiverPartner.name} for 1 prompt.`
+                                  : `Passes turn to ${receiverPartner.name}.`
+                              }`}
                         </div>
                       </button>
 
@@ -1385,10 +1416,13 @@ export const TableView: React.FC<TableViewProps> = ({
                         className="p-3.5 rounded-xl bg-gradient-to-r from-[#BE2542] to-[#E13B57] hover:from-[#9E1C35] hover:to-[#C72B46] text-left text-white transition-all shadow-lg"
                       >
                         <div className="text-sm font-semibold">
-                          Keep {potTotal} Pot &amp; Streak · Pass Turn
+                          Keep {potTotal} Pot &amp; Streak ·{' '}
+                          {willSkipRestrainedTurn ? 'Next Prompt' : 'Pass Turn'}
                         </div>
                         <div className="text-[11px] text-[#FFE4E6] mt-0.5">
-                          {vault.alarmsInStreak > 0
+                          {willSkipRestrainedTurn
+                            ? `${receiverPartner.name} is restrained — ${leadPartner.name} takes the next prompt (auto-untie after).`
+                            : vault.alarmsInStreak > 0
                             ? `Keep your Pot (${vault.alarmsInStreak}/${currentRoom?.alarmLimit} Alarms!) for your next turn & pass to ${receiverPartner.name}.`
                             : `Keep your ${potTotal} Pot Keys toward +${nextStepBonus} Bonus & pass turn to ${receiverPartner.name}.`}
                         </div>
@@ -1454,7 +1488,11 @@ export const TableView: React.FC<TableViewProps> = ({
                 <div>
                   <div className="text-xs font-semibold text-[#FDF8F0] mb-2">
                     {vault.pendingBreach.offeredRelicIds.length > 0
-                      ? '2. Choose Wing / Next Room (Passes Turn to Partner)'
+                      ? willSkipRestrainedTurn
+                        ? `2. Choose Wing / Next Room (${receiverPartner.name} Restrained — ${leadPartner.name} Plays Next)`
+                        : '2. Choose Wing / Next Room (Passes Turn to Partner)'
+                      : willSkipRestrainedTurn
+                      ? `Enter Next Room (${receiverPartner.name} Restrained — ${leadPartner.name} Plays Next)`
                       : 'Enter Next Room (Passes Turn to Partner)'}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

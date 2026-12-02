@@ -273,12 +273,17 @@ function isClosedDiaperCard(card: ActionCard): boolean {
   );
 }
 
+export function isPartnerRestrained(state?: PartnerSceneState): boolean {
+  if (!state) return false;
+  return state.wristsBound !== 'none' || Boolean(state.anklesBound);
+}
+
 export function isCardCompatibleWithPartnerStates(
   card: ActionCard,
   leadState?: PartnerSceneState,
   recState?: PartnerSceneState,
   activeTrap?: VaultTrap | null,
-  options?: { allowClothingRemoval?: boolean }
+  _options?: { allowClothingRemoval?: boolean }
 ): { compatible: boolean; reason?: string } {
   const eff = card.sceneEffects;
   if (!eff) return { compatible: true };
@@ -318,7 +323,7 @@ export function isCardCompatibleWithPartnerStates(
         reason: 'Lead is currently diapered or wearing a onesie',
       };
     }
-    if (!options?.allowClothingRemoval && eff.requiresExposedGenitalsLead) {
+    if (eff.requiresExposedGenitalsLead) {
       const leadClothes = leadState.clothesOn ?? [];
       if (
         leadClothes.includes('cloth_bottom') ||
@@ -558,37 +563,38 @@ export function isCardCompatibleWithPartnerStates(
     return { compatible: false, reason: 'Receiver is already completely undressed' };
   }
 
-  if (!options?.allowClothingRemoval) {
-    if (
-      eff.requiresTopOff &&
-      !eff.removesClothes?.includes('cloth_top') &&
-      (recClothes.includes('cloth_top') || recClothes.includes('cloth_bra'))
-    ) {
-      return { compatible: false, reason: 'Upper-body clothing is still on' };
-    }
-    if (
-      eff.requiresBottomOff &&
-      !eff.removesClothes?.includes('cloth_bottom') &&
-      recClothes.includes('cloth_bottom')
-    ) {
-      return { compatible: false, reason: 'Pants / Skirt are still on' };
-    }
-    if (
-      eff.requiresUnderwearOff &&
-      !eff.removesClothes?.includes('cloth_underwear') &&
-      recClothes.includes('cloth_underwear')
-    ) {
-      return { compatible: false, reason: 'Underwear is still on' };
-    }
-    if (
-      eff.requiresExposedGenitals &&
-      (recClothes.includes('cloth_bottom') || recClothes.includes('cloth_underwear'))
-    ) {
-      return { compatible: false, reason: 'Lower-body clothing is still on' };
-    }
-    if (eff.requiresNude && recClothes.length > 0) {
-      return { compatible: false, reason: 'Requires receiver to be undressed first' };
-    }
+  if (
+    eff.requiresTopOff &&
+    !eff.removesClothes?.includes('cloth_top') &&
+    !eff.removesClothes?.includes('cloth_bra') &&
+    (recClothes.includes('cloth_top') || recClothes.includes('cloth_bra'))
+  ) {
+    return { compatible: false, reason: 'Upper-body clothing is still on' };
+  }
+  if (
+    eff.requiresBottomOff &&
+    !eff.removesClothes?.includes('cloth_bottom') &&
+    recClothes.includes('cloth_bottom')
+  ) {
+    return { compatible: false, reason: 'Pants / Skirt are still on' };
+  }
+  if (
+    eff.requiresUnderwearOff &&
+    !eff.removesClothes?.includes('cloth_underwear') &&
+    recClothes.includes('cloth_underwear')
+  ) {
+    return { compatible: false, reason: 'Underwear is still on' };
+  }
+  if (
+    eff.requiresExposedGenitals &&
+    !eff.removesClothes?.includes('cloth_bottom') &&
+    !eff.removesClothes?.includes('cloth_underwear') &&
+    (recClothes.includes('cloth_bottom') || recClothes.includes('cloth_underwear'))
+  ) {
+    return { compatible: false, reason: 'Lower-body clothing is still on' };
+  }
+  if (eff.requiresNude && (recClothes.length > 0 || recCoveredByAbdl)) {
+    return { compatible: false, reason: 'Requires receiver to be completely undressed first' };
   }
 
   if (eff.requiresWristsBound && recState.wristsBound === 'none') {
@@ -1164,46 +1170,31 @@ export function dealThreeVaultChoices(params: {
   const receiverStrict = allAllowed.filter(
     (c) =>
       isCardAllowedForReceiver(c, receiverIndex, limits).allowed &&
-      isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap, {
-        allowClothingRemoval: false,
-      }).compatible
+      isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap).compatible
   );
-  const receiverRelaxed = allAllowed.filter(
+
+  // Never fall back to allowClothingRemoval: true; if < 3 receiverStrict cards exist,
+  // widen across allAllowed while strictly honoring active clothing, speech, blindfold & diaper states.
+  const anyPartnerStrict = allAllowed.filter(
     (c) =>
-      isCardAllowedForReceiver(c, receiverIndex, limits).allowed &&
-      isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap, {
-        allowClothingRemoval: true,
-      }).compatible
+      isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap).compatible
   );
 
-  // Prefer strict clothesOn match; gently allow bare-skin fallback only if <3 playable cards exist at roomTier
-  const strictAtRoomTier = receiverStrict.filter((c) => c.intensity <= roomTier);
-  const receiverAllowed =
-    strictAtRoomTier.length >= 3 || receiverRelaxed.length <= receiverStrict.length
-      ? receiverStrict
-      : receiverRelaxed;
-
-  // Fall back gently only if asymmetric limits/state left fewer than 3 cards
   let rawPool =
-    receiverAllowed.length >= 3
-      ? receiverAllowed
-      : allAllowed.filter(
-          (c) =>
-            isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap, {
-              allowClothingRemoval: false,
-            }).compatible
-        );
-  if (rawPool.length < 3) {
-    const anyCompatRelaxed = allAllowed.filter(
-      (c) =>
-        isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap, {
-          allowClothingRemoval: true,
-        }).compatible
-    );
-    if (anyCompatRelaxed.length > rawPool.length) {
-      rawPool = anyCompatRelaxed;
-    }
-  }
+    receiverStrict.length >= 3
+      ? receiverStrict
+      : anyPartnerStrict.length > 0
+      ? anyPartnerStrict
+      : allAllowed.filter((c) => {
+          const eff = c.sceneEffects;
+          if (!eff) return true;
+          if ((recState.isMuted || recState.hasPacifier) && eff.requiresSpeechRec) return false;
+          if ((leadState.isMuted || leadState.hasPacifier) && eff.requiresSpeechLead) return false;
+          if (recState.blindfolded && eff.requiresSightRec) return false;
+          if (leadState.blindfolded && eff.requiresSightLead) return false;
+          return true;
+        });
+
   if (rawPool.length === 0) rawPool = allAllowed;
 
   // Never deal cards from the Aftercare & Rekindle category during the main board game
@@ -1312,6 +1303,20 @@ export function dealThreeVaultChoices(params: {
 
   // 2. Steady Step (Safe Draw) — gentler / shorter prompt at roomTier
   const safeCard =
+    (hasSpeechBlock
+      ? pickBest(
+          (c) =>
+            c.intensity === roomTier &&
+            isNonVerbalPreferred(c) &&
+            (c.category === 'connection' ||
+              c.category === 'sensation' ||
+              c.tags.includes('Kissing') ||
+              c.tags.includes('Sensory') ||
+              c.tags.includes('Touch')),
+          'gentler'
+        ) ??
+        pickBest((c) => c.intensity === roomTier && isNonVerbalPreferred(c), 'gentler')
+      : undefined) ??
     pickBest(
       (c) =>
         c.intensity === roomTier &&
@@ -1850,6 +1855,9 @@ export function completeVaultAction(
 
   // Update receiver scene state & auto-expire pre-existing mute / pacifier timers after turn completion
   const receiverIndex: 0 | 1 = leadIdx === 0 ? 1 : 0;
+  const prevRecState = session.partnerStates[receiverIndex];
+  const wasRecRestrainedBeforeCard = isPartnerRestrained(prevRecState);
+
   const tickTimed = (
     st: PartnerSceneState,
     skipMute: boolean,
@@ -1857,8 +1865,8 @@ export function completeVaultAction(
   ): { next: PartnerSceneState; expiredNotes: string[] } => {
     const expiredNotes: string[] = [];
     let next = st;
-    if (!skipMute && next.isMuted && next.muteTurnsRemaining > 0) {
-      const rem = next.muteTurnsRemaining - 1;
+    if (!skipMute && next.isMuted) {
+      const rem = Math.max(0, (next.muteTurnsRemaining ?? 1) - 1);
       if (rem <= 0) {
         next = { ...next, isMuted: false, muteTurnsRemaining: 0 };
         expiredNotes.push('Mute rule lifted');
@@ -1866,8 +1874,8 @@ export function completeVaultAction(
         next = { ...next, muteTurnsRemaining: rem };
       }
     }
-    if (!skipPacifier && next.hasPacifier && next.pacifierTurnsRemaining > 0) {
-      const rem = next.pacifierTurnsRemaining - 1;
+    if (!skipPacifier && next.hasPacifier) {
+      const rem = Math.max(0, (next.pacifierTurnsRemaining ?? 1) - 1);
       if (rem <= 0) {
         next = { ...next, hasPacifier: false, pacifierTurnsRemaining: 0 };
         expiredNotes.push('Pacifier removed');
@@ -1879,7 +1887,7 @@ export function completeVaultAction(
   };
 
   const appliedReceiverState = applySceneEffectsToPartnerState(
-    session.partnerStates[receiverIndex],
+    prevRecState,
     card.sceneEffects
   );
   const recTick = tickTimed(
@@ -1889,7 +1897,21 @@ export function completeVaultAction(
   );
   const leadTick = tickTimed(session.partnerStates[leadIdx], false, false);
 
-  const updatedReceiverState = recTick.next;
+  let updatedReceiverState = recTick.next;
+  let autoUntiedNote: string | null = null;
+  if (
+    wasRecRestrainedBeforeCard &&
+    (updatedReceiverState.wristsBound !== 'none' || updatedReceiverState.anklesBound)
+  ) {
+    updatedReceiverState = {
+      ...updatedReceiverState,
+      wristsBound: 'none',
+      anklesBound: false,
+      posture: 'free',
+    };
+    autoUntiedNote = `Untie ${session.partners[receiverIndex].name} — wrist/ankle restraints cleared`;
+  }
+
   const updatedLeadState = leadTick.next;
   const nextPartnerStates: [PartnerSceneState, PartnerSceneState] =
     receiverIndex === 0
@@ -1899,7 +1921,11 @@ export function completeVaultAction(
   let nextUnbanked = vault.unbankedKeys + choice.holdKeys;
   let nextPersonalKeys = leadProg.keys;
   let bonusSteps = 0;
-  const notes: string[] = [...recTick.expiredNotes, ...leadTick.expiredNotes];
+  const notes: string[] = [
+    ...recTick.expiredNotes,
+    ...leadTick.expiredNotes,
+    ...(autoUntiedNote ? [autoUntiedNote] : []),
+  ];
   const relicTriggers: TriggeredRelicNotice[] = [];
   let clearedTrapInfo: { title: string; bonusKeys: number } | null = null;
 
@@ -2206,6 +2232,12 @@ export function completeVaultAction(
     freeSwapsLeft: finalFreeSwaps,
   }));
 
+  if (autoUntiedNote) {
+    finalBoardEvent = finalBoardEvent
+      ? `${finalBoardEvent} · ${autoUntiedNote}`
+      : autoUntiedNote;
+  }
+
   return {
     ...session,
     partnerStates: nextPartnerStates,
@@ -2238,6 +2270,25 @@ export function completeVaultAction(
       activeTrap: nextTrap,
     },
   };
+}
+
+function resolveNextTurnLeadIndex(
+  session: GameSession,
+  currentLeadIdx: 0 | 1,
+  partnerStates: [PartnerSceneState, PartnerSceneState]
+): { nextLeadIndex: 0 | 1; skippedRestrainedNote: string | null } {
+  const candidateNextLead: 0 | 1 = currentLeadIdx === 0 ? 1 : 0;
+  const candidateRestrained = isPartnerRestrained(partnerStates[candidateNextLead]);
+  const currentRestrained = isPartnerRestrained(partnerStates[currentLeadIdx]);
+  if (candidateRestrained && !currentRestrained) {
+    const skippedName = session.partners[candidateNextLead].name;
+    const actingName = session.partners[currentLeadIdx].name;
+    return {
+      nextLeadIndex: currentLeadIdx,
+      skippedRestrainedNote: `${skippedName} is restrained — ${skippedName}’s turn is skipped so ${actingName} takes the next prompt (untie after).`,
+    };
+  }
+  return { nextLeadIndex: candidateNextLead, skippedRestrainedNote: null };
 }
 
 export function bankVaultKeys(session: GameSession): GameSession {
@@ -2291,8 +2342,12 @@ export function bankVaultKeys(session: GameSession): GameSession {
     peekedToken: vault.peekedToken,
   }));
 
-  // Pass turn strictly back-and-forth while restoring next partner's preserved pot/streak
-  const nextLeadIndex: 0 | 1 = leadIdx === 0 ? 1 : 0;
+  // Alternate turns back-and-forth unless the rival is actively restrained (skip their turn so Lead acts once more)
+  const { nextLeadIndex, skippedRestrainedNote } = resolveNextTurnLeadIndex(
+    session,
+    leadIdx,
+    session.partnerStates
+  );
   const nextLeadProg = nextPartnerProgress[nextLeadIndex];
   const nextLeadRoom =
     vault.nodes[nextLeadProg.currentRoomId] ?? vault.nodes[vault.currentRoomId];
@@ -2316,6 +2371,9 @@ export function bankVaultKeys(session: GameSession): GameSession {
   });
 
   const leadPartner = session.partners[leadIdx];
+  const bankMsg = `${leadPartner.name} banked +${bankedGain} Key${
+    bankedGain > 1 ? 's' : ''
+  }${isBigHaul ? ' (Big Haul!)' : ''}.`;
 
   return {
     ...session,
@@ -2338,9 +2396,9 @@ export function bankVaultKeys(session: GameSession): GameSession {
       lastDieRoll: null,
       lastRelicTriggers: relicTriggers,
       lastTrapCleared: null,
-      lastBoardEvent: `${leadPartner.name} banked +${bankedGain} Key${
-        bankedGain > 1 ? 's' : ''
-      }${isBigHaul ? ' (Big Haul!)' : ''}.`,
+      lastBoardEvent: skippedRestrainedNote
+        ? `${bankMsg} · ${skippedRestrainedNote}`
+        : bankMsg,
       tokenBag: nextTokenBag,
       lastDrawnToken: null,
       lastResolutionSummary: null,
@@ -2374,8 +2432,12 @@ export function pushVaultDeeper(session: GameSession): GameSession {
     freeSwapsLeft: 1 + bonusSwaps,
   }));
 
-  // Strictly alternate turns back and forth while each partner keeps their own keys & streaks
-  const nextLeadIndex: 0 | 1 = leadIdx === 0 ? 1 : 0;
+  // Alternate turns back-and-forth unless the rival is actively restrained
+  const { nextLeadIndex, skippedRestrainedNote } = resolveNextTurnLeadIndex(
+    session,
+    leadIdx,
+    session.partnerStates
+  );
   const nextLeadProg = nextPartnerProgress[nextLeadIndex];
   const nextLeadRoom =
     vault.nodes[nextLeadProg.currentRoomId] ?? vault.nodes[vault.currentRoomId];
@@ -2419,6 +2481,7 @@ export function pushVaultDeeper(session: GameSession): GameSession {
       lastDieRoll: null,
       lastRelicTriggers: [],
       lastTrapCleared: null,
+      lastBoardEvent: skippedRestrainedNote,
       lastDrawnToken: null,
       lastResolutionSummary: null,
       peekedToken: nextLeadProg.peekedToken,
@@ -2629,8 +2692,12 @@ export function advanceVaultRoom(
     freeSwapsLeft: 1,
   }));
 
-  // Hand the next turn to the rival partner while restoring their preserved pot & streak!
-  const nextLeadIndex: 0 | 1 = leadIdx === 0 ? 1 : 0;
+  // Hand the next turn to the rival partner (or skip if rival is actively restrained)
+  const { nextLeadIndex, skippedRestrainedNote } = resolveNextTurnLeadIndex(
+    session,
+    leadIdx,
+    session.partnerStates
+  );
   const nextLeadProg = nextPartnerProgress[nextLeadIndex];
   const nextLeadRoom =
     vault.nodes[nextLeadProg.currentRoomId] ?? vault.nodes[nextRoomId];
@@ -2652,6 +2719,8 @@ export function advanceVaultRoom(
     activeTrap: nextLeadProg.activeTrap,
     excludeIds: prevChoiceIds,
   });
+
+  const enterMsg = `${leadPartner.name} spent Keys and entered ${nextRoom.name}!`;
 
   return {
     ...session,
@@ -2675,7 +2744,9 @@ export function advanceVaultRoom(
       lastDieRoll: null,
       lastRelicTriggers: relicTriggers,
       lastTrapCleared: null,
-      lastBoardEvent: `${leadPartner.name} spent Keys and entered ${nextRoom.name}!`,
+      lastBoardEvent: skippedRestrainedNote
+        ? `${enterMsg} · ${skippedRestrainedNote}`
+        : enterMsg,
       tokenBag: buildRoomTokenBag(nextLeadRoom.stage),
       lastDrawnToken: null,
       lastResolutionSummary: null,

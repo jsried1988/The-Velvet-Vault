@@ -96,8 +96,8 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
             </div>
             <p className="text-[11px] text-[#CFE2DA] mt-0.5 break-words">
               {upsetOnKeys
-                ? `${loser.name} reached the Inner Vault first (+${FIRST_TO_FINISH_BONUS} pts), but ${winner.name} claimed victory with ${winner.keysReceived} Keys Received!`
-                : `Finish First (+${FIRST_TO_FINISH_BONUS} pts) + Total Keys Received (+1 pt per Key)`}
+                ? `${loser.name} reached the Inner Vault first (+${FIRST_TO_FINISH_BONUS} pts), but ${winner.name} claimed victory with ${winner.keysReceived} Banked/Gate-Used Keys!`
+                : `Finish First (+${FIRST_TO_FINISH_BONUS} pts) + Banked & Gate-Used Keys (+1 pt each). Unbanked Hold Pots at game end count 0 pts.`}
             </p>
           </div>
         </div>
@@ -128,15 +128,27 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
                 </div>
                 <div className="space-y-1 text-xs text-[#D6EBE3]">
                   <div className="flex items-center justify-between gap-2">
-                    <span>Arrived First Bonus</span>
+                    <span>Finish First Bonus</span>
                     <span className="font-mono-tabular font-semibold text-[#FDE68A] whitespace-nowrap">
                       +{sc.finishBonus} pts
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span>Keys Received</span>
+                    <span>Banked / Received Keys</span>
                     <span className="font-mono-tabular font-semibold text-[#6EE7B7] whitespace-nowrap">
-                      +{sc.keysReceived} pts ({sc.keysReceived}K)
+                      +{sc.keysReceived} pts
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-[#9CC0B3] flex items-center justify-between gap-2 pl-2">
+                    <span>Spent at Gates · Purse Left</span>
+                    <span className="font-mono-tabular whitespace-nowrap">
+                      {sc.keysSpentOnGates}K · {sc.remainingPersonalKeys}K
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-white/10 text-[11px] text-[#B8D0C7]">
+                    <span>Unbanked Pot (not banked)</span>
+                    <span className="font-mono-tabular whitespace-nowrap">
+                      {sc.unbankedHoldKeys}K (0 pts)
                     </span>
                   </div>
                 </div>
@@ -453,7 +465,7 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
                 {totalKeysEarned}
               </div>
               <div className="text-xs text-[#CFE2DA] mt-0.5">
-                Base Keys earned
+                Base card Hold Keys
               </div>
             </div>
             <div className="rounded-xl felt-inset border border-[#FB7185]/35 p-3 sm:p-4">

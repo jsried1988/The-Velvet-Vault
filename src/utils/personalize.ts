@@ -489,7 +489,14 @@ export function getImpactDiaperMode(
   card: ActionCard,
   recState?: PartnerSceneState
 ): ImpactDiaperMode | null {
-  if (!recState?.diapered || card.category !== 'impact') return null;
+  const isImpactPrompt =
+    card.category === 'impact' ||
+    (card.category === 'power_commands' &&
+      (card.tags.includes('Impact') ||
+        /\b(spank|spanks|spanking|open-palm|paddle|leather-paddle|flog|flogger|crop|cane|strikes?|swats?|smacks?)\b/i.test(
+          card.prompt
+        )));
+  if (!recState?.diapered || !isImpactPrompt) return null;
 
   // Tier 3-4 high-intensity impact cards always require pulling the diaper down
   // so strikes/clips/intensity land on bare skin rather than cushioned padding.
@@ -498,7 +505,7 @@ export function getImpactDiaperMode(
   }
 
   const needsBareSkin =
-    /\b(leather paddle|leather-belt|leather belt|riding crop|riding-crop|cane|wooden spoon|clothespins|ice cube|teeth|bites?|biting|nipple clamps)\b/i.test(
+    /\b(leather[- ]paddle|leather[- ]belt|riding[- ]crop|cane|wooden[- ]spoon|clothespins|ice[- ]cube|teeth|bites?|biting|nipple[- ]clamps)\b/i.test(
       card.prompt
     ) ||
     /\{(recManualTarget|recOralTarget|recTip|externalRubSpot|penisIntoVagina)\}/.test(
@@ -511,7 +518,8 @@ export function getImpactDiaperMode(
 /**
  * Adapts a personalized card prompt to reflect active Scene Memory state —
  * specifically clarifying for impact spanking cards whether strikes go over
- * the fastened diaper or after pulling the diaper down to bare skin.
+ * the fastened diaper or after pulling the diaper down to bare skin, and
+ * instructing partners to untie limb restraints when a restrained turn ends.
  */
 export function applySceneStateToPrompt(
   renderedPrompt: string,
@@ -524,6 +532,21 @@ export function applySceneStateToPrompt(
   const r = getPronounForms(getPartnerPronouns(receiver));
   const escapedName = escapeRegExp(recName);
   const escapedPoss = escapeRegExp(recPossessive);
+
+  const recRestrained = Boolean(
+    recState && (recState.wristsBound !== 'none' || recState.anklesBound)
+  );
+  const appendAutoUntieIfNeeded = (promptText: string): string => {
+    if (
+      !recRestrained ||
+      card.sceneEffects?.clearsWrists ||
+      card.sceneEffects?.clearsAnkles ||
+      /\b(untie|unties|unclip|unclips)\b/i.test(promptText)
+    ) {
+      return promptText;
+    }
+    return `${promptText} Keep ${recName} restrained for this prompt, then untie ${r.obj} once finished.`;
+  };
 
   const mode = getImpactDiaperMode(card, recState);
   if (mode) {
@@ -538,9 +561,12 @@ export function applySceneStateToPrompt(
         .replace(/\bover clothes\b/gi, `right over ${recPossessive} diaper`)
         .replace(/\bclothed buttcheeks\b/gi, 'diapered buttcheeks')
         .replace(/\bbare buttcheeks\b/gi, 'diapered buttcheeks')
+        .replace(/\b(?:blushing|flushed|bare) skin\b/gi, 'the padded diaper')
         .replace(/\bdiapered diapered\b/gi, 'diapered');
 
-      return `${text} Keep ${recPossessive} diaper fastened on—deliver every strike squarely over the diaper padding.`;
+      return appendAutoUntieIfNeeded(
+        `${text} Keep ${recPossessive} diaper fastened on—deliver every strike squarely over the diaper padding.`
+      );
     }
 
     text = text
@@ -555,7 +581,9 @@ export function applySceneStateToPrompt(
       const refastenTail = recState?.onesieOn
         ? ' and snap the onesie back shut afterward.'
         : ' afterward.';
-      return `${text} Since ${recPossessive} diaper is already unfastened/open, deliver strikes directly onto bare skin, then pull it back up and refasten${refastenTail}`;
+      return appendAutoUntieIfNeeded(
+        `${text} Since ${recPossessive} diaper is already unfastened/open, deliver strikes directly onto bare skin, then pull it back up and refasten${refastenTail}`
+      );
     }
 
     const extraPrep = [
@@ -569,7 +597,9 @@ export function applySceneStateToPrompt(
       ? ' and snap the onesie back shut afterward.'
       : ' afterward.';
 
-    return `${text} Pull ${recPossessive} diaper down first (${prepLead}unfasten the front tabs and slide it below ${r.pos} hips) so strikes land on bare skin, then pull it back up and refasten${refastenTail}`;
+    return appendAutoUntieIfNeeded(
+      `${text} Pull ${recPossessive} diaper down first (${prepLead}unfasten the front tabs and slide it below ${r.pos} hips) so strikes land on bare skin, then pull it back up and refasten${refastenTail}`
+    );
   }
 
   if (
@@ -592,7 +622,9 @@ export function applySceneStateToPrompt(
         : ' afterward.';
 
     if (recState.diaperOpen) {
-      return `${cleaned} Since ${recPossessive} ${wetWord}diaper is already unfastened/open, go straight ahead—then pull it back up and refasten it cleanly${restoreSuffix}`;
+      return appendAutoUntieIfNeeded(
+        `${cleaned} Since ${recPossessive} ${wetWord}diaper is already unfastened/open, go straight ahead—then pull it back up and refasten it cleanly${restoreSuffix}`
+      );
     }
 
     const extraLayers = [
@@ -603,7 +635,9 @@ export function applySceneStateToPrompt(
       .join(', ');
     const layerPrefix = extraLayers ? `${extraLayers} and ` : '';
 
-    return `${cleaned} Since ${recName} is wearing a ${wetWord}diaper, ${layerPrefix}unfasten and pull the diaper down first for full access, then pull it back up and refasten it cleanly${restoreSuffix}`;
+    return appendAutoUntieIfNeeded(
+      `${cleaned} Since ${recName} is wearing a ${wetWord}diaper, ${layerPrefix}unfasten and pull the diaper down first for full access, then pull it back up and refasten it cleanly${restoreSuffix}`
+    );
   }
 
   if (
@@ -613,12 +647,14 @@ export function applySceneStateToPrompt(
     !card.sceneEffects?.clearsDiaper &&
     !/\b(remove|unfasten|take off).{0,30}diaper\b/i.test(renderedPrompt)
   ) {
-    return `Remove ${recPossessive} current ${
-      recState.diaperWet ? 'wet ' : ''
-    }diaper and wipe clean first, then ${renderedPrompt.charAt(0).toLowerCase()}${renderedPrompt.slice(1)}`;
+    return appendAutoUntieIfNeeded(
+      `Remove ${recPossessive} current ${
+        recState.diaperWet ? 'wet ' : ''
+      }diaper and wipe clean first, then ${renderedPrompt.charAt(0).toLowerCase()}${renderedPrompt.slice(1)}`
+    );
   }
 
-  return renderedPrompt;
+  return appendAutoUntieIfNeeded(renderedPrompt);
 }
 
 export function getGenderShortLabel(gender: Gender): string {
@@ -773,11 +809,15 @@ export function getSceneContinuityNote(
         : recState.wristsBound === 'mitts'
         ? 'in mitts'
         : 'bound in front';
-    notes.push(`Keep ${recName}’s wrists ${posDesc} while performing this`);
+    notes.push(`Keep ${recName}’s wrists ${posDesc} during this prompt (auto-untie after)`);
   }
 
   if (recState.anklesBound && !eff?.clearsAnkles) {
-    notes.push('Ankles stay tied');
+    notes.push(
+      recState.wristsBound === 'none'
+        ? 'Ankles stay tied during this prompt (auto-untie after)'
+        : 'Ankles stay tied'
+    );
   }
 
   if (eff?.clearsBlindfold && recState.blindfolded) {

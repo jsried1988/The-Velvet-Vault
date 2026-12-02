@@ -1112,12 +1112,17 @@ export function inferSceneEffects(params: {
   // Clothing layer tracking (shirt/top, bra, pants/shorts/skirt, underwear, socks)
   const removesList = new Set<ClothingItemId>(eff.removesClothes ?? []);
   if (
-    /\b(unbuttons? and slips? off|pulls? off|peels? off|removes?|tugs? off|slides? off)[^.]*\b(shirt|top|blouse|sweater|tee)\b|\bundress(?:es)? \{recpos\} upper body\b/.test(
+    /\b(unbuttons? and slips? off|unbuttons? or slides?|pulls? off|peels? off|removes?|tugs? off|slides? off)[^.]*\b(shirt|top|blouse|sweater|tee)\b|\bundress(?:es)? \{recpos\} upper body\b/.test(
       lower
     )
   ) {
     removesList.add('cloth_top');
     eff.requiresTopOn = true;
+  }
+  if (/\bundress(?:es)? from the waist up\b/.test(lower)) {
+    removesList.add('cloth_top');
+    removesList.add('cloth_bra');
+    eff.requiresAnyClothesOn = true;
   }
   if (
     /\b(unhooks?|unsnaps?|removes?|slips? off|peels? off)[^.]*\b(bra|bralette)\b/.test(
@@ -1152,7 +1157,7 @@ export function inferSceneEffects(params: {
     eff.requiresSocksOn = true;
   }
   if (
-    /\b(slides? off one outer garment|removes? one outer layer|strips? down|undresses? \{rec\} completely|removes? remaining clothes)\b/.test(
+    /\b(slides? off one outer garment|removes? one outer layer|removes? one outer garment|unbuttons? or slides? off one garment|steps? out of one garment|gentle undressing layer|strips? down|undresses? \{rec\} completely|removes? remaining clothes)\b/.test(
       lower
     )
   ) {
@@ -1165,7 +1170,8 @@ export function inferSceneEffects(params: {
   // Specific clothing-on teasing requirements
   if (
     !eff.requiresTopOn &&
-    /\b((?:over|through|beneath|under) \{recpos\} (?:shirt|top|blouse|sweater)|unbuttons? \{recpos\} shirt|lifts? \{recpos\} shirt)\b/.test(
+    !removesList.has('cloth_top') &&
+    /\b((?:over|through|beneath|under) \{recpos\} (?:shirt|top|blouse|sweater)|unbuttons? \{recpos\} shirt|unbuttoning one button on \{recpos\} shirt|shirt unbuttoned|parts? \{recpos\} shirt collar|lifts? \{recpos\} shirt)\b/.test(
       lower
     )
   ) {
@@ -1173,12 +1179,14 @@ export function inferSceneEffects(params: {
   }
   if (
     !eff.requiresBraOn &&
+    !removesList.has('cloth_bra') &&
     /\b((?:over|through|under) \{recpos\} bra|bra strap|bra cup)\b/.test(lower)
   ) {
     eff.requiresBraOn = true;
   }
   if (
     !eff.requiresBottomOn &&
+    !removesList.has('cloth_bottom') &&
     /\b((?:over|through) \{recpos\} (?:pants|jeans|shorts|skirt|trousers)|lifts? \{recpos\} skirt|slides? a hand into \{recpos\} (?:pants|shorts))\b/.test(
       lower
     )
@@ -1187,18 +1195,36 @@ export function inferSceneEffects(params: {
   }
   if (
     !eff.requiresUnderwearOn &&
-    /\b((?:over|through|against|aside) \{recpos\} (?:underwear|panties|boxers|briefs)|waistband of \{recpos\} (?:underwear|panties|boxers|briefs))\b/.test(
+    !removesList.has('cloth_underwear') &&
+    /\b((?:over|through|against|aside) \{recpos\} (?:underwear|panties|boxers|briefs)|through thin underwear|through soft underwear|waistband of \{recpos\} (?:underwear|panties|boxers|briefs))\b/.test(
       lower
     )
   ) {
     eff.requiresUnderwearOn = true;
   }
 
+  const overOrThroughFabric =
+    /\b(?:through|over)\s+(?:clothing|clothes|thin fabric|soft underwear|thin underwear|underwear|trousers|pants)\b/.test(
+      lower
+    );
+
+  if (
+    /\b(over clothes|through clothing|over clothing|through thin fabric|through soft underwear|through thin underwear|clothed buttcheeks|clothed or underwear-clad|unbuttons?|slides? off one outer garment|removes? one outer layer|removes? one outer garment)\b/.test(
+      lower
+    )
+  ) {
+    eff.requiresOverClothes = true;
+    if (/\bclothed or underwear-clad\b/.test(lower)) {
+      eff.requiresAnyClothesOn = true;
+    }
+  }
+
   // Bare-skin & exposed-genital requirements
   if (
     !eff.requiresTopOn &&
     !eff.requiresBraOn &&
-    /\b(bare chest|bare breasts?|bare nipples?|across \{recpos\} nipples|on \{recpos\} nipples|chest[- ]harness|nipple[- ]clamps|clothespins on \{recpos\} nipples|suction[- ]cups)\b/.test(
+    !eff.requiresOverClothes &&
+    /\b(bare[- ]?chested|bare chest|bare breasts?|bare nipples?|bare back|bare shoulders?|chest[- ]harness|nipple[- ]clamps?|suction[- ]cups?)\b|\b(?:across|onto|on)\s+\{(?:rec)?pos\}\s+(?:bare |aroused )?nipples?\b|\bclothespins[^.]*\bnipples?\b|\bbare\s+\{rec(?:pos)?\}\b|\bbare[- ]?skinned\b(?! from (?:the )?waist down)/.test(
       lower
     )
   ) {
@@ -1209,9 +1235,11 @@ export function inferSceneEffects(params: {
     !eff.requiresBottomOn &&
     !eff.requiresUnderwearOn &&
     !eff.requiresDiaper &&
-    (/\b(bare (?:ass|butt|buttocks|skin|hips|thighs|lower body|waist-down|from the waist down)|completely nude|nude body|without a stitch)\b/.test(
+    !eff.requiresOverClothes &&
+    (/\b(bare (?:ass|butt|buttcheek|buttcheeks|buttocks|skin|hips|thighs|inner thigh|inner thighs|lower body|waist-down|from the waist down)|completely nude|nude body|without a stitch|buttcheeks? exposed)\b|\bbare\s+\{rec\}\b|\bbare[- ]?skinned\b(?! from (?:the )?waist up)/.test(
       lower
     ) ||
+      (/\{recmanualtarget\}/.test(lower) && !overOrThroughFabric) ||
       params.category === 'penetrative' ||
       params.category === 'oral' ||
       params.category === 'anal')
@@ -1222,9 +1250,11 @@ export function inferSceneEffects(params: {
   if (
     !eff.requiresUnderwearOn &&
     !eff.requiresDiaper &&
-    (/\b(bare (?:ass|butt|buttocks|waist-down|from the waist down)|completely nude|licks \{rec|mouth over \{rec|tongue against \{rec)\b|\{(?:recoraltarget|recinternal|penisintovagina|analpenetrator)\}/.test(
+    !eff.requiresOverClothes &&
+    (/\b(bare (?:ass|butt|buttcheek|buttcheeks|buttocks|inner thigh|inner thighs|waist-down|from the waist down)|completely nude|licks \{rec|mouth over \{rec|tongue against \{rec|buttcheeks? exposed)\b|\bbare\s+\{rec\}\b|\bbare[- ]?skinned\b(?! from (?:the )?waist up)|\{(recoraltarget|recinternal|penisintovagina|analpenetrator)\}/.test(
       lower
     ) ||
+      (/\{recmanualtarget\}/.test(lower) && !overOrThroughFabric) ||
       params.category === 'penetrative' ||
       params.category === 'oral' ||
       params.category === 'anal')
@@ -1233,13 +1263,17 @@ export function inferSceneEffects(params: {
   }
 
   if (
-    params.category === 'penetrative' ||
-    params.category === 'oral' ||
-    ((/\{(penisintovagina|penisinvaginaaction|bothoralgen|recoraltarget|recinternal|recgen)\}|\{externalrubspot\} directly against\b/.test(
-      lower
-    )) &&
-      !eff.requiresDiaper &&
-      params.category !== 'abdl')
+    !eff.requiresOverClothes &&
+    !eff.requiresBottomOn &&
+    !eff.requiresUnderwearOn &&
+    (params.category === 'penetrative' ||
+      params.category === 'oral' ||
+      ((/\{(penisintovagina|penisinvaginaaction|bothoralgen|recoraltarget|recinternal|recgen)\}|\{externalrubspot\} directly against\b/.test(
+        lower
+      ) ||
+        (/\{recmanualtarget\}/.test(lower) && !overOrThroughFabric)) &&
+        !eff.requiresDiaper &&
+        params.category !== 'abdl'))
   ) {
     eff.requiresExposedGenitals = true;
   }
@@ -1253,10 +1287,18 @@ export function inferSceneEffects(params: {
     eff.requiresExposedGenitalsLead = true;
   }
 
-  // Anal prep & gentle bare-skin impact can adapt with diaper pull-down instructions
+  // Anal prep & impact/command cards can adapt cleanly with diaper over-padding or pull-down instructions
+  const isImpactLike =
+    params.category === 'impact' ||
+    (params.category === 'power_commands' &&
+      (params.tags.includes('Impact') ||
+        /\b(spank|spanks|spanking|open-palm|paddle|leather-paddle|flog|flogger|crop|cane|strikes?|swats?|smacks?)\b/.test(
+          lower
+        )));
+
   if (
     !eff.adaptsDiaperPullDown &&
-    params.category === 'anal' &&
+    (params.category === 'anal' || isImpactLike) &&
     !eff.setsWrists &&
     !/\b(bare from the waist down|completely nude|strapless saddle|hogtie)\b/.test(
       lower
@@ -1360,13 +1402,9 @@ export function inferSceneEffects(params: {
     eff.requiresMobilityRec = true;
   }
 
-  if (/\b(over clothes|through clothing|over clothing|unbuttons|slides off one outer garment|removes one outer layer)\b/.test(lower)) {
-    eff.requiresOverClothes = true;
-  }
-
   if (
     !eff.requiresNude &&
-    /\b(completely nude|without a stitch|naked from head to toe|both naked)\b/.test(
+    /\b(completely nude|without a stitch|naked from head to toe|both naked)\b|\bnude\s+\{rec\}|\{rec\}\s+nude\b|\b(?:lie|kneel|sit|rests?)\s+nude\b/.test(
       lower
     )
   ) {

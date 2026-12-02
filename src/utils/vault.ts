@@ -165,6 +165,9 @@ export interface PartnerVictoryScore {
   name: string;
   position: number;
   keysReceived: number;
+  keysSpentOnGates: number;
+  remainingPersonalKeys: number;
+  unbankedHoldKeys: number;
   arrivedFirst: boolean;
   finishBonus: number;
   totalScore: number;
@@ -208,6 +211,15 @@ export function computeVaultVictorySummary(
   const makeScore = (idx: 0 | 1): PartnerVictoryScore => {
     const prog = session.vault.partnerProgress[idx];
     const keysReceived = getPartnerTotalKeysReceived(session, idx);
+    const keysSpentOnGates = prog.completedRoomIds.reduce((sum, roomId) => {
+      const node = session.vault.nodes[roomId];
+      return sum + (node?.lockTarget ?? 0);
+    }, 0);
+    const remainingPersonalKeys = Math.max(0, prog.keys ?? 0);
+    const unbankedHoldKeys =
+      idx === session.activePartnerIndex
+        ? Math.max(0, session.vault.unbankedKeys ?? prog.unbankedKeys ?? 0)
+        : Math.max(0, prog.unbankedKeys ?? 0);
     const arrivedFirst = firstToFinishIndex === idx;
     const finishBonus = arrivedFirst ? FIRST_TO_FINISH_BONUS : 0;
     return {
@@ -215,6 +227,9 @@ export function computeVaultVictorySummary(
       name: session.partners[idx].name,
       position: prog.position,
       keysReceived,
+      keysSpentOnGates,
+      remainingPersonalKeys,
+      unbankedHoldKeys,
       arrivedFirst,
       finishBonus,
       totalScore: keysReceived + finishBonus,
