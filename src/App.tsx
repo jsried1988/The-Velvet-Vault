@@ -35,6 +35,8 @@ import {
   createDefaultLimits,
   createInitialSession,
   dealFreshVaultChoices,
+  dismissGateUndressNotice,
+  dismissRestraintSkipNotice,
   getInitialClothesOn,
   passVaultChoiceToSelect,
   peekVaultToken,
@@ -53,7 +55,6 @@ import {
   getChoiceDieFaces,
   getChoiceDieRangeLabel,
   getRouteLength,
-  getWarmUpCurve,
   sanitizeBoardConfig,
 } from './utils/vault';
 
@@ -67,7 +68,7 @@ interface SavedPrefs {
 }
 
 function isValidScaleLevel(v: unknown): v is ScaleLevel {
-  return v === 1 || v === 2 || v === 3 || v === 4;
+  return v === 1 || v === 2 || v === 3 || v === 4 || v === 5;
 }
 
 function isValidFinalePreference(v: unknown): v is FinalePreference {
@@ -103,14 +104,6 @@ function migrateSavedLimits(raw: unknown): unknown {
           impactStrikes: isValidScaleLevel(rawScales.impactStrikes)
             ? rawScales.impactStrikes
             : defaultScales.impactStrikes,
-          analPenetrationCount: isValidScaleLevel(rawScales.analPenetrationCount)
-            ? rawScales.analPenetrationCount
-            : defaultScales.analPenetrationCount,
-          penetrativeThrustCount: isValidScaleLevel(
-            rawScales.penetrativeThrustCount
-          )
-            ? rawScales.penetrativeThrustCount
-            : defaultScales.penetrativeThrustCount,
         };
 
         const rawSubs = comfortObj.enabledSubThemes ?? {};
@@ -206,9 +199,7 @@ function isValidLimits(limits: unknown): limits is SessionLimits {
       c.enabledSubThemes &&
       SUB_THEMES.every((st) => typeof c.enabledSubThemes[st.id] === 'boolean') &&
       c.scales &&
-      isValidScaleLevel(c.scales.impactStrikes) &&
-      isValidScaleLevel(c.scales.analPenetrationCount) &&
-      isValidScaleLevel(c.scales.penetrativeThrustCount)
+      isValidScaleLevel(c.scales.impactStrikes)
   );
   return hasAllCategories && hasAllItems && hasBothComfort;
 }
@@ -284,11 +275,7 @@ export default function App() {
       const synced = syncLimitsSummary(normalizedLimits);
       const board = sanitizeBoardConfig(synced.boardConfig, synced);
       const activePace: SessionPace = parsed.pace ?? 'standard';
-      const maxPos = getRouteLength(
-        board.layout,
-        activePace,
-        getWarmUpCurve(synced)
-      );
+      const maxPos = getRouteLength(board.layout, activePace);
       const hydrateProgress = (
         p: GameSession['vault']['partnerProgress'][0],
         isActiveLead: boolean
@@ -394,8 +381,11 @@ export default function App() {
         ])
       );
 
-      const defaultClothes = getInitialClothesOn(synced);
-      const hydratePartnerState = (rawState: unknown): PartnerSceneState => {
+      const hydratePartnerState = (
+        rawState: unknown,
+        partnerProfile?: PartnerProfile
+      ): PartnerSceneState => {
+        const defaultClothes = getInitialClothesOn(synced, partnerProfile);
         const s = (rawState ?? {}) as Partial<PartnerSceneState> & {
           silentRule?: boolean;
           pacifierIn?: boolean;
@@ -413,7 +403,7 @@ export default function App() {
         const isMuted = Boolean(s.isMuted ?? s.silentRule);
         const hasPacifier = Boolean(s.hasPacifier ?? s.pacifierIn);
         const clothesOn = Array.isArray(s.clothesOn)
-          ? s.clothesOn
+          ? s.clothesOn.filter((id) => (id as string) !== 'cloth_socks')
           : [...defaultClothes];
         return {
           wristsBound,
@@ -442,6 +432,7 @@ export default function App() {
           onesieOn: Boolean(s.onesieOn),
           plasticPantsOn: Boolean(s.plasticPantsOn),
           chestHarnessOn: Boolean(s.chestHarnessOn),
+          buttPlugOn: Boolean(s.buttPlugOn),
           posture: s.posture ?? 'free',
           clothing:
             s.clothing ??
@@ -458,8 +449,8 @@ export default function App() {
         GameSession['partnerStates'][0],
         GameSession['partnerStates'][1]
       ] = [
-        hydratePartnerState(parsed.partnerStates[0]),
-        hydratePartnerState(parsed.partnerStates[1]),
+        hydratePartnerState(parsed.partnerStates[0], parsed.partners[0]),
+        hydratePartnerState(parsed.partnerStates[1], parsed.partners[1]),
       ];
 
       return {
@@ -489,6 +480,7 @@ export default function App() {
             ? parsed.vault.triggeredBoardSpaces
             : [],
           lastBoardEvent: parsed.vault.lastBoardEvent ?? null,
+          pendingGateUndress: parsed.vault.pendingGateUndress ?? null,
           lastMoveAnimation: null,
           lastDieRoll: null,
           lastRelicTriggers: [],
@@ -690,6 +682,16 @@ export default function App() {
     setSession(clearSceneCondition(session, partnerIndex, key));
   };
 
+  const handleDismissGateUndress = () => {
+    if (!session) return;
+    setSession(dismissGateUndressNotice(session));
+  };
+
+  const handleDismissRestraintSkip = () => {
+    if (!session) return;
+    setSession(dismissRestraintSkipNotice(session));
+  };
+
   const handleLockWagers = (wagers: SessionWagers) => {
     if (!session) return;
     soundEngine.playMarketBuy(session.soundEnabled);
@@ -766,6 +768,7 @@ export default function App() {
             }}
             onCompleteFinale={handleCompleteFinale}
             onPlayAgain={handleResetToSetup}
+            onDismissGateUndress={handleDismissGateUndress}
           />
         )}
 
@@ -786,6 +789,8 @@ export default function App() {
           onToggleSound={handleToggleSound}
           onOpenTab={setActiveTab}
           onClearSceneCondition={handleClearSceneCondition}
+          onDismissGateUndress={handleDismissGateUndress}
+          onDismissRestraintSkip={handleDismissRestraintSkip}
         />
       )}
 

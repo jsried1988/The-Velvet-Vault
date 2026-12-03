@@ -11,6 +11,7 @@ import {
 } from '../data/comfort';
 import {
   CLOTHING_ITEM_IDS,
+  CLOTHING_ITEM_LABELS,
   createDefaultAvailableItems,
 } from '../data/items';
 import { createDefaultSessionWagers } from '../data/wagers';
@@ -93,13 +94,24 @@ const ALL_PLAYABLE_CARDS: ActionCard[] = (() => {
   return combined;
 })();
 
-export function getInitialClothesOn(limits?: SessionLimits): ClothingItemId[] {
-  if (!limits?.availableItems) return [...CLOTHING_ITEM_IDS];
-  return CLOTHING_ITEM_IDS.filter((id) => limits.availableItems[id] !== false);
+export function getInitialClothesOn(
+  limits?: SessionLimits,
+  partner?: PartnerProfile
+): ClothingItemId[] {
+  return CLOTHING_ITEM_IDS.filter((id) => {
+    if (id === 'cloth_bra' && partner?.gender === 'male') return false;
+    if (limits?.availableItems && limits.availableItems[id] === false) {
+      return false;
+    }
+    return true;
+  });
 }
 
-export function createDefaultPartnerState(limits?: SessionLimits): PartnerSceneState {
-  const clothesOn = getInitialClothesOn(limits);
+export function createDefaultPartnerState(
+  limits?: SessionLimits,
+  partner?: PartnerProfile
+): PartnerSceneState {
+  const clothesOn = getInitialClothesOn(limits, partner);
   return {
     wristsBound: 'none',
     anklesBound: false,
@@ -117,6 +129,7 @@ export function createDefaultPartnerState(limits?: SessionLimits): PartnerSceneS
     onesieOn: false,
     plasticPantsOn: false,
     chestHarnessOn: false,
+    buttPlugOn: false,
     posture: 'free',
     clothing:
       clothesOn.length === 0 ? 'nude' : clothesOn.length <= 2 ? 'partial' : 'clothed',
@@ -316,7 +329,8 @@ export function isCardCompatibleWithPartnerStates(
     }
     if (
       (leadState.diapered || leadState.onesieOn || leadState.plasticPantsOn) &&
-      eff.requiresExposedGenitalsLead
+      eff.requiresExposedGenitalsLead &&
+      (eff.requiresNoDiaper || eff.requiresNude)
     ) {
       return {
         compatible: false,
@@ -442,7 +456,7 @@ export function isCardCompatibleWithPartnerStates(
     return { compatible: false, reason: 'No pacifier currently in' };
   }
 
-  if (eff.requiresDiaper && !recState.diapered) {
+  if (eff.requiresDiaper && !recState.diapered && !eff.allowsDynamicDiaperPutOn) {
     return { compatible: false, reason: 'Requires a diaper worn first' };
   }
 
@@ -515,20 +529,22 @@ export function isCardCompatibleWithPartnerStates(
     return { compatible: false, reason: 'No onesie currently worn' };
   }
 
-  // Diaper / Onesie / Plastic Pants blocking bare lower-body / genital cards
+  // Diaper / Onesie / Plastic Pants checks
   const recCoveredByAbdl = Boolean(
     recState.diapered || recState.onesieOn || recState.plasticPantsOn
   );
   if (recCoveredByAbdl) {
-    if (eff.requiresNoDiaper) {
+    if (eff.requiresNoDiaper && card.category !== 'anal') {
       return {
         compatible: false,
         reason: 'Blocked while receiver is wearing a diaper or onesie',
       };
     }
     if (
+      card.category !== 'anal' &&
       eff.requiresExposedGenitals &&
       !eff.adaptsDiaperPullDown &&
+      !eff.adaptsOverDiaper &&
       !eff.clearsDiaper &&
       !eff.requiresDiaper
     ) {
@@ -539,8 +555,29 @@ export function isCardCompatibleWithPartnerStates(
     }
   }
 
+  // Seated butt plug compatibility
+  if (recState.buttPlugOn && eff.setsButtPlug) {
+    return { compatible: false, reason: 'Butt plug is already seated' };
+  }
+  if (eff.requiresButtPlug && !recState.buttPlugOn) {
+    return { compatible: false, reason: 'Requires a seated butt plug first' };
+  }
+  if (
+    eff.clearsButtPlug &&
+    !eff.setsButtPlug &&
+    !recState.buttPlugOn &&
+    /\b(removes?|pulls?[^.]*butt[- ]?plug out|slides? out the butt[- ]?plug)\b/i.test(
+      card.prompt
+    )
+  ) {
+    return { compatible: false, reason: 'No butt plug currently seated' };
+  }
+
   // Clothing layer tracking
   const recClothes = recState.clothesOn ?? [];
+  const recHasCoverLayer =
+    recClothes.length > 0 || (Boolean(eff.adaptsOverDiaper) && recCoveredByAbdl);
+
   if (eff.requiresTopOn && !recClothes.includes('cloth_top')) {
     return { compatible: false, reason: 'Shirt / Top has already been removed' };
   }
@@ -550,16 +587,17 @@ export function isCardCompatibleWithPartnerStates(
   if (eff.requiresBottomOn && !recClothes.includes('cloth_bottom')) {
     return { compatible: false, reason: 'Pants / Skirt have already been removed' };
   }
-  if (eff.requiresUnderwearOn && !recClothes.includes('cloth_underwear')) {
+  if (
+    eff.requiresUnderwearOn &&
+    !eff.adaptsOverDiaper &&
+    !recClothes.includes('cloth_underwear')
+  ) {
     return { compatible: false, reason: 'Underwear has already been removed' };
   }
-  if (eff.requiresSocksOn && !recClothes.includes('cloth_socks')) {
-    return { compatible: false, reason: 'Socks / Stockings have already been removed' };
-  }
-  if (eff.requiresOverClothes && recClothes.length === 0) {
+  if (eff.requiresOverClothes && !eff.adaptsOverDiaper && !recHasCoverLayer) {
     return { compatible: false, reason: 'Receiver is already undressed' };
   }
-  if (eff.requiresAnyClothesOn && recClothes.length === 0) {
+  if (eff.requiresAnyClothesOn && !recHasCoverLayer) {
     return { compatible: false, reason: 'Receiver is already completely undressed' };
   }
 
@@ -748,12 +786,16 @@ export function applySceneEffectsToPartnerState(
     nextPacifierTurns = Math.max(1, eff.pacifierDurationTurns ?? 2);
   }
 
+  const isDynamicDiaperPutOn =
+    !prev.diapered && Boolean(eff.allowsDynamicDiaperPutOn) && !eff.clearsDiaper;
+
   let nextDiaper = prev.diapered;
   if (eff.clearsDiaper) nextDiaper = null;
   if (eff.setsDiaper) nextDiaper = eff.setsDiaper;
+  else if (isDynamicDiaperPutOn) nextDiaper = 'dry';
 
   let nextDiaperWet = prev.diaperWet;
-  if (eff.clearsDiaper || eff.setsDiaper) nextDiaperWet = false;
+  if (eff.clearsDiaper || eff.setsDiaper || isDynamicDiaperPutOn) nextDiaperWet = false;
   if (eff.setsDiaperWet && nextDiaper !== null) nextDiaperWet = true;
 
   let nextDiaperOpen = prev.diaperOpen;
@@ -777,6 +819,10 @@ export function applySceneEffectsToPartnerState(
   if (eff.clearsOnesie) nextOnesie = false;
   if (eff.setsOnesie) nextOnesie = true;
 
+  let nextButtPlug = Boolean(prev.buttPlugOn);
+  if (eff.clearsButtPlug) nextButtPlug = false;
+  if (eff.setsButtPlug) nextButtPlug = true;
+
   // Do not persist temporary body postures across turns unless wrists/ankles lock it
   let nextPosture = prev.posture;
   if (eff.clearsWrists || eff.clearsAnkles || (!eff.setsPosture && nextWrists === 'none' && !nextAnkles)) {
@@ -796,7 +842,6 @@ export function applySceneEffectsToPartnerState(
       'cloth_bottom',
       'cloth_bra',
       'cloth_underwear',
-      'cloth_socks',
     ];
     const target = order.find((id) => nextClothesOn.includes(id));
     if (target) {
@@ -808,18 +853,37 @@ export function applySceneEffectsToPartnerState(
       if (!nextClothesOn.includes(id)) nextClothesOn.push(id);
     }
   }
-  if (eff.setsDiaper) {
+  if (eff.setsDiaper || isDynamicDiaperPutOn) {
     nextClothesOn = nextClothesOn.filter(
       (id) => id !== 'cloth_bottom' && id !== 'cloth_underwear'
     );
   }
   if (eff.setsOnesie) {
     nextClothesOn = nextClothesOn.filter(
-      (id) => id !== 'cloth_top' && id !== 'cloth_bottom'
+      (id) => id !== 'cloth_top' && id !== 'cloth_bottom' && id !== 'cloth_bra'
     );
   }
   if (eff.setsClothing === 'nude') {
     nextClothesOn = [];
+  } else if (
+    !eff.adaptsOverDiaper &&
+    !eff.requiresOverClothes &&
+    !eff.removesClothes?.length &&
+    !eff.setsDiaper &&
+    !isDynamicDiaperPutOn &&
+    !prev.diapered
+  ) {
+    if (eff.requiresTopOff) {
+      nextClothesOn = nextClothesOn.filter(
+        (id) => id !== 'cloth_top' && id !== 'cloth_bra'
+      );
+    }
+    if (eff.requiresBottomOff) {
+      nextClothesOn = nextClothesOn.filter((id) => id !== 'cloth_bottom');
+    }
+    if (eff.requiresUnderwearOff) {
+      nextClothesOn = nextClothesOn.filter((id) => id !== 'cloth_underwear');
+    }
   }
 
   const nextClothing =
@@ -847,6 +911,7 @@ export function applySceneEffectsToPartnerState(
     onesieOn: nextOnesie,
     plasticPantsOn: nextPlasticPants,
     chestHarnessOn: nextChestHarness,
+    buttPlugOn: nextButtPlug,
     posture: nextPosture,
     clothing: nextClothing,
     clothesOn: nextClothesOn,
@@ -909,11 +974,13 @@ export function clearSceneCondition(
     case 'onesieOn':
       updated.onesieOn = false;
       break;
+    case 'buttPlugOn':
+      updated.buttPlugOn = false;
+      break;
     case 'cloth_top':
     case 'cloth_bra':
     case 'cloth_bottom':
-    case 'cloth_underwear':
-    case 'cloth_socks': {
+    case 'cloth_underwear': {
       const nextClothes = (prev.clothesOn ?? []).filter((id) => id !== key);
       updated.clothesOn = nextClothes;
       updated.clothing =
@@ -1205,24 +1272,25 @@ export function dealThreeVaultChoices(params: {
   const pickedIds = new Set<string>();
   const hasDoubleLockpick = relics.includes('double_lockpick');
 
-  const pickBest = (
+  const pickBestFromList = (
+    sourcePool: ActionCard[],
     predicate: (c: ActionCard) => boolean,
     sortMode: 'random' | 'gentler' | 'higher' | 'hardest' = 'random'
   ): ActionCard | undefined => {
-    const freshMatches = shuffledPool.filter(
+    const freshMatches = sourcePool.filter(
       (c) => !pickedIds.has(c.id) && !recentIds.has(c.id) && predicate(c)
     );
     const nonRolloverMatches =
       freshMatches.length > 0
         ? freshMatches
-        : shuffledPool.filter(
+        : sourcePool.filter(
             (c) =>
               !pickedIds.has(c.id) && !prevTurnIds.has(c.id) && predicate(c)
           );
     const matches =
       nonRolloverMatches.length > 0
         ? nonRolloverMatches
-        : shuffledPool.filter((c) => !pickedIds.has(c.id) && predicate(c));
+        : sourcePool.filter((c) => !pickedIds.has(c.id) && predicate(c));
     if (matches.length === 0) return undefined;
     if (sortMode === 'gentler') {
       matches.sort((a, b) => {
@@ -1251,6 +1319,11 @@ export function dealThreeVaultChoices(params: {
     return matches[0];
   };
 
+  const pickBest = (
+    predicate: (c: ActionCard) => boolean,
+    sortMode: 'random' | 'gentler' | 'higher' | 'hardest' = 'random'
+  ): ActionCard | undefined => pickBestFromList(shuffledPool, predicate, sortMode);
+
   const hasSpeechBlock =
     leadState.isMuted ||
     leadState.hasPacifier ||
@@ -1270,33 +1343,120 @@ export function dealThreeVaultChoices(params: {
       c.tags.includes('Restraint') ||
       c.tags.includes('Kissing'));
 
-  // 1. Room Match card — matches room category/tag strictly at roomTier
-  const roomMatchCard =
+  // 1. Room Match card — ALWAYS matches room.themeCategory
+  const isNonClothingStateSafe = (c: ActionCard): boolean => {
+    const eff = c.sceneEffects;
+    if (!eff) return true;
+    if (leadState.blindfolded && eff.requiresSightLead) return false;
+    if ((leadState.isMuted || leadState.hasPacifier) && eff.requiresSpeechLead) return false;
+    if (leadState.wristsBound !== 'none' && eff.requiresFreeHandsLead) return false;
+    if ((recState.blindfolded || activeTrap?.id === 'trap_blindfold') && eff.requiresSightRec) {
+      return false;
+    }
+    if ((recState.isMuted || recState.hasPacifier || activeTrap?.id === 'trap_silence') && eff.requiresSpeechRec) {
+      return false;
+    }
+    if (activeTrap?.id === 'trap_eye_lock' && eff.setsBlindfold) return false;
+    if (recState.wristsBound !== 'none' && eff.setsWrists) return false;
+    if (
+      eff.requiresFreeHandsRec &&
+      (activeTrap?.id === 'trap_hands_off' ||
+        recState.wristsBound === 'back' ||
+        recState.wristsBound === 'overhead' ||
+        recState.wristsBound === 'mitts')
+    ) {
+      return false;
+    }
+    if (recState.anklesBound && (eff.setsAnkles || eff.requiresMobilityRec)) return false;
+    if (recState.blindfolded && eff.setsBlindfold) return false;
+    if (recState.collared && eff.setsCollar) return false;
+    if (recState.clampsOn && eff.setsClamps) return false;
+    if (recState.buttPlugOn && eff.setsButtPlug) return false;
+    if (eff.requiresButtPlug && !recState.buttPlugOn) return false;
+    if (eff.requiresDiaper && !recState.diapered && !eff.allowsDynamicDiaperPutOn) return false;
+    if (eff.requiresWetDiaper && (!recState.diapered || !recState.diaperWet)) return false;
+    if (eff.requiresDryDiaper && recState.diaperWet) return false;
+    if (eff.clearsDiaper && !eff.setsDiaper && !recState.diapered) return false;
+    return true;
+  };
+
+  const pickThemeCardFrom = (source: ActionCard[]): ActionCard | undefined =>
     (hasSpeechBlock
-      ? pickBest(
+      ? pickBestFromList(
+          source,
           (c) =>
+            c.category === room.themeCategory &&
             c.intensity === roomTier &&
-            isNonVerbalPreferred(c) &&
-            (c.category === room.themeCategory || c.tags.includes(room.bonusTag)),
+            isNonVerbalPreferred(c),
           'random'
         )
       : undefined) ??
-    pickBest(
-      (c) =>
-        c.intensity === roomTier &&
-        (c.category === room.themeCategory || c.tags.includes(room.bonusTag)),
+    pickBestFromList(
+      source,
+      (c) => c.category === room.themeCategory && c.intensity === roomTier,
       'random'
     ) ??
-    (hasSpeechBlock
-      ? pickBest((c) => c.intensity === roomTier && isNonVerbalPreferred(c), 'random')
-      : undefined) ??
-    pickBest((c) => c.intensity === roomTier, 'random') ??
-    pickBest(
-      (c) =>
-        c.intensity <= roomTier &&
-        (c.category === room.themeCategory || c.tags.includes(room.bonusTag)),
+    pickBestFromList(
+      source,
+      (c) => c.category === room.themeCategory && c.intensity <= roomTier,
       'higher'
     ) ??
+    pickBestFromList(
+      source,
+      (c) => c.category === room.themeCategory,
+      'random'
+    );
+
+  const strictCompatibleAll = shuffleArray(
+    allAllowed.filter(
+      (c) =>
+        c.category !== 'aftercare' &&
+        isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap)
+          .compatible
+    )
+  );
+  const relaxedClothingReceiver = shuffleArray(
+    allAllowed.filter(
+      (c) =>
+        c.category === room.themeCategory &&
+        c.category !== 'aftercare' &&
+        isCardAllowedForReceiver(c, receiverIndex, limits).allowed &&
+        isNonClothingStateSafe(c)
+    )
+  );
+  const relaxedClothingAny = shuffleArray(
+    allAllowed.filter(
+      (c) =>
+        c.category === room.themeCategory &&
+        c.category !== 'aftercare' &&
+        isNonClothingStateSafe(c)
+    )
+  );
+  const lastResortThemePool = shuffleArray(
+    ALL_PLAYABLE_CARDS.filter(
+      (c) =>
+        c.category === room.themeCategory &&
+        !limits.blockedCardIds.includes(c.id) &&
+        !c.requiredItems?.some((itemId) => limits.availableItems[itemId] === false) &&
+        isNonClothingStateSafe(c)
+    )
+  );
+  const absoluteThemePool = shuffleArray(
+    ALL_PLAYABLE_CARDS.filter(
+      (c) =>
+        c.category === room.themeCategory &&
+        !limits.blockedCardIds.includes(c.id)
+    )
+  );
+
+  const roomMatchCard =
+    pickThemeCardFrom(shuffledPool) ??
+    pickThemeCardFrom(strictCompatibleAll) ??
+    pickThemeCardFrom(relaxedClothingReceiver) ??
+    pickThemeCardFrom(relaxedClothingAny) ??
+    pickThemeCardFrom(lastResortThemePool) ??
+    pickThemeCardFrom(absoluteThemePool) ??
+    pickBest((c) => c.intensity === roomTier, 'random') ??
     pickBest((c) => c.intensity <= roomTier, 'higher') ??
     pickBest(() => true, 'random');
   if (roomMatchCard) pickedIds.add(roomMatchCard.id);
@@ -1390,44 +1550,42 @@ export function createInitialSession(params: {
 }): GameSession {
   const syncedLimits = syncLimitsSummary(params.limits);
   const vault = createBaseVaultState(syncedLimits, params.pace);
-  const defaultState = createDefaultPartnerState(syncedLimits);
+  const p0: PartnerProfile = {
+    name: params.partners[0].name.trim() || 'Partner A',
+    gender: params.partners[0].gender ?? 'male',
+  };
+  const p1: PartnerProfile = {
+    name: params.partners[1].name.trim() || 'Partner B',
+    gender: params.partners[1].gender ?? 'female',
+  };
+  const state0 = createDefaultPartnerState(syncedLimits, p0);
+  const state1 = createDefaultPartnerState(syncedLimits, p1);
   const room = vault.nodes[vault.currentRoomId];
 
   const initialChoices = dealThreeVaultChoices({
     limits: syncedLimits,
     room,
-    leadState: defaultState,
-    recState: defaultState,
+    leadState: state0,
+    recState: state1,
     receiverIndex: 1,
     playHistory: [],
     relics: vault.relics,
   });
 
   return {
-    partners: [
-      {
-        name: params.partners[0].name.trim() || 'Partner A',
-        gender: params.partners[0].gender ?? 'male',
-      },
-      {
-        name: params.partners[1].name.trim() || 'Partner B',
-        gender: params.partners[1].gender ?? 'female',
-      },
-    ],
+    partners: [p0, p1],
     activePartnerIndex: 0,
     turn: 1,
     phase: 'WAGERS',
     pace: params.pace,
-    partnerStates: [
-      createDefaultPartnerState(syncedLimits),
-      createDefaultPartnerState(syncedLimits),
-    ],
+    partnerStates: [state0, state1],
     playHistory: [],
     finaleCard: null,
     limits: syncedLimits,
     vault: {
       ...vault,
       currentChoices: initialChoices,
+      pendingGateUndress: null,
     },
     wagers: createDefaultSessionWagers(),
     soundEnabled: params.soundEnabled,
@@ -2268,6 +2426,7 @@ export function completeVaultAction(
       peekUsedInRoom: leadProg.peekUsedInRoom,
       shieldUsedInRoom: nextShieldUsed,
       activeTrap: nextTrap,
+      pendingRestraintSkip: null,
     },
   };
 }
@@ -2276,19 +2435,42 @@ function resolveNextTurnLeadIndex(
   session: GameSession,
   currentLeadIdx: 0 | 1,
   partnerStates: [PartnerSceneState, PartnerSceneState]
-): { nextLeadIndex: 0 | 1; skippedRestrainedNote: string | null } {
+): {
+  nextLeadIndex: 0 | 1;
+  skippedRestrainedNote: string | null;
+  pendingRestraintSkip: VaultState['pendingRestraintSkip'];
+} {
   const candidateNextLead: 0 | 1 = currentLeadIdx === 0 ? 1 : 0;
-  const candidateRestrained = isPartnerRestrained(partnerStates[candidateNextLead]);
+  const candidateState = partnerStates[candidateNextLead];
+  const candidateRestrained = isPartnerRestrained(candidateState);
   const currentRestrained = isPartnerRestrained(partnerStates[currentLeadIdx]);
   if (candidateRestrained && !currentRestrained) {
     const skippedName = session.partners[candidateNextLead].name;
     const actingName = session.partners[currentLeadIdx].name;
+    const restraintReason =
+      candidateState.wristsBound === 'mitts'
+        ? 'bondage mitts'
+        : candidateState.wristsBound !== 'none' && candidateState.anklesBound
+        ? 'wrist & ankle restraints'
+        : candidateState.wristsBound !== 'none'
+        ? 'wrist restraints'
+        : 'ankle restraints';
     return {
       nextLeadIndex: currentLeadIdx,
       skippedRestrainedNote: `${skippedName} is restrained — ${skippedName}’s turn is skipped so ${actingName} takes the next prompt (untie after).`,
+      pendingRestraintSkip: {
+        skippedPartnerIndex: candidateNextLead,
+        skippedPartnerName: skippedName,
+        actingPartnerName: actingName,
+        restraintReason,
+      },
     };
   }
-  return { nextLeadIndex: candidateNextLead, skippedRestrainedNote: null };
+  return {
+    nextLeadIndex: candidateNextLead,
+    skippedRestrainedNote: null,
+    pendingRestraintSkip: null,
+  };
 }
 
 export function bankVaultKeys(session: GameSession): GameSession {
@@ -2343,11 +2525,8 @@ export function bankVaultKeys(session: GameSession): GameSession {
   }));
 
   // Alternate turns back-and-forth unless the rival is actively restrained (skip their turn so Lead acts once more)
-  const { nextLeadIndex, skippedRestrainedNote } = resolveNextTurnLeadIndex(
-    session,
-    leadIdx,
-    session.partnerStates
-  );
+  const { nextLeadIndex, skippedRestrainedNote, pendingRestraintSkip } =
+    resolveNextTurnLeadIndex(session, leadIdx, session.partnerStates);
   const nextLeadProg = nextPartnerProgress[nextLeadIndex];
   const nextLeadRoom =
     vault.nodes[nextLeadProg.currentRoomId] ?? vault.nodes[vault.currentRoomId];
@@ -2407,6 +2586,7 @@ export function bankVaultKeys(session: GameSession): GameSession {
       shieldUsedInRoom: nextLeadProg.shieldUsedInRoom,
       activeTrap: nextLeadProg.activeTrap,
       relics: nextLeadProg.relics,
+      pendingRestraintSkip,
     },
   };
 }
@@ -2433,11 +2613,8 @@ export function pushVaultDeeper(session: GameSession): GameSession {
   }));
 
   // Alternate turns back-and-forth unless the rival is actively restrained
-  const { nextLeadIndex, skippedRestrainedNote } = resolveNextTurnLeadIndex(
-    session,
-    leadIdx,
-    session.partnerStates
-  );
+  const { nextLeadIndex, skippedRestrainedNote, pendingRestraintSkip } =
+    resolveNextTurnLeadIndex(session, leadIdx, session.partnerStates);
   const nextLeadProg = nextPartnerProgress[nextLeadIndex];
   const nextLeadRoom =
     vault.nodes[nextLeadProg.currentRoomId] ?? vault.nodes[vault.currentRoomId];
@@ -2489,6 +2666,7 @@ export function pushVaultDeeper(session: GameSession): GameSession {
       shieldUsedInRoom: nextLeadProg.shieldUsedInRoom,
       activeTrap: nextLeadProg.activeTrap,
       relics: nextLeadProg.relics,
+      pendingRestraintSkip,
     },
   };
 }
@@ -2545,6 +2723,49 @@ export function unlockVaultGate(session: GameSession): GameSession {
     freeSwapsLeft: Math.max(1, vault.freeSwapsLeftInTurn ?? p.freeSwapsLeft ?? 1),
   }));
 
+  // Gate Unlock Clothing Removal: unlocker removes 1 remaining garment if dressed
+  const gateRemovalOrder: ClothingItemId[] = [
+    'cloth_top',
+    'cloth_bottom',
+    'cloth_bra',
+    'cloth_underwear',
+  ];
+  const prevLeadState = session.partnerStates[leadIdx];
+  const prevLeadClothes = prevLeadState.clothesOn ?? [];
+  const removedGarmentId = gateRemovalOrder.find((id) =>
+    prevLeadClothes.includes(id)
+  );
+  let nextPartnerStates = session.partnerStates;
+  let pendingGateUndress: VaultState['pendingGateUndress'] = null;
+  if (removedGarmentId) {
+    const nextClothesOn = prevLeadClothes.filter((id) => id !== removedGarmentId);
+    const updatedLeadState: PartnerSceneState = {
+      ...prevLeadState,
+      clothesOn: nextClothesOn,
+      clothing:
+        nextClothesOn.length === 0
+          ? 'nude'
+          : nextClothesOn.length <= 2
+          ? 'partial'
+          : 'clothed',
+    };
+    nextPartnerStates =
+      leadIdx === 0
+        ? [updatedLeadState, session.partnerStates[1]]
+        : [session.partnerStates[0], updatedLeadState];
+    pendingGateUndress = {
+      partnerIndex: leadIdx,
+      partnerName: session.partners[leadIdx].name,
+      garmentId: removedGarmentId,
+      garmentLabel: CLOTHING_ITEM_LABELS[removedGarmentId],
+      roomName: room.name,
+    };
+  }
+
+  const gateUndressEvent = pendingGateUndress
+    ? `Gate Tribute: ${pendingGateUndress.partnerName} removes ${pendingGateUndress.garmentLabel}.`
+    : vault.lastBoardEvent;
+
   if (room.nextRoomIds.length === 0) {
     const allPlayedTags = session.playHistory.flatMap((h) => h.card.tags);
     const receiverIndex: 0 | 1 = leadIdx === 0 ? 1 : 0;
@@ -2558,11 +2779,14 @@ export function unlockVaultGate(session: GameSession): GameSession {
     const victory = computeVaultVictorySummary(
       {
         ...session,
+        partnerStates: nextPartnerStates,
         vault: {
           ...vault,
           completedRoomIds: globalCompleted,
           partnerProgress: nextPartnerProgress,
           firstToFinishPartnerIndex: leadIdx,
+          unbankedKeys: remainingUnbanked,
+          bustedThisTurn: false,
         },
       },
       leadIdx
@@ -2572,6 +2796,7 @@ export function unlockVaultGate(session: GameSession): GameSession {
       ...session,
       phase: 'FINALE_UNLOCKED',
       finaleCard: chosenFinale,
+      partnerStates: nextPartnerStates,
       vault: {
         ...vault,
         completedRoomIds: globalCompleted,
@@ -2584,16 +2809,20 @@ export function unlockVaultGate(session: GameSession): GameSession {
         streakSteps: nextStreakSteps,
         alarmsInStreak: nextAlarmsInStreak,
         bustedThisTurn: false,
+        lastBoardEvent: gateUndressEvent,
         lastMoveAnimation: null,
         lastDieRoll: null,
         activeTrap: null,
         pendingBreach: null,
+        pendingGateUndress,
+        pendingRestraintSkip: null,
       },
     };
   }
 
   return {
     ...session,
+    partnerStates: nextPartnerStates,
     vault: {
       ...vault,
       completedRoomIds: globalCompleted,
@@ -2605,6 +2834,7 @@ export function unlockVaultGate(session: GameSession): GameSession {
       streakSteps: nextStreakSteps,
       alarmsInStreak: nextAlarmsInStreak,
       bustedThisTurn: false,
+      lastBoardEvent: gateUndressEvent,
       lastMoveAnimation: null,
       activeTrap: vault.activeTrap,
       lastDrawnToken: null,
@@ -2614,6 +2844,29 @@ export function unlockVaultGate(session: GameSession): GameSession {
         offeredRelicIds: offerRelicChoices(leadProg.relics),
         nextRoomIds: room.nextRoomIds,
       },
+      pendingGateUndress,
+    },
+  };
+}
+
+export function dismissGateUndressNotice(session: GameSession): GameSession {
+  if (!session.vault.pendingGateUndress) return session;
+  return {
+    ...session,
+    vault: {
+      ...session.vault,
+      pendingGateUndress: null,
+    },
+  };
+}
+
+export function dismissRestraintSkipNotice(session: GameSession): GameSession {
+  if (!session.vault.pendingRestraintSkip) return session;
+  return {
+    ...session,
+    vault: {
+      ...session.vault,
+      pendingRestraintSkip: null,
     },
   };
 }
@@ -2693,11 +2946,8 @@ export function advanceVaultRoom(
   }));
 
   // Hand the next turn to the rival partner (or skip if rival is actively restrained)
-  const { nextLeadIndex, skippedRestrainedNote } = resolveNextTurnLeadIndex(
-    session,
-    leadIdx,
-    session.partnerStates
-  );
+  const { nextLeadIndex, skippedRestrainedNote, pendingRestraintSkip } =
+    resolveNextTurnLeadIndex(session, leadIdx, session.partnerStates);
   const nextLeadProg = nextPartnerProgress[nextLeadIndex];
   const nextLeadRoom =
     vault.nodes[nextLeadProg.currentRoomId] ?? vault.nodes[nextRoomId];
@@ -2756,6 +3006,7 @@ export function advanceVaultRoom(
       activeTrap: nextLeadProg.activeTrap,
       relics: nextLeadProg.relics,
       pendingBreach: null,
+      pendingRestraintSkip,
     },
   };
 }
@@ -2826,6 +3077,8 @@ export function reconcileLimitsMidSession(
         avail.adult_pacifier === false ? 0 : state.pacifierTurnsRemaining,
       chestHarnessOn:
         state.chestHarnessOn && avail.chest_harness === false ? false : state.chestHarnessOn,
+      buttPlugOn:
+        state.buttPlugOn && avail.butt_plug === false ? false : state.buttPlugOn,
       diapered: clearDiaper ? null : state.diapered,
       diaperWet: clearDiaper ? false : state.diaperWet,
       diaperOpen: clearDiaper ? false : state.diaperOpen,
@@ -2935,6 +3188,7 @@ export function switchVaultLead(session: GameSession): GameSession {
       shieldUsedInRoom: nextLeadProg.shieldUsedInRoom,
       activeTrap: nextLeadProg.activeTrap,
       relics: nextLeadProg.relics,
+      pendingRestraintSkip: null,
     },
   };
 }

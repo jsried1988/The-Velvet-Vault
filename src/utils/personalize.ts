@@ -230,6 +230,8 @@ const NUM_TO_WORD: Record<number, string> = {
   12: 'twelve',
   15: 'fifteen',
   20: 'twenty',
+  30: 'thirty',
+  35: 'thirty-five',
 };
 
 function parseCountToken(raw: string): number | null {
@@ -240,7 +242,7 @@ function parseCountToken(raw: string): number | null {
 
 function formatScaledCount(originalRaw: string, scaled: number): string {
   const wasDigits = /^\d+$/.test(originalRaw.trim());
-  if (!wasDigits && NUM_TO_WORD[scaled]) {
+  if (!wasDigits && scaled <= 20 && NUM_TO_WORD[scaled]) {
     return NUM_TO_WORD[scaled];
   }
   return String(scaled);
@@ -253,33 +255,52 @@ function applyImpactStrikeScaling(text: string, level: ScaleLevel): string {
     2: 1,
     3: 1.5,
     4: 2,
+    5: 3.5,
   };
-  const mult = multMap[level];
+  const mult = multMap[level] ?? 1;
   const scaleNum = (n: number) => Math.max(2, Math.round(n * mult));
 
   let out = text;
 
-  // Scale explicit stroke count ranges e.g. "(10–15)" or "between 4 and 10"
-  out = out.replace(
-    /(\bstroke count\s*\()(\d+)([–-])(\d+)(\))/gi,
-    (_m, pre: string, a: string, dash: string, b: string, post: string) =>
-      `${pre}${scaleNum(Number(a))}${dash}${scaleNum(Number(b))}${post}`
-  );
-  out = out.replace(
-    /(\bbetween\s+)(\d+)(\s+and\s+)(\d+)(\s+for\b|\s+light\b|\s+warm-up\b|\s+spanks?\b)/gi,
-    (_m, pre: string, a: string, mid: string, b: string, post: string) =>
-      `${pre}${scaleNum(Number(a))}${mid}${scaleNum(Number(b))}${post}`
-  );
+  if (level === 4 || level === 5) {
+    const targetMin = level === 5 ? 30 : 18;
+    const targetMax = level === 5 ? 35 : 23;
+    const perCheek = level === 5 ? 16 : 10;
 
-  // Scale "(four per buttcheek)"
-  out = out.replace(
-    /\((two|three|four|five|six|eight|\d+)(\s+per\s+buttcheek)\)/gi,
-    (_m, numStr: string, rest: string) => {
-      const n = parseCountToken(numStr);
-      if (!n) return _m;
-      return `(${formatScaledCount(numStr, scaleNum(n))}${rest})`;
-    }
-  );
+    out = out.replace(
+      /(\bstroke count\s*\()(\d+)([–-])(\d+)(\))/gi,
+      (_m, pre: string, _a: string, dash: string, _b: string, post: string) =>
+        `${pre}${targetMin}${dash}${targetMax}${post}`
+    );
+    out = out.replace(
+      /(\bbetween\s+)(\d+)(\s+and\s+)(\d+)(\s+for\b|\s+light\b|\s+warm-up\b|\s+spanks?\b)/gi,
+      (_m, pre: string, _a: string, mid: string, _b: string, post: string) =>
+        `${pre}${targetMin}${mid}${targetMax}${post}`
+    );
+    out = out.replace(
+      /\((two|three|four|five|six|eight|\d+)(\s+per\s+buttcheek)\)/gi,
+      (_m, _numStr: string, rest: string) => `(${perCheek}${rest})`
+    );
+  } else {
+    out = out.replace(
+      /(\bstroke count\s*\()(\d+)([–-])(\d+)(\))/gi,
+      (_m, pre: string, a: string, dash: string, b: string, post: string) =>
+        `${pre}${scaleNum(Number(a))}${dash}${scaleNum(Number(b))}${post}`
+    );
+    out = out.replace(
+      /(\bbetween\s+)(\d+)(\s+and\s+)(\d+)(\s+for\b|\s+light\b|\s+warm-up\b|\s+spanks?\b)/gi,
+      (_m, pre: string, a: string, mid: string, b: string, post: string) =>
+        `${pre}${scaleNum(Number(a))}${mid}${scaleNum(Number(b))}${post}`
+    );
+    out = out.replace(
+      /\((two|three|four|five|six|eight|\d+)(\s+per\s+buttcheek)\)/gi,
+      (_m, numStr: string, rest: string) => {
+        const n = parseCountToken(numStr);
+        if (!n) return _m;
+        return `(${formatScaledCount(numStr, scaleNum(n))}${rest})`;
+      }
+    );
+  }
 
   // Scale concrete strike counts before impact nouns (skip "every two taps" / "between every two taps")
   const countWordPattern =
@@ -293,63 +314,56 @@ function applyImpactStrikeScaling(text: string, level: ScaleLevel): string {
     'gi'
   );
 
+  // Count total eligible strike-count clauses so Level 4 totals ~18-23 and Level 5 totals ~30-35
+  let eligibleCount = 0;
+  out.replace(impactRegex, (match, numStr: string, _tail: string, offset: number) => {
+    const before = out.slice(Math.max(0, offset - 22), offset).toLowerCase();
+    if (!/\b(?:between\s+every|every)\s+$/.test(before) && parseCountToken(numStr)) {
+      eligibleCount += 1;
+    }
+    return match;
+  });
+
+  let anyReplaced = false;
   out = out.replace(impactRegex, (match, numStr: string, tail: string, offset: number) => {
-    const before = out.slice(Math.max(0, offset - 18), offset).toLowerCase();
+    const before = out.slice(Math.max(0, offset - 22), offset).toLowerCase();
     if (/\b(?:between\s+every|every)\s+$/.test(before)) {
       return match;
     }
     const n = parseCountToken(numStr);
     if (!n) return match;
-    return `${formatScaledCount(numStr, scaleNum(n))}${tail}`;
-  });
-
-  return out;
-}
-
-function applyStrokeCountScaling(
-  text: string,
-  analLevel: ScaleLevel,
-  penLevel: ScaleLevel
-): string {
-  const analMultMap: Record<ScaleLevel, number> = {
-    1: 0.55,
-    2: 1,
-    3: 1.45,
-    4: 1.9,
-  };
-  const penMultMap: Record<ScaleLevel, number> = {
-    1: 0.6,
-    2: 1,
-    3: 1.4,
-    4: 1.8,
-  };
-
-  const countWordPattern =
-    '(?:forty|thirty[- ]five|thirty|twenty[- ]five|twenty|fifteen|twelve|ten|nine|eight|\\d+)';
-  const modPattern = '(?:[a-z0-9]+(?:-[a-z0-9]+)*,?\\s+){0,4}?';
-  const strokeRegex = new RegExp(
-    `(\\b${countWordPattern}\\b)(\\s+${modPattern}(?:anal\\s+thrusts?|anal\\s+strokes?|strokes?|thrusts?))\\b`,
-    'gi'
-  );
-
-  return text.replace(strokeRegex, (match, numStr: string, tail: string, offset: number) => {
-    const n = parseCountToken(numStr);
-    if (!n || n < 8) return match;
-
-    const contextWindow = text
-      .slice(Math.max(0, offset - 100), Math.min(text.length, offset + match.length + 100))
-      .toLowerCase();
-    const isAnalContext =
-      /\b(anus|anal|butt plug|glass wand|dildo|rim)\b/.test(contextWindow) ||
-      /\banal\b/.test(tail.toLowerCase());
-
-    const level = isAnalContext ? analLevel : penLevel;
-    if (level === 2) return match;
-
-    const mult = isAnalContext ? analMultMap[level] : penMultMap[level];
-    const scaled = Math.max(6, Math.round(n * mult));
+    anyReplaced = true;
+    const isRoundMultiplier = /\b(?:rounds|sets|waves)\s+of\s+$/i.test(before);
+    let scaled: number;
+    if (level === 5) {
+      if (isRoundMultiplier) {
+        scaled = 11;
+      } else {
+        scaled =
+          eligibleCount <= 1
+            ? Math.min(35, Math.max(30, Math.round(28 + n * 0.5)))
+            : Math.max(8, Math.round(32 / eligibleCount));
+      }
+    } else if (level === 4) {
+      if (isRoundMultiplier) {
+        scaled = 7;
+      } else {
+        scaled =
+          eligibleCount <= 1
+            ? Math.min(23, Math.max(18, Math.round(16 + n * 0.55)))
+            : Math.max(6, Math.round(20 / eligibleCount));
+      }
+    } else {
+      scaled = scaleNum(n);
+    }
     return `${formatScaledCount(numStr, scaled)}${tail}`;
   });
+
+  if (anyReplaced) {
+    out = out.replace(/\bafter the tenth\b/gi, 'after the final strike');
+  }
+
+  return out;
 }
 
 /**
@@ -469,11 +483,6 @@ export function personalizePrompt(
 
   if (scales) {
     text = applyImpactStrikeScaling(text, scales.impactStrikes);
-    text = applyStrokeCountScaling(
-      text,
-      scales.analPenetrationCount,
-      scales.penetrativeThrustCount
-    );
   }
 
   return text;
@@ -515,17 +524,64 @@ export function getImpactDiaperMode(
   return needsBareSkin ? 'pull_down' : 'over_diaper';
 }
 
+function buildAbdlLayerDescriptions(
+  state: PartnerSceneState,
+  possessiveTarget: string
+): {
+  layerWithArticle: string;
+  layerWithoutArticle: string;
+  prepSteps: string[];
+  restoreParts: string[];
+} {
+  const wetWord = state.diaperWet ? 'wet ' : '';
+  let layerWithoutArticle = 'diaper';
+  if (state.onesieOn && state.diapered) {
+    layerWithoutArticle = `${wetWord}diaper and onesie`;
+  } else if (state.onesieOn) {
+    layerWithoutArticle = 'onesie';
+  } else if (state.plasticPantsOn && state.diapered) {
+    layerWithoutArticle = `plastic pants and ${wetWord}diaper`;
+  } else if (state.diapered) {
+    layerWithoutArticle = `${wetWord}diaper`;
+  }
+
+  const prepSteps: string[] = [];
+  if (state.onesieOn) prepSteps.push(`unsnap ${possessiveTarget} onesie crotch`);
+  if (state.plasticPantsOn) prepSteps.push('slide down the plastic pants');
+  if (state.diapered) {
+    prepSteps.push(
+      state.diaperOpen
+        ? 'slide the already-unfastened diaper aside or down'
+        : 'unfasten and slide the diaper down or aside'
+    );
+  }
+
+  const restoreParts: string[] = [];
+  if (state.diapered) restoreParts.push('diaper');
+  if (state.plasticPantsOn) restoreParts.push('plastic pants');
+  if (state.onesieOn) restoreParts.push('onesie');
+
+  return {
+    layerWithArticle: `the ${layerWithoutArticle}`,
+    layerWithoutArticle,
+    prepSteps,
+    restoreParts,
+  };
+}
+
 /**
  * Adapts a personalized card prompt to reflect active Scene Memory state —
- * specifically clarifying for impact spanking cards whether strikes go over
- * the fastened diaper or after pulling the diaper down to bare skin, and
- * instructing partners to untie limb restraints when a restrained turn ends.
+ * adapting impact spankings, over-fabric diaper/onesie teases, direct genital/anal
+ * diaper/onesie access (for both Receiver and Lead), butt plug removals, and
+ * auto-untie instructions upon completion.
  */
 export function applySceneStateToPrompt(
   renderedPrompt: string,
   card: ActionCard,
   receiver: PartnerProfile,
-  recState?: PartnerSceneState
+  recState?: PartnerSceneState,
+  lead?: PartnerProfile,
+  leadState?: PartnerSceneState
 ): string {
   const recName = receiver.name.trim() || 'Partner B';
   const recPossessive = possessiveName(recName);
@@ -548,9 +604,37 @@ export function applySceneStateToPrompt(
     return `${promptText} Keep ${recName} restrained for this prompt, then untie ${r.obj} once finished.`;
   };
 
+  let workingPrompt = renderedPrompt;
+
+  // Dynamic diaper put-on in higher-tier ABDL cards when receiver isn't diapered yet
+  if (
+    !recState?.diapered &&
+    card.sceneEffects?.allowsDynamicDiaperPutOn &&
+    !card.sceneEffects?.clearsDiaper
+  ) {
+    const recClothes = recState?.clothesOn ?? [];
+    const hasLowerClothes =
+      recClothes.includes('cloth_bottom') || recClothes.includes('cloth_underwear');
+    const prepStep = hasLowerClothes
+      ? `slip off any remaining lower garments and tape a fresh adult diaper snugly onto ${recName}`
+      : `tape a fresh dry adult diaper snugly onto ${recName}`;
+    workingPrompt = `Since ${recName} isn’t diapered yet, ${prepStep} first—then proceed: ${workingPrompt}`;
+  }
+
+  // Seated butt plug removal before deep anal penetration / rimming
+  if (
+    recState?.buttPlugOn &&
+    card.sceneEffects?.clearsButtPlug &&
+    !/\b(remove|removes|pull|pulls|slide|slides)[^.]*\bbutt[- ]?plug\b/i.test(
+      workingPrompt
+    )
+  ) {
+    workingPrompt = `Remove ${recPossessive} seated butt plug cleanly first, then ${workingPrompt}`;
+  }
+
   const mode = getImpactDiaperMode(card, recState);
   if (mode) {
-    let text = renderedPrompt;
+    let text = workingPrompt;
 
     if (mode === 'over_diaper') {
       text = text
@@ -602,41 +686,288 @@ export function applySceneStateToPrompt(
     );
   }
 
-  if (
-    recState?.diapered &&
-    !card.sceneEffects?.clearsDiaper &&
-    (card.category === 'anal' || card.sceneEffects?.adaptsDiaperPullDown)
-  ) {
-    const cleaned = renderedPrompt.replace(
-      new RegExp(`\\b(bare|clothed)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
-      (_m, _adj: string, target: string) => target
-    );
-    const wetWord = recState.diaperWet ? 'wet ' : '';
-    const postRestore = [
-      recState.plasticPantsOn ? 'plastic pants' : '',
-      recState.onesieOn ? 'onesie' : '',
-    ].filter(Boolean);
-    const restoreSuffix =
-      postRestore.length > 0
-        ? ` and put ${recPossessive} ${postRestore.join(' and ')} back in place afterward.`
-        : ' afterward.';
+  const recAbdl = Boolean(
+    recState && (recState.diapered || recState.onesieOn || recState.plasticPantsOn)
+  );
+  const leadAbdl = Boolean(
+    leadState &&
+      (leadState.diapered || leadState.onesieOn || leadState.plasticPantsOn)
+  );
 
-    if (recState.diaperOpen) {
-      return appendAutoUntieIfNeeded(
-        `${cleaned} Since ${recPossessive} ${wetWord}diaper is already unfastened/open, go straight ahead—then pull it back up and refasten it cleanly${restoreSuffix}`
+  // If a Room Match fallback card requires bare skin while clothing is still worn, instruct removing those layers first
+  if (
+    recState &&
+    !recAbdl &&
+    card.category !== 'abdl' &&
+    !card.sceneEffects?.adaptsOverDiaper &&
+    !card.sceneEffects?.requiresOverClothes &&
+    !card.sceneEffects?.removesClothes?.length
+  ) {
+    const recClothes = recState.clothesOn ?? [];
+    const neededLabels: string[] = [];
+    if (card.sceneEffects?.requiresTopOff) {
+      if (recClothes.includes('cloth_top')) neededLabels.push('shirt/top');
+      if (recClothes.includes('cloth_bra')) neededLabels.push('bra');
+    }
+    if (card.sceneEffects?.requiresBottomOff && recClothes.includes('cloth_bottom')) {
+      neededLabels.push('pants/skirt');
+    }
+    if (
+      card.sceneEffects?.requiresUnderwearOff &&
+      recClothes.includes('cloth_underwear')
+    ) {
+      neededLabels.push('underwear');
+    }
+    if (neededLabels.length > 0) {
+      const listJoined =
+        neededLabels.length === 1
+          ? neededLabels[0]
+          : `${neededLabels.slice(0, -1).join(', ')} and ${neededLabels[neededLabels.length - 1]}`;
+      workingPrompt = `First, have ${recName} slip off ${r.pos} ${listJoined}—then proceed: ${workingPrompt}`;
+    }
+  }
+
+  // Over/through-garment cards (e.g. Measured Thigh Squeeze, Penetrative Tier 1, Over-Cloth Spank, Vibe Tease):
+  // Dynamically adapt across Diaper ("through diaper"), Clothed ("through clothes"), and Naked (direct skin / omit "through...").
+  if (card.sceneEffects?.adaptsOverDiaper) {
+    const recClothes = recState?.clothesOn ?? [];
+    const recLowerClothed = recState
+      ? recClothes.includes('cloth_bottom') || recClothes.includes('cloth_underwear')
+      : true;
+    const recUpperClothed = recState
+      ? recClothes.includes('cloth_top') || recClothes.includes('cloth_bra')
+      : true;
+
+    if (recAbdl && recState) {
+      const desc = buildAbdlLayerDescriptions(recState, recPossessive);
+      let text = workingPrompt
+        .replace(/\bwith legs slightly parted over clothes\b/gi, `with legs slightly parted in ${desc.layerWithArticle}`)
+        .replace(/\bright through (?:clothes|clothing|soft underwear or trousers)\b/gi, `right through ${desc.layerWithArticle}`)
+        .replace(
+          new RegExp(`\\bthrough ${escapedPoss} underwear or trousers\\b`, 'gi'),
+          `through ${desc.layerWithArticle}`
+        )
+        .replace(
+          new RegExp(`\\bover ${escapedPoss} underwear or trousers\\b`, 'gi'),
+          `through ${desc.layerWithArticle}`
+        )
+        .replace(/\bthrough thin underwear\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(/\bthrough soft underwear\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(/\bover clothes\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(/\bthrough clothing\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(/\bthrough clothes\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(/\bover clothing\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(/\bthrough thin fabric\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(/\bover soft fabric\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(/\bover fabric\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(/\bthrough fabric\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(
+          new RegExp(`\\bthin fabric over ${escapedPoss} hips\\b`, 'gi'),
+          `${desc.layerWithArticle} over ${recPossessive} hips`
+        )
+        .replace(/\bthrough soft layers\b/gi, `through ${desc.layerWithArticle}`)
+        .replace(/\bfully or partially clothed \b/gi, `wearing ${desc.layerWithArticle} `)
+        .replace(/\bclothed or underwear-clad pelvises\b/gi, 'diapered pelvises')
+        .replace(/\bclothed pelvises\b/gi, 'diapered pelvises')
+        .replace(/\bclothed buttcheeks\b/gi, 'diapered buttcheeks')
+        .replace(
+          new RegExp(`\\bdrapes clothed ${escapedName}\\b`, 'gi'),
+          `drapes diapered ${recName}`
+        )
+        .replace(/\blose these last layers\b/gi, 'unfasten these layers');
+
+      if (!recUpperClothed && !recState.onesieOn) {
+        text = text
+          .replace(
+            new RegExp(`\\bover ${escapedPoss} clothed shoulder and arm\\b`, 'gi'),
+            `over ${recPossessive} bare shoulder and arm`
+          )
+          .replace(
+            new RegExp(`\\bover ${escapedPoss} clothed ribs and lower belly\\b`, 'gi'),
+            `over ${recPossessive} bare ribs and lower belly`
+          );
+      }
+
+      return appendAutoUntieIfNeeded(text);
+    }
+
+    if (recLowerClothed) {
+      let text = workingPrompt
+        .replace(/\bright through (?:clothing|soft underwear or trousers)\b/gi, 'right through clothes')
+        .replace(
+          new RegExp(`\\bthrough ${escapedPoss} underwear or trousers\\b`, 'gi'),
+          'through clothes'
+        )
+        .replace(
+          new RegExp(`\\bover ${escapedPoss} underwear or trousers\\b`, 'gi'),
+          'over clothes'
+        )
+        .replace(/\bthrough (?:clothing|thin underwear|soft underwear|thin fabric|fabric|soft layers)\b/gi, 'through clothes')
+        .replace(/\bover (?:clothing|soft fabric|fabric)\b/gi, 'over clothes')
+        .replace(/\bclothed or underwear-clad pelvises\b/gi, 'clothed pelvises');
+
+      if (!recUpperClothed) {
+        text = text
+          .replace(
+            new RegExp(`\\bover ${escapedPoss} clothed shoulder and arm\\b`, 'gi'),
+            `over ${recPossessive} bare shoulder and arm`
+          )
+          .replace(
+            new RegExp(`\\bover ${escapedPoss} clothed ribs and lower belly\\b`, 'gi'),
+            `over ${recPossessive} bare ribs and lower belly`
+          );
+      }
+
+      return appendAutoUntieIfNeeded(text);
+    }
+
+    // Lower body is naked (not diapered, no pants/underwear): omit "through..." and use direct skin phrasing
+    let text = workingPrompt
+      .replace(/\bwith legs slightly parted over clothes\b/gi, 'with legs slightly parted')
+      .replace(/\bacross ([^.,;]+?) right through (?:clothes|clothing|soft underwear or trousers)\b/gi, 'directly across $1')
+      .replace(/\bdirectly over ([^.,;]+?) through (?:clothes|clothing|thin fabric|fabric)\b/gi, 'directly onto $1')
+      .replace(/\bbreathes hot open-mouthed air through thin fabric directly over\b/gi, 'breathes hot open-mouthed air directly onto')
+      .replace(
+        new RegExp(`\\bover ([^.,;]+?) through (?:clothes|clothing|${escapedPoss} underwear or trousers)\\b`, 'gi'),
+        'directly onto $1'
+      )
+      .replace(/\bfully or partially clothed /gi, '')
+      .replace(/\bwith hips aligned through (?:clothes|soft layers)\b/gi, 'with hips aligned skin-to-skin')
+      .replace(/\bbuilding friction and warmth over (?:clothes|clothing)\b/gi, 'building skin-to-skin friction and warmth')
+      .replace(/\bbent knees over soft fabric\b/gi, 'bent knees')
+      .replace(/\bagainst each other[’']s thigh or genitals through fabric\b/gi, 'against each other’s bare thigh or genitals')
+      .replace(/\bpress clothed(?: or underwear-clad)? pelvises flush together\b/gi, 'press bare pelvises flush together')
+      .replace(/\bgrind steadily together through thin fabric\b/gi, 'grind steadily together skin-to-skin')
+      .replace(/\bWait until we lose these last layers—feel how ready I already am\b/gi, 'Feel how ready I already am right against you')
+      .replace(/\brock in slow circles through (?:clothes|thin fabric or bare skin)\b/gi, 'rock in slow circles skin-to-skin')
+      .replace(/\band inner thighs over (?:clothes|clothing)\b/gi, 'and bare inner thighs')
+      .replace(
+        new RegExp(`\\bup ${escapedPoss} inner thigh over fabric—stopping\\b`, 'gi'),
+        `up ${recPossessive} bare inner thigh—stopping`
+      )
+      .replace(
+        new RegExp(`\\bleaves thin fabric over ${escapedPoss} hips and places the humming wand right on top\\b`, 'gi'),
+        `glides the humming wand directly over ${recPossessive} bare hips`
+      )
+      .replace(/\blightly through (?:thin underwear|soft underwear|clothes|clothing) for\b/gi, 'lightly against bare skin for')
+      .replace(
+        new RegExp(`\\bdrapes clothed ${escapedName}\\b`, 'gi'),
+        `drapes bare ${recName}`
+      )
+      .replace(/\bspanks over clothes across\b/gi, 'spanks across')
+      .replace(/\bclothed buttcheeks\b/gi, 'bare buttcheeks')
+      .replace(/\b(?:right )?through (?:clothes|clothing|thin fabric|soft fabric|fabric|thin underwear|soft underwear|soft layers)\b/gi, 'on bare skin')
+      .replace(/\bover (?:clothes|clothing|soft fabric|fabric)\b/gi, 'on bare skin');
+
+    if (!recUpperClothed) {
+      text = text
+        .replace(
+          new RegExp(`\\bover ${escapedPoss} clothed shoulder and arm\\b`, 'gi'),
+          `over ${recPossessive} bare shoulder and arm`
+        )
+        .replace(
+          new RegExp(`\\bover ${escapedPoss} clothed ribs and lower belly\\b`, 'gi'),
+          `over ${recPossessive} bare ribs and lower belly`
+        );
+    }
+
+    return appendAutoUntieIfNeeded(text.replace(/ {2,}/g, ' ').trim());
+  }
+
+  // Direct genital / oral / manual / penetrative / anal / toy access with diaper or onesie worn
+  const leadName = lead?.name.trim() || 'Partner A';
+  const leadPossessive = possessiveName(leadName);
+  const needsRecPullDown =
+    recAbdl &&
+    recState &&
+    !card.sceneEffects?.clearsDiaper &&
+    !card.sceneEffects?.requiresDiaper &&
+    (card.category === 'anal' || Boolean(card.sceneEffects?.adaptsDiaperPullDown));
+  const needsLeadPullDown =
+    leadAbdl && leadState && Boolean(card.sceneEffects?.requiresExposedGenitalsLead);
+
+  if (needsRecPullDown || needsLeadPullDown) {
+    let text = workingPrompt;
+    if (needsRecPullDown) {
+      text = text.replace(
+        new RegExp(`\\b(bare|clothed)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
+        (_m, _adj: string, target: string) => target
       );
     }
 
-    const extraLayers = [
-      recState.onesieOn ? `unsnap ${recPossessive} onesie` : '',
-      recState.plasticPantsOn ? 'slide off the plastic pants' : '',
-    ]
-      .filter(Boolean)
-      .join(', ');
-    const layerPrefix = extraLayers ? `${extraLayers} and ` : '';
+    const preClauses: string[] = [];
+    const postClauses: string[] = [];
+    const tailClauses: string[] = [];
 
+    if (needsRecPullDown && recState) {
+      const recDesc = buildAbdlLayerDescriptions(recState, recPossessive);
+      const prepJoined = recDesc.prepSteps.join(', ');
+      const restoreJoined = recDesc.restoreParts.join(' and ');
+      const isInsertableOrOiledToy =
+        card.tags.includes('Penetrative') ||
+        /\b(dildo|glass[- ]?wand|glass[- ]?toy|anal[- ]?beads|butt[- ]?plug|cock[- ]?ring|stroker[- ]?sleeve|stroker|massage[- ]?oil|body[- ]?oil|warm[- ]?oil|massage[- ]?candle|lotion|inside|insert(?:s|ed|ing)?|internal)\b/i.test(
+          card.prompt
+        );
+      const isLowTierExternalToy =
+        card.category === 'toys' && card.intensity <= 2 && !isInsertableOrOiledToy;
+
+      if (isLowTierExternalToy) {
+        tailClauses.push(
+          `Since ${recName} is wearing ${recDesc.layerWithArticle}, glide and press the toy directly through ${recDesc.layerWithArticle} without unfastening.`
+        );
+      } else if (recState.diapered && recState.diaperOpen) {
+        preClauses.push(
+          `since ${recPossessive} ${recDesc.layerWithoutArticle} is already unfastened/open, lower it cleanly down out of the way`
+        );
+        postClauses.push(
+          `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
+        );
+      } else {
+        preClauses.push(
+          `since ${recName} is wearing ${recDesc.layerWithArticle}, ${prepJoined} (lowering it down out of the way for direct access)`
+        );
+        postClauses.push(
+          `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
+        );
+      }
+    }
+
+    if (needsLeadPullDown && leadState) {
+      const leadDesc = buildAbdlLayerDescriptions(leadState, leadPossessive);
+      const leadPrepJoined = leadDesc.prepSteps.join(', ');
+      const leadRestoreJoined = leadDesc.restoreParts.join(' and ');
+      preClauses.push(
+        `since ${leadName} is wearing ${leadDesc.layerWithArticle}, ${leadPrepJoined} (lowering it down for access)`
+      );
+      postClauses.push(
+        `Refasten ${leadPossessive} ${leadRestoreJoined} afterward.`
+      );
+    }
+
+    let combined = text;
+    if (preClauses.length > 0) {
+      combined = `First, ${preClauses.join('; and ')}—then proceed: ${combined}`;
+    }
+    if (postClauses.length > 0) {
+      combined = `${combined} ${postClauses.join(' ')}`;
+    }
+    if (tailClauses.length > 0) {
+      combined = `${combined} ${tailClauses.join(' ')}`;
+    }
+
+    return appendAutoUntieIfNeeded(combined);
+  }
+
+  if (
+    !needsRecPullDown &&
+    recState?.onesieOn &&
+    card.sceneEffects?.requiresTopOff &&
+    card.category !== 'abdl'
+  ) {
     return appendAutoUntieIfNeeded(
-      `${cleaned} Since ${recName} is wearing a ${wetWord}diaper, ${layerPrefix}unfasten and pull the diaper down first for full access, then pull it back up and refasten it cleanly${restoreSuffix}`
+      `${workingPrompt} Since ${recName} is wearing a onesie, unbutton or slip ${recPossessive} onesie shoulders down for bare-chest access (leave ${
+        recState.diapered ? `${r.pos} diaper` : 'the bottom'
+      } fastened), then pull the top back up afterward.`
     );
   }
 
@@ -645,16 +976,16 @@ export function applySceneStateToPrompt(
     (recState.diaperWet || recState.diaperOpen) &&
     card.sceneEffects?.setsDiaper &&
     !card.sceneEffects?.clearsDiaper &&
-    !/\b(remove|unfasten|take off).{0,30}diaper\b/i.test(renderedPrompt)
+    !/\b(remove|unfasten|take off).{0,30}diaper\b/i.test(workingPrompt)
   ) {
     return appendAutoUntieIfNeeded(
       `Remove ${recPossessive} current ${
         recState.diaperWet ? 'wet ' : ''
-      }diaper and wipe clean first, then ${renderedPrompt.charAt(0).toLowerCase()}${renderedPrompt.slice(1)}`
+      }diaper and wipe clean first, then ${workingPrompt}`
     );
   }
 
-  return appendAutoUntieIfNeeded(renderedPrompt);
+  return appendAutoUntieIfNeeded(workingPrompt);
 }
 
 export function getGenderShortLabel(gender: Gender): string {
@@ -676,11 +1007,11 @@ export type SceneConditionKey =
   | 'onesieOn'
   | 'plasticPantsOn'
   | 'chestHarnessOn'
+  | 'buttPlugOn'
   | 'cloth_top'
   | 'cloth_bra'
   | 'cloth_bottom'
   | 'cloth_underwear'
-  | 'cloth_socks'
   | 'posture';
 
 export function describePartnerSceneState(
@@ -713,6 +1044,9 @@ export function describePartnerSceneState(
   }
   if (state.chestHarnessOn) {
     list.push({ key: 'chestHarnessOn', label: 'Wearing chest harness' });
+  }
+  if (state.buttPlugOn) {
+    list.push({ key: 'buttPlugOn', label: 'Wearing butt plug' });
   }
   if (state.clampsOn) {
     list.push({ key: 'clampsOn', label: 'Nipple clips on' });
@@ -762,9 +1096,6 @@ export function describePartnerSceneState(
   }
   if (clothes.includes('cloth_underwear')) {
     list.push({ key: 'cloth_underwear', label: 'Wearing Underwear' });
-  }
-  if (clothes.includes('cloth_socks')) {
-    list.push({ key: 'cloth_socks', label: 'Wearing Socks / Stockings' });
   }
   if (state.posture !== 'free') {
     const postureLabels: Record<PartnerSceneState['posture'], string> = {
@@ -854,6 +1185,14 @@ export function getSceneContinuityNote(
 
   if (recState.onesieOn && !eff?.clearsOnesie) {
     notes.push(`${recName} wears snap-crotch onesie`);
+  }
+
+  if (recState.buttPlugOn) {
+    notes.push(
+      eff?.clearsButtPlug
+        ? `Removes ${recName}’s seated butt plug`
+        : `${recName} wears seated butt plug`
+    );
   }
 
   if (recState.clampsOn && !eff?.clearsClamps) {

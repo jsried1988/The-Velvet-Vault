@@ -110,8 +110,8 @@ export function getMarginPenaltyTiers(
   scaleByMargin: boolean
 ): 0 | 1 | 2 {
   if (!scaleByMargin) return 0;
-  if (scoreMargin >= 12) return 2;
-  if (scoreMargin >= 5) return 1;
+  if (scoreMargin >= 21) return 2;
+  if (scoreMargin >= 10) return 1;
   return 0;
 }
 
@@ -181,7 +181,7 @@ export function computeWagerRequirement(
       tierOneTotalText: `2× ${wager.baseDurationText}`,
       tierTwoTotalText: `3× ${wager.baseDurationText}`,
       tierRuleSummary: scaleByMargin
-        ? '5–11 pts: 2× · 12+ pts: 3×'
+        ? '10–20 pts: 2× · 21+ pts: 3×'
         : 'Fixed base duration',
     };
   }
@@ -242,12 +242,12 @@ export function computeWagerRequirement(
     tierTwoTotalText,
     tierRuleSummary:
       spec.penaltyPerTier > 0
-        ? `+${penaltyStepLabel} (5–11 pts) · +${formatWagerUnitAmount(
+        ? `+${penaltyStepLabel} (10–20 pts) · +${formatWagerUnitAmount(
             spec.penaltyPerTier * 2,
             spec.unit,
             undefined,
             false
-          )} (12+ pts)`
+          )} (21+ pts)`
         : 'Fixed stakes',
   };
 }
@@ -261,7 +261,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser wears a thick taped adult diaper under lounge clothes around the house for the full period, with winner-controlled check-ins.',
     baseDurationText: '24 hours (1 day)',
-    scaledText: '+12 hrs (5–11 pts) · +24 hrs (12+ pts)',
+    scaledText: '+12 hrs (10–20 pts) · +24 hrs (21+ pts)',
     durationSpec: { baseAmount: 24, penaltyPerTier: 12, unit: 'hours' },
   },
   {
@@ -271,7 +271,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser wears a comfortable, generously lubricated silicone butt plug around the house for the full duration while the winner checks in anytime.',
     baseDurationText: '2 hours worn',
-    scaledText: '+2 hrs (5–11 pts) · +4 hrs (12+ pts)',
+    scaledText: '+2 hrs (10–20 pts) · +4 hrs (21+ pts)',
     durationSpec: {
       baseAmount: 2,
       penaltyPerTier: 2,
@@ -286,7 +286,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser is locked in chastity (or wears a gentle denial ring/belt) with the winner holding the key until the full timer expires.',
     baseDurationText: '24 hours locked',
-    scaledText: '+24 hrs (5–11 pts) · +48 hrs (12+ pts)',
+    scaledText: '+24 hrs (10–20 pts) · +48 hrs (21+ pts)',
     durationSpec: {
       baseAmount: 24,
       penaltyPerTier: 24,
@@ -301,7 +301,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser receives a bare or padded spanking (15–25 firm strikes) once every day, bent over the winner’s lap or bed.',
     baseDurationText: '2 days',
-    scaledText: '+1 day (5–11 pts) · +2 days (12+ pts)',
+    scaledText: '+1 day (10–20 pts) · +2 days (21+ pts)',
     durationSpec: { baseAmount: 2, penaltyPerTier: 1, unit: 'days' },
   },
   {
@@ -311,7 +311,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser wears a collar for each scheduled evening and drops to deliver kisses, massage, or oral/manual teasing whenever called.',
     baseDurationText: '1 evening',
-    scaledText: '+1 evening (5–11 pts) · +2 evenings (12+ pts)',
+    scaledText: '+1 evening (10–20 pts) · +2 evenings (21+ pts)',
     durationSpec: { baseAmount: 1, penaltyPerTier: 1, unit: 'evenings' },
   },
   {
@@ -321,7 +321,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Winner blindfolds and restrains the loser’s wrists for an uninterrupted sensory tease & edging session of the winner’s choice.',
     baseDurationText: '20 minutes',
-    scaledText: '+15 mins (5–11 pts) · +30 mins (12+ pts)',
+    scaledText: '+15 mins (10–20 pts) · +30 mins (21+ pts)',
     durationSpec: { baseAmount: 20, penaltyPerTier: 15, unit: 'minutes' },
   },
   {
@@ -331,7 +331,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser gives an uninterrupted warm-oil full-body massage, lingering wherever the winner points until the full timer runs out.',
     baseDurationText: '30 minutes',
-    scaledText: '+15 mins (5–11 pts) · +30 mins (12+ pts)',
+    scaledText: '+15 mins (10–20 pts) · +30 mins (21+ pts)',
     durationSpec: { baseAmount: 30, penaltyPerTier: 15, unit: 'minutes' },
   },
 
@@ -343,7 +343,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser handles sorting, washing, drying, folding, and putting away every load of household laundry without complaint.',
     baseDurationText: '7 days',
-    scaledText: '+3 days (5–11 pts) · +6 days (12+ pts)',
+    scaledText: '+3 days (10–20 pts) · +6 days (21+ pts)',
     durationSpec: { baseAmount: 7, penaltyPerTier: 3, unit: 'days' },
   },
   {
@@ -353,7 +353,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser washes all dishes, loads/unloads the dishwasher, wipes counters, and leaves the kitchen spotless every night.',
     baseDurationText: '4 days',
-    scaledText: '+2 days (5–11 pts) · +4 days (12+ pts)',
+    scaledText: '+2 days (10–20 pts) · +4 days (21+ pts)',
     durationSpec: { baseAmount: 4, penaltyPerTier: 2, unit: 'days' },
   },
   {
@@ -363,7 +363,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser wakes early to prepare and serve coffee/tea and breakfast in bed cleanly on a tray.',
     baseDurationText: '2 mornings',
-    scaledText: '+1 morning (5–11 pts) · +2 mornings (12+ pts)',
+    scaledText: '+1 morning (10–20 pts) · +2 mornings (21+ pts)',
     durationSpec: { baseAmount: 2, penaltyPerTier: 1, unit: 'mornings' },
   },
   {
@@ -373,7 +373,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser plans, cooks, plates, and cleans up a full multi-course dinner (with drinks) of the winner’s choosing.',
     baseDurationText: '1 dinner night',
-    scaledText: '+1 night (5–11 pts) · +2 nights (12+ pts)',
+    scaledText: '+1 night (10–20 pts) · +2 nights (21+ pts)',
     durationSpec: { baseAmount: 1, penaltyPerTier: 1, unit: 'nights' },
   },
   {
@@ -383,7 +383,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser strips and makes the bed with fresh sheets, empties all household trash, and vacuums/tidies common rooms.',
     baseDurationText: '5 days',
-    scaledText: '+2 days (5–11 pts) · +4 days (12+ pts)',
+    scaledText: '+2 days (10–20 pts) · +4 days (21+ pts)',
     durationSpec: { baseAmount: 5, penaltyPerTier: 2, unit: 'days' },
   },
   {
@@ -393,7 +393,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser fetches every drink, snack, blanket, and errand across each full day while the winner relaxes completely.',
     baseDurationText: '1 weekend day',
-    scaledText: '+1 day (5–11 pts) · +2 days (12+ pts)',
+    scaledText: '+1 day (10–20 pts) · +2 days (21+ pts)',
     durationSpec: { baseAmount: 1, penaltyPerTier: 1, unit: 'weekend_days' },
   },
 
@@ -405,7 +405,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser stands under a cold shower without dodging the spray while the winner watches and counts down the exact timer.',
     baseDurationText: '90 seconds (1m 30s)',
-    scaledText: '+30s (5–11 pts) · +60s (12+ pts)',
+    scaledText: '+30s (10–20 pts) · +60s (21+ pts)',
     durationSpec: {
       baseAmount: 90,
       penaltyPerTier: 30,
@@ -420,7 +420,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Consensual old-school discipline: loser holds a mild safe soap rinse or brief soap-bar taste check for the exact timer before rinsing.',
     baseDurationText: '15 seconds',
-    scaledText: '+15s (5–11 pts) · +30s (12+ pts)',
+    scaledText: '+15s (10–20 pts) · +30s (21+ pts)',
     durationSpec: {
       baseAmount: 15,
       penaltyPerTier: 15,
@@ -435,7 +435,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser stands nose-near-wall or kneels quietly with hands behind back in complete stillness while awaiting inspection.',
     baseDurationText: '10 minutes',
-    scaledText: '+5 mins (5–11 pts) · +10 mins (12+ pts)',
+    scaledText: '+5 mins (10–20 pts) · +10 mins (21+ pts)',
     durationSpec: {
       baseAmount: 10,
       penaltyPerTier: 5,
@@ -450,7 +450,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser stays completely still while the winner slowly melts every ice cube across their chest, inner thighs, and lower back.',
     baseDurationText: '2 ice cubes',
-    scaledText: '+2 cubes (5–11 pts) · +4 cubes (12+ pts)',
+    scaledText: '+2 cubes (10–20 pts) · +4 cubes (21+ pts)',
     durationSpec: { baseAmount: 2, penaltyPerTier: 2, unit: 'ice_cubes' },
   },
   {
@@ -460,7 +460,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser holds clean 90-degree wall sits (45s per set) with hands on head while the winner supervises form and counts down.',
     baseDurationText: '2 sets (45s each)',
-    scaledText: '+1 set (5–11 pts) · +2 sets (12+ pts)',
+    scaledText: '+1 set (10–20 pts) · +2 sets (21+ pts)',
     durationSpec: {
       baseAmount: 2,
       penaltyPerTier: 1,
@@ -475,7 +475,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser stays completely silent for the full duration, communicating only through nods, kneeling, or asking permission first.',
     baseDurationText: '45 minutes silent',
-    scaledText: '+30 mins (5–11 pts) · +60 mins (12+ pts)',
+    scaledText: '+30 mins (10–20 pts) · +60 mins (21+ pts)',
     durationSpec: {
       baseAmount: 45,
       penaltyPerTier: 30,
@@ -490,7 +490,7 @@ export const WAGER_PRESETS: WagerPreset[] = [
     description:
       'Loser stands with legs parted and hips tilted forward to receive solid, measured consensual swats square to the balls or vulva (open palm or soft padded paddle), spaced by slow breaths.',
     baseDurationText: '1 solid swat',
-    scaledText: '+1 swat (5–11 pts) · +2 swats (12+ pts)',
+    scaledText: '+1 swat (10–20 pts) · +2 swats (21+ pts)',
     durationSpec: {
       baseAmount: 1,
       penaltyPerTier: 1,
@@ -585,7 +585,7 @@ export function computeWagerOutcome(
   const multiplier = (penaltyTiers + 1) as 1 | 2 | 3;
 
   let severityLabel = scaleByMargin
-    ? 'Close Finish (0–4 pt margin · Base Stakes)'
+    ? 'Close Finish (0–9 pt margin · Base Stakes)'
     : 'Fixed Stakes (No Margin Penalty)';
   if (penaltyTiers === 2) {
     severityLabel = `Landslide Victory (${victory.scoreMargin} pt margin · +2× Penalty)`;

@@ -243,7 +243,7 @@ export const ABDL_CARDS: ActionCard[] = [
           '{lead} peels back one upper diaper tab beside {recPos} hip and holds the front panel slightly open.',
           '{lead} loosens both top tabs of {recPos} diaper partway to expose {recManualTarget} while keeping {pos} hips cradled.',
           '{lead} pushes the front diaper padding partway aside just enough to reach {recManualTarget} cleanly.',
-          '{lead} coats two fingertips in warm personal lube right above {recPos} opened diaper flap.',
+          '{lead} freshens {recPos} inner thighs gently with warm baby wipes and coats two fingertips in warm personal lube right above {recPos} opened diaper flap.',
         ],
         actions: [
           '{lead} slides warm, slick fingers right inside the opened front flap to stroke {recManualTarget} slowly for forty-five seconds while the thick diaper hugs {recPos} butt.',
@@ -275,7 +275,7 @@ export const ABDL_CARDS: ActionCard[] = [
           '{lead} gently squeezes the swelling, warm padding between {recPos} thighs for forty-five seconds while kissing {pos} neck.',
           '{lead} watches the wetness indicator line fade as the padding thickens, whispering: "Look how warm and heavy your diaper just got, {rec}."',
           '{lead} presses slow, rhythmic palm warmth through the wet padding against {externalRubSpot} until {recPos} hips rock up.',
-          '{lead} pats {recPos} inner thighs neatly dry with a soft bath towel so every bit of warmth stays cozy inside.',
+          '{lead} pats {recPos} inner thighs neatly dry with a soft bath towel and dusts light baby powder along {pos} outer hips so every bit of warmth stays cozy inside.',
         ],
       },
       {
@@ -315,7 +315,7 @@ export const ABDL_CARDS: ActionCard[] = [
         sceneEffects: { requiresDiaper: true, setsPacifier: true },
         openings: [
           '{lead} places a clean adult pacifier into diapered {recPos} mouth as {rec} kneels neatly beside stacked pillows.',
-          '{lead} rests diapered {rec} comfortably back against pillows with hands flat on {pos} knees and an adult pacifier in {pos} mouth.',
+          '{lead} rests diapered {rec} comfortably back against pillows hugging a soft plushie against {pos} chest, keeping {pos} hands tucked and an adult pacifier in {pos} mouth.',
           '{lead} checks comfort warmly while diapered {rec} sucks softly on {pos} adult pacifier and keeps hands at {pos} sides.',
           '{lead} sits right before kneeling, diapered {rec} holding a warm baby bottle beside the nightstand.',
           '{lead} cups diapered {recPos} chin softly upward as {sub} hold{s} an adult pacifier quietly between {pos} lips.',
@@ -357,7 +357,7 @@ export const ABDL_CARDS: ActionCard[] = [
           '{lead} lays diapered {rec} flat on {pos} back with knees propped open and sets the wand vibrator snugly against the diaper front.',
           '{lead} holds diapered {recPos} hips firmly pinned with one forearm while pressing a buzzing wand vibrator straight into the padding.',
           '{lead} sits between diapered {recPos} spread thighs, guiding a humming wand vibrator slowly over the crinkly front panel.',
-          '{lead} coats {recPos} bare inner thighs in warm lotion before pressing a wand vibrator squarely onto the center of {pos} diaper.',
+          '{lead} coats {recPos} bare inner thighs in silky baby oil before pressing a wand vibrator squarely onto the center of {pos} diaper.',
         ],
         actions: [
           '{lead} holds the wand vibrator firmly pressed against the thick padding right over {externalRubSpot}—switching from continuous buzz to rhythmic pulses for two minutes.',
@@ -405,7 +405,7 @@ export const ABDL_CARDS: ActionCard[] = [
         openings: [
           '{lead} unfastens both top diaper tabs on {rec} and folds the front panel neatly down beneath {pos} butt so the soft pad cradles {obj} from behind.',
           '{lead} kneels cleanly between diapered {recPos} spread thighs, pulling the front diaper flap open to expose {recOralTarget}.',
-          '{lead} wipes {recPos} exposed groin gently with a warm damp cloth after folding {pos} diaper flap down cleanly.',
+          '{lead} wipes {recPos} exposed groin gently with warm baby wipes after folding {pos} diaper flap down cleanly.',
           '{lead} opens the front panel of {recPos} diaper flat beneath {pos} hips and holds both thighs wide open.',
           '{lead} pulls the front diaper panel partway down beneath {recPos} buttcheeks while trailing wet kisses down {pos} stomach.',
         ],
@@ -489,7 +489,7 @@ export const ABDL_CARDS: ActionCard[] = [
           '{lead} reaches beneath {recPos} overhead-bound arms to trail slow, teasing kisses down {pos} chest before slipping two slick fingers past the diaper leg cuff.',
           '{lead} keeps diapered, restrained {rec} spread wide on display for two full minutes—building intense arousal right through the padding without letting {obj} finish yet.',
           '{lead} runs warm, firm palm circles across {recPos} bare belly and padded groin while {pos} bound wrists stay anchored overhead.',
-          '{lead} whispers softly beside restrained {recPos} ear: "You can’t untape a single thing yourself—just breathe deeply and feel every touch."',
+          '{lead} tucks a soft plushie beside restrained, diapered {recPos} shoulder and whispers softly: "You can’t untape a single thing yourself—just breathe deeply and feel every touch."',
         ],
       },
     ]
@@ -544,8 +544,8 @@ export const ABDL_CARDS: ActionCard[] = [
         openings: [
           '{lead} unfastens {recPos} diaper flaps completely flat beneath {pos} butt so {rec} lies open on plush white padding.',
           '{lead} folds the top tabs of {recPos} worn diaper neatly underneath {pos} tailbone to lift {pos} hips cleanly open.',
-          '{lead} kneels between diapered {recPos} spread thighs, slicking {recManualTarget} and {penisIntoVagina} generously with warm personal lube over the opened diaper.',
-          '{lead} opens {recPos} diaper front wide beneath {pos} hips and locks steady, warm eye contact before lowering between {pos} thighs.',
+          '{lead} smooths warm baby oil over {recPos} inner thighs and knees while kneeling between {pos} spread thighs over the opened diaper.',
+          '{lead} wipes {recPos} inner thighs gently with warm baby wipes, opens {pos} diaper front wide beneath {pos} hips, and locks warm eye contact before lowering between {pos} thighs.',
           '{lead} settles {rec} back onto the opened diaper cushion with knees pulled comfortably wide for full access.',
         ],
         actions: [

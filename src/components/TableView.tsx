@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
-  Dices,
   Eye,
   Flame,
   KeyRound,
@@ -55,7 +54,6 @@ import {
   getRoomCardTier,
   getRoomGatePosition,
   getStreakBonusKeys,
-  getWarmUpCurve,
   sanitizeBoardConfig,
   VAULT_RELIC_BY_ID,
 } from '../utils/vault';
@@ -84,6 +82,8 @@ interface TableViewProps {
     partnerIndex: 0 | 1,
     key: SceneConditionKey
   ) => void;
+  onDismissGateUndress: () => void;
+  onDismissRestraintSkip: () => void;
 }
 
 type TableModalId = 'board' | 'pouch' | 'memory' | 'stakes' | null;
@@ -176,6 +176,8 @@ export const TableView: React.FC<TableViewProps> = ({
   onToggleSound,
   onOpenTab,
   onClearSceneCondition,
+  onDismissGateUndress,
+  onDismissRestraintSkip,
 }) => {
   const vault = session.vault;
   const leadIndex: 0 | 1 = session.activePartnerIndex;
@@ -202,8 +204,7 @@ export const TableView: React.FC<TableViewProps> = ({
     : 1;
 
   const board = sanitizeBoardConfig(session.limits.boardConfig, session.limits);
-  const warmUpCurve = getWarmUpCurve(session.limits);
-  const spec = getBoardLayoutSpec(board.layout, session.pace, warmUpCurve);
+  const spec = getBoardLayoutSpec(board.layout, session.pace);
   const leadPawn = leadIndex === 0 ? board.pawnA : board.pawnB;
 
   const partner0Conditions = describePartnerSceneState(
@@ -268,17 +269,32 @@ export const TableView: React.FC<TableViewProps> = ({
   }, [vault.lastRelicTriggers, vault.turnStage, revealPhase]);
 
   useEffect(() => {
-    if (!openModal && !trapConfirmOpen && relicPopupQueue.length === 0) return;
+    if (
+      !openModal &&
+      !trapConfirmOpen &&
+      relicPopupQueue.length === 0 &&
+      !vault.pendingGateUndress &&
+      !vault.pendingRestraintSkip
+    )
+      return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (trapConfirmOpen) setTrapConfirmOpen(false);
+        if (vault.pendingRestraintSkip) onDismissRestraintSkip();
+        else if (vault.pendingGateUndress) onDismissGateUndress();
+        else if (trapConfirmOpen) setTrapConfirmOpen(false);
         else if (relicPopupQueue.length > 0) setRelicPopupQueue([]);
         else setOpenModal(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openModal, trapConfirmOpen, relicPopupQueue.length]);
+  }, [
+    openModal,
+    trapConfirmOpen,
+    relicPopupQueue.length,
+    vault.pendingGateUndress,
+    onDismissGateUndress,
+  ]);
 
   const activeDuration = vault.activeChoice?.card.durationSec ?? 0;
   const [secondsLeft, setSecondsLeft] = useState<number>(activeDuration);
@@ -387,11 +403,7 @@ export const TableView: React.FC<TableViewProps> = ({
   const bankTotalWithBonus =
     vault.unbankedKeys > 0 ? potTotal + (isBigHaul ? 2 : 0) : 0;
 
-  const gateSpace = getRoomGatePosition(
-    currentRoom?.stage ?? 1,
-    session.pace,
-    warmUpCurve
-  );
+  const gateSpace = getRoomGatePosition(currentRoom?.stage ?? 1, session.pace);
   const atGate = leadProg.position >= gateSpace;
   const gateToll = currentRoom?.lockTarget ?? 4;
   const effectiveKeysForGate = leadProg.keys + vault.unbankedKeys;
@@ -540,18 +552,6 @@ export const TableView: React.FC<TableViewProps> = ({
               </div>
             );
           })}
-
-          {canUnlockGate &&
-            (vault.turnStage === 'CHOOSE_CARD' ||
-              vault.turnStage === 'RESOLVE_TOKEN') && (
-              <button
-                type="button"
-                onClick={onUnlockGate}
-                className="px-3 py-1 rounded-lg bg-gradient-to-r from-[#E5A93B] to-[#F4C653] hover:from-[#D19528] hover:to-[#E5B842] text-[11px] font-bold text-[#231412] shadow-[0_0_18px_rgba(244,198,83,0.55)] transition-all whitespace-nowrap"
-              >
-                Spend {gateToll} Keys &amp; Enter!
-              </button>
-            )}
         </div>
 
         {/* Click-to-Open Overlay Buttons */}
@@ -723,17 +723,6 @@ export const TableView: React.FC<TableViewProps> = ({
                     </span>
                   )}
                 </div>
-                {canUnlockGate &&
-                  (vault.turnStage === 'CHOOSE_CARD' ||
-                    vault.turnStage === 'RESOLVE_TOKEN') && (
-                    <button
-                      type="button"
-                      onClick={onUnlockGate}
-                      className="px-2.5 py-0.5 rounded bg-[#F4C653] hover:bg-[#FAD36E] text-[11px] font-bold text-[#231412] whitespace-nowrap"
-                    >
-                      Unlock Gate (-{gateToll}K)
-                    </button>
-                  )}
               </div>
             )}
 
@@ -946,6 +935,7 @@ export const TableView: React.FC<TableViewProps> = ({
                           dealIndex={idx}
                           choiceMeta={choice}
                           recSceneState={recState}
+                          leadSceneState={leadState}
                           compatibilityHint={
                             compat.compatible ? null : compat.reason
                           }
@@ -1025,6 +1015,7 @@ export const TableView: React.FC<TableViewProps> = ({
                     variant="active"
                     choiceMeta={vault.activeChoice}
                     recSceneState={recState}
+                    leadSceneState={leadState}
                     onSelect={handleInteractiveTokenPull}
                     primaryLabel={
                       isShakingPouch
@@ -1124,48 +1115,6 @@ export const TableView: React.FC<TableViewProps> = ({
                       </button>
                     </div>
                   </aside>
-
-                  <div className="rounded-2xl overflow-hidden border border-[#F4C653]/45 bg-[#1B1211]/92 p-3.5 flex flex-col gap-2.5 shadow-lg">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#F4C653] inline-flex items-center gap-1.5">
-                        <Dices className="w-4 h-4 text-[#F4C653]" />
-                        {vault.activeChoice.role === 'safe_step'
-                          ? 'Steady Step Movement Die (Safe)'
-                          : `Tier ${vault.activeChoice.card.intensity} Movement Die`}
-                      </span>
-                      <span className="font-mono-tabular text-[11px] font-bold px-2 py-0.5 rounded bg-[#2B1D14] border border-[#F4C653]/50 text-[#FDE68A]">
-                        {vault.activeChoice.dieRangeLabel}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-6 gap-1.5">
-                      {vault.activeChoice.dieFaces.map((face, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-lg bg-[#FFF6E5] border border-[#D49B35] py-1 text-center font-mono-tabular text-xs font-bold text-[#231412] shadow-sm"
-                        >
-                          {face}
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[11px]">
-                      <span
-                        className={
-                          vault.activeChoice.safeDraw
-                            ? 'font-semibold text-[#6EE7B7]'
-                            : 'text-[#CFE2DA]'
-                        }
-                      >
-                        {vault.activeChoice.safeDraw
-                          ? 'Alarm Shield Active on Draw'
-                          : 'Velvet Pouch Token Awaits'}
-                      </span>
-                      <span className="text-[#B9D1C7]">
-                        Complete card to roll
-                      </span>
-                    </div>
-                  </div>
                 </div>
               </div>
             )}
@@ -1572,7 +1521,7 @@ export const TableView: React.FC<TableViewProps> = ({
                     Victory combines arriving at the Inner Vault first (+8 pts)
                     with Total Keys Received (+1 pt per Key).{' '}
                     {session.wagers.scaleByMargin
-                      ? 'Margin penalty is ON: win by 0–4 pts = Base · win by 5–11 pts = Base + 1× Penalty · win by 12+ pts = Base + 2× Penalty.'
+                      ? 'Margin penalty is ON: win by 0–9 pts = Base · win by 10–20 pts = Base + 1× Penalty · win by 21+ pts = Base + 2× Penalty.'
                       : 'Margin penalty is OFF: fixed Base duration applies regardless of final point margin.'}
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1624,13 +1573,13 @@ export const TableView: React.FC<TableViewProps> = ({
                               {session.wagers?.scaleByMargin && (
                                 <div className="pt-2 border-t border-white/10 text-[11px] font-mono-tabular text-[#FDE68A] flex flex-col gap-0.5">
                                   <span>
-                                    0–4 pt win: {req.baseText}
+                                    0–9 pt win: {req.baseText}
                                   </span>
                                   <span>
-                                    5–11 pt win: {req.tierOneTotalText}
+                                    10–20 pt win: {req.tierOneTotalText}
                                   </span>
                                   <span>
-                                    12+ pt win: {req.tierTwoTotalText}
+                                    21+ pt win: {req.tierTwoTotalText}
                                   </span>
                                 </div>
                               )}
@@ -1929,6 +1878,105 @@ export const TableView: React.FC<TableViewProps> = ({
               className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#E5A93B] to-[#F4C653] hover:from-[#D19528] hover:to-[#E5B842] text-sm font-bold text-[#231412] shadow-lg"
             >
               Awesome, Continue
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* GATE UNDRESSING POPUP */}
+      {vault.pendingGateUndress && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl game-board-panel border-2 border-[#F4C653] p-5 sm:p-6 shadow-[0_0_45px_rgba(244,198,83,0.45)] flex flex-col gap-4 text-center"
+          >
+            <div className="mx-auto w-14 h-14 rounded-full p-1 bg-gradient-to-b from-[#FFE58F] to-[#D99B26] shadow-lg">
+              <div className="w-full h-full rounded-full bg-[#2D1D0E] border-2 border-white/25 flex items-center justify-center">
+                <KeyRound className="w-7 h-7 text-[#FFE89E]" />
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-[#F4C653]">
+                {vault.pendingGateUndress.roomName} Gate Unlocked
+              </div>
+              <h2 className="font-display text-2xl font-semibold text-[#FDF8F0] mt-0.5">
+                Gate Toll: Remove 1 Garment
+              </h2>
+              <p className="text-sm text-[#E4ECE8] mt-2 leading-relaxed">
+                Before entering,{' '}
+                <strong className="text-[#FDE68A]">
+                  {vault.pendingGateUndress.partnerName}
+                </strong>{' '}
+                must remove their{' '}
+                <strong className="text-[#F4C653]">
+                  {vault.pendingGateUndress.garmentLabel}
+                </strong>
+                .
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onDismissGateUndress}
+              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#E5A93B] to-[#F4C653] hover:from-[#D19528] hover:to-[#E5B842] text-sm font-bold text-[#231412] shadow-lg"
+            >
+              Garment Removed — Continue
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* RESTRAINED TURN-SKIP POPUP */}
+      {vault.pendingRestraintSkip && !vault.pendingGateUndress && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={onDismissRestraintSkip}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl game-board-panel border-2 border-[#FB7185]/85 p-5 sm:p-6 shadow-[0_0_45px_rgba(251,113,133,0.38)] flex flex-col gap-4 text-center"
+          >
+            <div className="mx-auto w-14 h-14 rounded-full p-1 bg-gradient-to-b from-[#FDA4AF] to-[#E11D48] shadow-lg">
+              <div className="w-full h-full rounded-full bg-[#3A0C18] border-2 border-white/25 flex items-center justify-center">
+                <Sparkles className="w-7 h-7 text-[#FFE4E6]" />
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-[#FDA4AF]">
+                Active Restraint · Turn Skipped
+              </div>
+              <h2 className="font-display text-2xl font-semibold text-[#FDF8F0] mt-0.5">
+                {vault.pendingRestraintSkip.skippedPartnerName} Is Restrained
+              </h2>
+              <p className="text-sm text-[#E4ECE8] mt-2 leading-relaxed">
+                Because{' '}
+                <strong className="text-[#FDE68A]">
+                  {vault.pendingRestraintSkip.skippedPartnerName}
+                </strong>{' '}
+                still has{' '}
+                <strong className="text-[#FDA4AF]">
+                  {vault.pendingRestraintSkip.restraintReason}
+                </strong>{' '}
+                on,{' '}
+                <strong className="text-[#FDE68A]">
+                  {vault.pendingRestraintSkip.actingPartnerName}
+                </strong>{' '}
+                takes the next prompt while{' '}
+                {vault.pendingRestraintSkip.skippedPartnerName} stays bound—and
+                restraints release automatically once that prompt finishes.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onDismissRestraintSkip}
+              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#E11D48] to-[#FB7185] hover:from-[#BE123C] hover:to-[#F43F5E] text-sm font-bold text-white shadow-lg"
+            >
+              Got It — Draw {vault.pendingRestraintSkip.actingPartnerName}&apos;s Prompt
             </button>
           </div>
         </div>

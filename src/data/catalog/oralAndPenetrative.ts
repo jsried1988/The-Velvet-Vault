@@ -76,9 +76,9 @@ export const ORAL_CARDS: ActionCard[] = [
       ],
       actions: [
         '{lead} slides a warm, firm palm slowly up {recPos} inner thigh and presses steady rhythmic warmth directly over {recManualTarget} through clothing.',
-        '{lead} traces slow, circular heel-of-hand pressure across {recManualTarget} right through soft underwear or trousers.',
+        '{lead} traces slow, circular heel-of-hand pressure across {recManualTarget} right through clothes.',
         '{lead} breathes hot open-mouthed air through thin fabric directly over {recManualTarget}, warming skin for fifteen seconds per pass.',
-        '{lead} applies steady, rhythmic manual pressure over {recManualTarget} through {recPos} underwear or trousers while kissing {pos} neck.',
+        '{lead} applies steady, rhythmic manual pressure over {recManualTarget} through clothes while kissing {pos} neck.',
         '{lead} rubs 30 slow up-and-down strokes directly over {recManualTarget} through clothing without rushing.',
       ],
     },
@@ -636,7 +636,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
       ],
       actions: [
         '{lead} and {rec} practice tilting hips upward and downward against each other to lock in the most comfortable angle.',
-        '{lead} and {rec} press clothed or underwear-clad pelvises flush together and trace slow, teasing circular pressure.',
+        '{lead} and {rec} press clothed pelvises flush together and trace slow, teasing circular pressure.',
         '{lead} holds {recPos} hips steady in both hands and pulls {obj} firmly against {lead} on every slow breath.',
         '{lead} slides palms smoothly up {recPos} thighs and ribs while swaying pelvises together in rhythm.',
         '{lead} and {rec} kiss deeply while maintaining firm, warm pelvic contact for one full minute.',

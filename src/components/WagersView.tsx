@@ -102,7 +102,7 @@ export const WagersView: React.FC<WagersViewProps> = ({
       baseDurationText: baseText,
       scaledText:
         penNum > 0
-          ? `+${stepText} (5–11 pts) · +${doubleStepText} (12+ pts)`
+          ? `+${stepText} (10–20 pts) · +${doubleStepText} (21+ pts)`
           : 'Fixed stakes',
       durationSpec: {
         baseAmount: baseNum,
@@ -244,7 +244,7 @@ export const WagersView: React.FC<WagersViewProps> = ({
                         </p>
                         {scaleByMargin && (
                           <p className="text-[11px] font-mono-tabular text-[#FDE68A] mt-1.5">
-                            If beaten by 5–11 pts: {req.tierOneTotalText} · 12+
+                            If beaten by 10–20 pts: {req.tierOneTotalText} · 21+
                             pts: {req.tierTwoTotalText}
                           </p>
                         )}
@@ -286,8 +286,8 @@ export const WagersView: React.FC<WagersViewProps> = ({
                 Add Score-Margin Penalty
               </div>
               <div className="text-[11px] text-[#CFE2DA] leading-snug">
-                0–4 pt win = Base only · Win by 5–11 pts = Base + 1× Penalty ·
-                Win by 12+ pts = Base + 2× Penalty (exact total calculated at
+                0–9 pt win = Base only · Win by 10–20 pts = Base + 1× Penalty ·
+                Win by 21+ pts = Base + 2× Penalty (exact total calculated at
                 end)
               </div>
             </div>
@@ -527,7 +527,7 @@ export const WagersView: React.FC<WagersViewProps> = ({
                 <div className="pt-2 border-t border-white/12 flex flex-col gap-1 text-[11px]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono-tabular font-semibold text-[#F4C653]">
-                      Base (0–4 pts): {preset.baseDurationText}
+                      Base (0–9 pts): {preset.baseDurationText}
                     </span>
                   </div>
                   {scaleByMargin && (

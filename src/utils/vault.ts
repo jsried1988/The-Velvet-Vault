@@ -218,7 +218,9 @@ export function computeVaultVictorySummary(
     const remainingPersonalKeys = Math.max(0, prog.keys ?? 0);
     const unbankedHoldKeys =
       idx === session.activePartnerIndex
-        ? Math.max(0, session.vault.unbankedKeys ?? prog.unbankedKeys ?? 0)
+        ? session.vault.bustedThisTurn
+          ? 0
+          : Math.max(0, session.vault.unbankedKeys ?? prog.unbankedKeys ?? 0)
         : Math.max(0, prog.unbankedKeys ?? 0);
     const arrivedFirst = firstToFinishIndex === idx;
     const finishBonus = arrivedFirst ? FIRST_TO_FINISH_BONUS : 0;
@@ -232,7 +234,7 @@ export function computeVaultVictorySummary(
       unbankedHoldKeys,
       arrivedFirst,
       finishBonus,
-      totalScore: keysReceived + finishBonus,
+      totalScore: keysReceived + unbankedHoldKeys + finishBonus,
       roomsCompleted: prog.completedRoomIds.length,
     };
   };
@@ -389,8 +391,8 @@ export const WARMUP_ROOM_DISTRIBUTIONS: Record<
   },
 };
 
-export function getWarmUpCurve(limits?: SessionLimits): WarmUpCurve {
-  return limits?.boardConfig?.warmUpCurve === 'longer' ? 'longer' : 'quicker';
+export function getWarmUpCurve(_limits?: SessionLimits): WarmUpCurve {
+  return 'quicker';
 }
 
 export function getRoomSpaceCounts(
@@ -1651,7 +1653,7 @@ export function sanitizeBoardConfig(
       raw.layout === 'spiral_vault'
         ? raw.layout
         : fallback.layout,
-    warmUpCurve: raw.warmUpCurve === 'longer' ? 'longer' : 'quicker',
+    warmUpCurve: 'quicker',
     pawnA: {
       icon: PAWN_ICON_OPTIONS.some((p) => p.id === raw.pawnA?.icon)
         ? raw.pawnA.icon

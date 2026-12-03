@@ -26,6 +26,7 @@ interface PlayingCardProps {
     'role' | 'roleLabel' | 'roleHint'
   > | null;
   recSceneState?: PartnerSceneState;
+  leadSceneState?: PartnerSceneState;
   compatibilityHint?: string | null;
   comfortConflictHint?: string | null;
   onSelect?: () => void;
@@ -45,6 +46,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
   variant = 'hand',
   choiceMeta,
   recSceneState,
+  leadSceneState,
   compatibilityHint,
   comfortConflictHint,
   onSelect,
@@ -61,7 +63,9 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
     personalizePrompt(card.prompt, leadPartner, receiverPartner, receiverScales),
     card,
     receiverPartner,
-    recSceneState
+    recSceneState,
+    leadPartner,
+    leadSceneState
   );
 
   const isRoomMatch = choiceMeta?.role === 'room_match';

@@ -242,7 +242,7 @@ export const CONNECTION_CARDS: ActionCard[] = [
       actions: [
         '{lead} and {rec} slide bare chests slowly side-to-side so nipples and skin brush with steady warmth for ninety seconds.',
         '{lead} sucks and kisses gently around each of {recPos} nipples and pectorals before resting a cheek over {pos} heart.',
-        '{lead} and {rec} press hips together firmly and rock in slow circles through thin fabric or bare skin.',
+        '{lead} and {rec} press hips together firmly and rock in slow circles through clothes.',
         '{lead} wraps arms tightly around {recPos} ribcage and glides hands continuously from neck to thighs.',
         '{lead} alternates light nail scratches down {recPos} back with broad, soothing palm sweeps back up.',
       ],

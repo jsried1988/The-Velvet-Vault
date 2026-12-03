@@ -31,6 +31,7 @@ interface FinaleViewProps {
   onSelectFinaleCard: (card: ActionCard) => void;
   onCompleteFinale: () => void;
   onPlayAgain: () => void;
+  onDismissGateUndress: () => void;
 }
 
 export const FinaleView: React.FC<FinaleViewProps> = ({
@@ -38,6 +39,7 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
   onSelectFinaleCard,
   onCompleteFinale,
   onPlayAgain,
+  onDismissGateUndress,
 }) => {
   const leadPartner = session.partners[session.activePartnerIndex];
   const receiverIndex: 0 | 1 = session.activePartnerIndex === 0 ? 1 : 0;
@@ -96,8 +98,8 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
             </div>
             <p className="text-[11px] text-[#CFE2DA] mt-0.5 break-words">
               {upsetOnKeys
-                ? `${loser.name} reached the Inner Vault first (+${FIRST_TO_FINISH_BONUS} pts), but ${winner.name} claimed victory with ${winner.keysReceived} Banked/Gate-Used Keys!`
-                : `Finish First (+${FIRST_TO_FINISH_BONUS} pts) + Banked & Gate-Used Keys (+1 pt each). Unbanked Hold Pots at game end count 0 pts.`}
+                ? `${loser.name} reached the Inner Vault first (+${FIRST_TO_FINISH_BONUS} pts), but ${winner.name} claimed victory on total Keys!`
+                : `Finish First (+${FIRST_TO_FINISH_BONUS} pts) + Banked/Gate-Used Keys (+1 pt each) + Unbanked Hold Keys (if unbusted, +1 pt each).`}
             </p>
           </div>
         </div>
@@ -145,10 +147,10 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
                       {sc.keysSpentOnGates}K · {sc.remainingPersonalKeys}K
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-white/10 text-[11px] text-[#B8D0C7]">
-                    <span>Unbanked Pot (not banked)</span>
-                    <span className="font-mono-tabular whitespace-nowrap">
-                      {sc.unbankedHoldKeys}K (0 pts)
+                  <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-white/10 text-xs text-[#D6EBE3]">
+                    <span>Unbanked Hold Keys</span>
+                    <span className="font-mono-tabular font-semibold text-[#FDE68A] whitespace-nowrap">
+                      +{sc.unbankedHoldKeys} pts
                     </span>
                   </div>
                 </div>
@@ -243,7 +245,9 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
       ),
       finale,
       receiverPartner,
-      session.partnerStates[receiverIndex]
+      session.partnerStates[receiverIndex],
+      leadPartner,
+      session.partnerStates[session.activePartnerIndex]
     );
 
     return (
@@ -408,6 +412,52 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
             )}
           </div>
         </div>
+
+        {/* GATE UNDRESSING POPUP */}
+        {session.vault.pendingGateUndress && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl game-board-panel border-2 border-[#F4C653] p-5 sm:p-6 shadow-[0_0_45px_rgba(244,198,83,0.45)] flex flex-col gap-4 text-center"
+            >
+              <div className="mx-auto w-14 h-14 rounded-full p-1 bg-gradient-to-b from-[#FFE58F] to-[#D99B26] shadow-lg">
+                <div className="w-full h-full rounded-full bg-[#2D1D0E] border-2 border-white/25 flex items-center justify-center">
+                  <KeyRound className="w-7 h-7 text-[#FFE89E]" />
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-[#F4C653]">
+                  {session.vault.pendingGateUndress.roomName} Gate Unlocked
+                </div>
+                <h2 className="font-display text-2xl font-semibold text-[#FDF8F0] mt-0.5">
+                  Gate Toll: Remove 1 Garment
+                </h2>
+                <p className="text-sm text-[#E4ECE8] mt-2 leading-relaxed">
+                  Before claiming the Finale,{' '}
+                  <strong className="text-[#FDE68A]">
+                    {session.vault.pendingGateUndress.partnerName}
+                  </strong>{' '}
+                  must remove their{' '}
+                  <strong className="text-[#F4C653]">
+                    {session.vault.pendingGateUndress.garmentLabel}
+                  </strong>
+                  .
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onDismissGateUndress}
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#E5A93B] to-[#F4C653] hover:from-[#D19528] hover:to-[#E5B842] text-sm font-bold text-[#231412] shadow-lg"
+              >
+                Garment Removed — Continue
+              </button>
+            </div>
+          </div>
+        )}
       </main>
     );
   }

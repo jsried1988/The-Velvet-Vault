@@ -157,6 +157,7 @@ function enrichCard(card: ActionCard): ActionCard {
       prompt: card.prompt,
       category: card.category,
       tags: card.tags,
+      intensity: card.intensity,
       explicit: card.sceneEffects,
     }),
   };

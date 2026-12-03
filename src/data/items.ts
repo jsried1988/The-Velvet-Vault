@@ -4,6 +4,7 @@ import {
   ClothingItemId,
   EquipId,
   EquipMeta,
+  IntensityTier,
   SceneEffects,
 } from '../types/game';
 
@@ -12,8 +13,14 @@ export const CLOTHING_ITEM_IDS: ClothingItemId[] = [
   'cloth_bottom',
   'cloth_underwear',
   'cloth_bra',
-  'cloth_socks',
 ];
+
+export const CLOTHING_ITEM_LABELS: Record<ClothingItemId, string> = {
+  cloth_top: 'Shirt / Top',
+  cloth_bra: 'Bra / Bralette',
+  cloth_bottom: 'Pants / Shorts / Skirt',
+  cloth_underwear: 'Underwear / Panties / Boxers',
+};
 
 export const EQUIP_ITEMS: EquipMeta[] = [
   // Clothing & Attire (worn at session start, tracked dynamically as layers come off)
@@ -28,7 +35,7 @@ export const EQUIP_ITEMS: EquipMeta[] = [
     id: 'cloth_bra',
     label: 'Bra / Bralette',
     group: 'Clothing & Attire',
-    description: 'Bra or bralette worn under tops (initialized automatically when worn).',
+    description: 'Bra or bralette worn under tops (automatically worn by female partners).',
     defaultAvailable: true,
   },
   {
@@ -43,13 +50,6 @@ export const EQUIP_ITEMS: EquipMeta[] = [
     label: 'Underwear / Panties / Boxers',
     group: 'Clothing & Attire',
     description: 'Inner layer worn underneath pants or skirts before undressing.',
-    defaultAvailable: true,
-  },
-  {
-    id: 'cloth_socks',
-    label: 'Socks / Stockings',
-    group: 'Clothing & Attire',
-    description: 'Socks or stockings worn at the start of play.',
     defaultAvailable: true,
   },
 
@@ -459,13 +459,6 @@ export const EQUIP_ITEMS: EquipMeta[] = [
     defaultAvailable: false,
   },
   {
-    id: 'rash_cream',
-    label: 'Rash / Barrier Cream',
-    group: 'Diapers & ABDL Gear',
-    description: 'Soothing zinc or barrier skin cream.',
-    defaultAvailable: false,
-  },
-  {
     id: 'baby_wipes',
     label: 'Baby Wipes',
     group: 'Diapers & ABDL Gear',
@@ -484,13 +477,6 @@ export const EQUIP_ITEMS: EquipMeta[] = [
     label: 'Onesie / Snap-Crotch Bodysuit',
     group: 'Diapers & ABDL Gear',
     description: 'Soft cotton snap-crotch onesie or sleeper.',
-    defaultAvailable: false,
-  },
-  {
-    id: 'bib',
-    label: 'Bib',
-    group: 'Diapers & ABDL Gear',
-    description: 'Soft tie or snap bib for bottle and snack care.',
     defaultAvailable: false,
   },
   {
@@ -529,7 +515,6 @@ export function createHouseholdOnlyItems(): Record<EquipId, boolean> {
     'cloth_bra',
     'cloth_bottom',
     'cloth_underwear',
-    'cloth_socks',
     'headboard',
     'open_wall',
     'closed_door',
@@ -804,9 +789,6 @@ export function inferRequiredItemsFromPrompt(
   if (/\b(baby[- ]powder|powder[- ]puff)\b/.test(lower)) {
     set.add('baby_powder');
   }
-  if (/\b(rash[- ]cream|barrier[- ]cream|rash\/barrier cream)\b/.test(lower)) {
-    set.add('rash_cream');
-  }
   if (/\b(baby[- ]wipes|warm[- ]wipes)\b/.test(lower)) {
     set.add('baby_wipes');
   }
@@ -815,9 +797,6 @@ export function inferRequiredItemsFromPrompt(
   }
   if (/\b(onesie|snap-crotch)\b/.test(lower)) {
     set.add('onesie');
-  }
-  if (/\bbib\b/.test(lower)) {
-    set.add('bib');
   }
   if (
     /\b(abdl[- ]mittens|baby[- ]mittens|soft[- ]mittens|mittened|mittens)\b/.test(lower) &&
@@ -836,7 +815,9 @@ export function inferSceneEffects(params: {
   prompt: string;
   category: CategoryId;
   tags: CardTag[];
+  intensity?: IntensityTier;
   explicit?: SceneEffects;
+  requiredItems?: EquipId[];
 }): SceneEffects {
   // Normalize posture phrase "diaper position" so it never sets requiresDiaper
   const lower = params.prompt
@@ -863,10 +844,18 @@ export function inferSceneEffects(params: {
     /\b(unfastens .* collar|removes the symbolic collar|removes collars|clears all toys or restraints)\b/.test(
       lower
     );
-  const isReleaseClamps =
-    /\b(removes them slowly|unclips clamps|removes each clamp|removes each clothespin|releases the clamps|releases slowly|unclips both clothespins|removing each clamp)\b/.test(
+  const hasClampProp =
+    /\b(clothespins?|pins?|nipple[- ]?clamps?|clamps?|suction[- ]?cups?|cups?)\b/.test(
       lower
     );
+  const isReleaseClamps =
+    /\b(removes? them(?: cleanly| slowly)?|releases? them(?: slowly)?|unclips? slowly|unclips? them(?: slowly)?|pops? them (?:slowly )?(?:free|off)|pops? them (?:free|off) slowly|pulls? them off|unclips? (?:each |both |the |every |chest |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?)|removes? (?:each |both |the |every |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|removing (?:each |both |the |every |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|removing them cleanly|pulls? off (?:the |both |every |each |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|pulling off (?:the |both |every |each |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|pops? (?:both |each |every |the |all )?(?:wooden |silicone |padded )?(?:clothespins?|suction[- ]?cups?|cups?) (?:slowly )?(?:free|off)|popping (?:both |each |every |the |all )?(?:wooden |silicone |padded )?(?:clothespins?|suction[- ]?cups?|cups?) (?:free|off)|unseals? (?:both |each |every |the |all )?(?:silicone )?(?:suction[- ]?cups?|cups?)|unsealing (?:them|both|each|every)|releases? (?:the |both |each |every |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|releasing (?:the |each |both |every |all )?(?:wooden |silicone |padded |nipple )?(?:pins?|clamps?|clothespins?|suction[- ]?cups?|cups?|them)|releases? slowly|upon release|times? the release|comes? off|clothespins? release|clears all toys or restraints)\b/.test(
+      lower
+    ) &&
+    (hasClampProp ||
+      /\b(removes them(?: cleanly| slowly)?|releases them(?: slowly)?|unclips slowly|unclips them(?: slowly)?|pops them (?:slowly )?(?:free|off)|pops them (?:free|off) slowly|pulls them off|releases slowly|unsealing them|upon release|times? the release|clears all toys or restraints)\b/.test(
+        lower
+      ));
   const isReleaseDiaper =
     /\b(unfastens and removes .* diaper|takes the diaper off|removes the wet diaper|removes the used|diaper off completely|strips away the diaper)\b/.test(
       lower
@@ -966,9 +955,8 @@ export function inferSceneEffects(params: {
   }
 
   if (
-    !eff.clearsClamps &&
     !eff.setsClamps &&
-    /\b(places .*clamps|attaches .*clamps|clips .*nipple clamps|places .*clothespins|clips .*clothespins|light padded clamps on \{recpos\} nipples|attaching gentle, negotiated wooden clothespins|two gentle wooden clothespins cleanly across \{pos\} nipples)\b/.test(
+    /\b(places? .*clamps|attaches? .*clamps|clips? .*nipple clamps|places? .*clothespins|attaches? .*clothespins|clips? .*clothespins|clipping .*clothespins|fastening .*clothespins|attaching .*clothespins|clothespins? clipped|clothespins? attached|light padded clamps on \{recpos\} nipples|two wooden clothespins cleanly across \{pos\} nipples|places? .*suction[- ]?cups|attaches? .*suction[- ]?cups|fits? .*suction[- ]?cups|settles? .*suction[- ]?cups|sealing .*suction[- ]?cups|squeezes? .*suction[- ]?cups|presses? .*suction[- ]?cups)\b/.test(
       lower
     )
   ) {
@@ -1109,7 +1097,46 @@ export function inferSceneEffects(params: {
     eff.requiresOnesie = true;
   }
 
-  // Clothing layer tracking (shirt/top, bra, pants/shorts/skirt, underwear, socks)
+  // Butt plug insertion / seated wear / removal or deep anal entry clearance
+  const itemsSet = new Set(
+    params.requiredItems ?? inferRequiredItemsFromPrompt(params.prompt)
+  );
+  const isClearsButtPlug =
+    /\b(removes? (?:the |\{recpos\} )?(?:seated )?(?:silicone )?(?:small )?butt[- ]?plug|pulls? (?:the |\{recpos\} )?(?:seated )?butt[- ]?plug out|slides? out the butt[- ]?plug|clears all toys or restraints|releases? any toys)\b/.test(
+      lower
+    );
+  const isInsertsButtPlug =
+    !isClearsButtPlug &&
+    /\b(eases?|seats?|settles?|slides?)[^.]*\b(?:small |tapered |lubricated |silicone )*butt[- ]?plug\b/.test(
+      lower
+    );
+  const isRequiresSeatedPlug =
+    !isClearsButtPlug &&
+    !isInsertsButtPlug &&
+    /\b(seated (?:silicone |small )?butt[- ]?plug|snug (?:small )?butt[- ]?plug|plug stays (?:in place|seated)|while the butt[- ]?plug stays|with the plug seated|around the seated plug|rocking the plug base)\b/.test(
+      lower
+    );
+  const isDeepAnalEntry =
+    !isClearsButtPlug &&
+    !isInsertsButtPlug &&
+    !isRequiresSeatedPlug &&
+    (/\banal penetration\b|\{analpenetrator\}|\b(?:slides?|pushes?|eases?|thrusts?|pumps?)[^.]*\b(?:dildo|glass wand|beads|two[^.]*fingers?|lubricated finger|penis)[^.]*\b(?:inside|into|out of) \{recpos\} (?:relaxed )?anus\b|\banal rimming\b|\btongue rimming\b|\bdeep oral rimming\b/.test(
+      lower
+    ) ||
+      (params.category === 'anal' &&
+        (itemsSet.has('dildo') ||
+          itemsSet.has('glass_wand') ||
+          itemsSet.has('anal_beads'))));
+
+  if (isClearsButtPlug || isDeepAnalEntry) {
+    eff.clearsButtPlug = true;
+  } else if (isInsertsButtPlug) {
+    eff.setsButtPlug = true;
+  } else if (isRequiresSeatedPlug) {
+    eff.requiresButtPlug = true;
+  }
+
+  // Clothing layer tracking (shirt/top, bra, pants/shorts/skirt, underwear)
   const removesList = new Set<ClothingItemId>(eff.removesClothes ?? []);
   if (
     /\b(unbuttons? and slips? off|unbuttons? or slides?|pulls? off|peels? off|removes?|tugs? off|slides? off)[^.]*\b(shirt|top|blouse|sweater|tee)\b|\bundress(?:es)? \{recpos\} upper body\b/.test(
@@ -1149,14 +1176,6 @@ export function inferSceneEffects(params: {
     eff.requiresUnderwearOn = true;
   }
   if (
-    /\b(peels? off|slides? off|pulls? off|removes?)[^.]*\b(socks|stockings)\b/.test(
-      lower
-    )
-  ) {
-    removesList.add('cloth_socks');
-    eff.requiresSocksOn = true;
-  }
-  if (
     /\b(slides? off one outer garment|removes? one outer layer|removes? one outer garment|unbuttons? or slides? off one garment|steps? out of one garment|gentle undressing layer|strips? down|undresses? \{rec\} completely|removes? remaining clothes)\b/.test(
       lower
     )
@@ -1193,7 +1212,29 @@ export function inferSceneEffects(params: {
   ) {
     eff.requiresBottomOn = true;
   }
+
+  const overOrThroughFabric =
+    /\b(?:through|over)\s+(?:clothing|clothes|thin fabric|soft fabric|fabric|soft underwear(?:\s+or\s+trousers)?|thin underwear|underwear(?:\s+or\s+trousers)?|trousers|pants|soft layers)\b|\bthin fabric over\b|\b(?:over|through)\s+\{recpos\}\s+(?:underwear(?:\s+or\s+trousers)?|clothed\b)|\bclothed(?:\s+or\s+underwear-clad)?\s+pelvises\b|\bclothed\s+buttcheeks\b|\bdrapes clothed \{rec\}\b|\bfully or partially clothed\b/.test(
+      lower
+    );
+
+  const canAdaptOverDiaper =
+    overOrThroughFabric &&
+    !eff.requiresTopOn &&
+    !eff.requiresBraOn &&
+    !eff.requiresBottomOn &&
+    removesList.size === 0 &&
+    !eff.requiresNoDiaper &&
+    !/\b(completely nude|without a stitch|naked from head to toe|both naked)\b/.test(
+      lower
+    );
+
+  if (canAdaptOverDiaper) {
+    eff.adaptsOverDiaper = true;
+  }
+
   if (
+    !eff.adaptsOverDiaper &&
     !eff.requiresUnderwearOn &&
     !removesList.has('cloth_underwear') &&
     /\b((?:over|through|against|aside) \{recpos\} (?:underwear|panties|boxers|briefs)|through thin underwear|through soft underwear|waistband of \{recpos\} (?:underwear|panties|boxers|briefs))\b/.test(
@@ -1203,43 +1244,96 @@ export function inferSceneEffects(params: {
     eff.requiresUnderwearOn = true;
   }
 
-  const overOrThroughFabric =
-    /\b(?:through|over)\s+(?:clothing|clothes|thin fabric|soft underwear|thin underwear|underwear|trousers|pants)\b/.test(
-      lower
-    );
-
   if (
-    /\b(over clothes|through clothing|over clothing|through thin fabric|through soft underwear|through thin underwear|clothed buttcheeks|clothed or underwear-clad|unbuttons?|slides? off one outer garment|removes? one outer layer|removes? one outer garment)\b/.test(
+    !eff.adaptsOverDiaper &&
+    /\b(unbuttons?|slides? off one outer garment|removes? one outer layer|removes? one outer garment)\b/.test(
       lower
     )
   ) {
     eff.requiresOverClothes = true;
-    if (/\bclothed or underwear-clad\b/.test(lower)) {
-      eff.requiresAnyClothesOn = true;
-    }
   }
 
   // Bare-skin & exposed-genital requirements
+  const hasOiledUpperBody =
+    (params.intensity ?? 1) >= 2 &&
+    !eff.requiresOverClothes &&
+    (/\b(oiled collarbones|massage oil|body oil|warm oil|massage candle)\b/.test(lower) &&
+      /\b(chest|nipples?|ribs|torso|collarbones|spine|back)\b/.test(lower));
+
+  const hasExplicitBareUpperBody =
+    /\b(bare[- ]?chested|bare chests?|bare breasts?|bare nipples?|bare back|bare shoulders?|bare torso|chest[- ]harness|nipple[- ]clamps?|suction[- ]cups?)\b|\b(?:across|onto|on)\s+\{(?:rec)?pos\}\s+(?:bare |aroused )?nipples?\b|\bclothespins[^.]*\b(?:nipples?|chest)\b|\b(?:warm(?:s|ing)?|suck(?:s|ing)?|kiss(?:es|ing)?|lick(?:s|ing)?)\s+\{(?:rec)?pos\}\s+chest\b|\bbare\s+\{rec(?:pos)?\}\b|\bbare[- ]?skinned\b(?! from (?:the )?waist down)/.test(
+      lower
+    );
+
   if (
     !eff.requiresTopOn &&
     !eff.requiresBraOn &&
-    !eff.requiresOverClothes &&
-    /\b(bare[- ]?chested|bare chest|bare breasts?|bare nipples?|bare back|bare shoulders?|chest[- ]harness|nipple[- ]clamps?|suction[- ]cups?)\b|\b(?:across|onto|on)\s+\{(?:rec)?pos\}\s+(?:bare |aroused )?nipples?\b|\bclothespins[^.]*\bnipples?\b|\bbare\s+\{rec(?:pos)?\}\b|\bbare[- ]?skinned\b(?! from (?:the )?waist down)/.test(
-      lower
-    )
+    (hasExplicitBareUpperBody ||
+      (!eff.requiresOverClothes && !eff.adaptsOverDiaper && hasOiledUpperBody))
   ) {
     eff.requiresTopOff = true;
   }
+
+  const isImpactLike =
+    params.category === 'impact' ||
+    (params.category === 'power_commands' &&
+      (params.tags.includes('Impact') ||
+        /\b(spank|spanks|spanking|open-palm|paddle|leather-paddle|flog|flogger|crop|cane|strikes?|swats?|smacks?)\b/.test(
+          lower
+        )));
+
+  const targetsLowerBodyImpact =
+    isImpactLike &&
+    !eff.requiresOverClothes &&
+    !eff.adaptsOverDiaper &&
+    !eff.requiresBottomOn &&
+    !eff.requiresUnderwearOn &&
+    !eff.requiresDiaper &&
+    /\b(butt|buttcheek|buttcheeks|buttocks|cheeks|thigh|thighs|hamstring|hamstrings|spank|spanks|spanking|paddle|crop|cane|belt|knees-to-chest|over-the-knee|hands-on-ankles)\b/.test(
+      lower
+    );
+
+  const hasBareLowerBodyMention =
+    /\b(bare (?:ass|butt|buttcheek|buttcheeks|buttocks|skin|hips|thighs|inner thigh|inner thighs|lower body|waist-down|from the waist down)|completely nude|nude body|without a stitch|buttcheeks? exposed|perineum|groin crease)\b|\bbare\s+\{rec\}\b|\bbare[- ]?skinned\b(?! from (?:the )?waist up)/.test(
+      lower
+    ) ||
+    (!overOrThroughFabric &&
+      /\b(up \{recpos\} inner thighs|inner thighs to hip bones|oiled[^.]*\b(?:buttcheeks?|hamstrings?|inner thighs?|hips)\b|warm oil[^.]*\b(?:buttcheeks?|hamstrings?|inner thighs?)|candle[^.]*\b(?:buttcheeks?|hamstrings?|inner thighs?|hips)\b)\b/.test(
+        lower
+      ));
+
+  const hasLowerGenitalToken =
+    /\{(recoraltarget|recinternal|penisintovagina|analpenetrator|rectip|externalrubspot)\}/.test(
+      lower
+    ) ||
+    (/\{recmanualtarget\}/.test(lower) && !overOrThroughFabric);
+
+  const isHigherTierLowerToy =
+    params.category === 'toys' &&
+    (params.intensity ?? 1) >= 2 &&
+    !eff.requiresOverClothes &&
+    !eff.adaptsOverDiaper &&
+    !eff.requiresBottomOn &&
+    !eff.requiresUnderwearOn &&
+    !eff.requiresDiaper &&
+    (/\b(dildo|glass[- ]wand|glass[- ]toy|anal[- ]beads|butt[- ]plug|cock[- ]ring|silicone[- ]ring|stroker|stroker[- ]sleeve|vibrator|vibe|wand|bullet)\b/.test(
+      lower
+    ) &&
+      (/\b(thigh|thighs|hip|hips|groin|perineum|anus|lube|internal|inside|insert|penis|vagina|opening|rim|shaft|clit)\b/.test(
+        lower
+      ) ||
+        hasLowerGenitalToken));
 
   if (
     !eff.requiresBottomOn &&
     !eff.requiresUnderwearOn &&
     !eff.requiresDiaper &&
     !eff.requiresOverClothes &&
-    (/\b(bare (?:ass|butt|buttcheek|buttcheeks|buttocks|skin|hips|thighs|inner thigh|inner thighs|lower body|waist-down|from the waist down)|completely nude|nude body|without a stitch|buttcheeks? exposed)\b|\bbare\s+\{rec\}\b|\bbare[- ]?skinned\b(?! from (?:the )?waist up)/.test(
-      lower
-    ) ||
-      (/\{recmanualtarget\}/.test(lower) && !overOrThroughFabric) ||
+    !eff.adaptsOverDiaper &&
+    (hasBareLowerBodyMention ||
+      hasLowerGenitalToken ||
+      targetsLowerBodyImpact ||
+      isHigherTierLowerToy ||
       params.category === 'penetrative' ||
       params.category === 'oral' ||
       params.category === 'anal')
@@ -1251,10 +1345,12 @@ export function inferSceneEffects(params: {
     !eff.requiresUnderwearOn &&
     !eff.requiresDiaper &&
     !eff.requiresOverClothes &&
-    (/\b(bare (?:ass|butt|buttcheek|buttcheeks|buttocks|inner thigh|inner thighs|waist-down|from the waist down)|completely nude|licks \{rec|mouth over \{rec|tongue against \{rec|buttcheeks? exposed)\b|\bbare\s+\{rec\}\b|\bbare[- ]?skinned\b(?! from (?:the )?waist up)|\{(recoraltarget|recinternal|penisintovagina|analpenetrator)\}/.test(
-      lower
-    ) ||
-      (/\{recmanualtarget\}/.test(lower) && !overOrThroughFabric) ||
+    !eff.adaptsOverDiaper &&
+    (hasBareLowerBodyMention ||
+      /\b(licks \{rec|mouth over \{rec|tongue against \{rec)\b/.test(lower) ||
+      hasLowerGenitalToken ||
+      targetsLowerBodyImpact ||
+      isHigherTierLowerToy ||
       params.category === 'penetrative' ||
       params.category === 'oral' ||
       params.category === 'anal')
@@ -1264,14 +1360,18 @@ export function inferSceneEffects(params: {
 
   if (
     !eff.requiresOverClothes &&
+    !eff.adaptsOverDiaper &&
     !eff.requiresBottomOn &&
     !eff.requiresUnderwearOn &&
     (params.category === 'penetrative' ||
       params.category === 'oral' ||
-      ((/\{(penisintovagina|penisinvaginaaction|bothoralgen|recoraltarget|recinternal|recgen)\}|\{externalrubspot\} directly against\b/.test(
+      ((/\{(penisintovagina|penisinvaginaaction|bothoralgen|recoraltarget|recinternal|recgen|externalrubspot|rectip)\}|\{externalrubspot\} directly against\b/.test(
         lower
       ) ||
-        (/\{recmanualtarget\}/.test(lower) && !overOrThroughFabric)) &&
+        (/\{recmanualtarget\}/.test(lower) && !overOrThroughFabric) ||
+        /\b(dildo|glass[- ]wand|glass[- ]toy|anal[- ]beads|cock[- ]ring|silicone[- ]ring|stroker)\b/.test(
+          lower
+        )) &&
         !eff.requiresDiaper &&
         params.category !== 'abdl'))
   ) {
@@ -1279,32 +1379,76 @@ export function inferSceneEffects(params: {
   }
 
   if (
-    params.category === 'penetrative' ||
-    /\{(penisintovagina|penisinvaginaaction|bothoralgen|leadoraltarget|leadexternalrubspot)\}/.test(
-      lower
-    )
+    !eff.adaptsOverDiaper &&
+    (params.category === 'penetrative' ||
+      /\{(penisintovagina|penisinvaginaaction|bothoralgen|leadoraltarget|leadexternalrubspot)\}/.test(
+        lower
+      ))
   ) {
     eff.requiresExposedGenitalsLead = true;
   }
 
-  // Anal prep & impact/command cards can adapt cleanly with diaper over-padding or pull-down instructions
-  const isImpactLike =
-    params.category === 'impact' ||
-    (params.category === 'power_commands' &&
-      (params.tags.includes('Impact') ||
-        /\b(spank|spanks|spanking|open-palm|paddle|leather-paddle|flog|flogger|crop|cane|strikes?|swats?|smacks?)\b/.test(
-          lower
-        )));
+  // Oral, manual, penetrative, anal, toys & impact/command cards adapt cleanly with diaper/onesie access instructions
+  const isLowerToysCard =
+    params.category === 'toys' &&
+    (Boolean(eff.requiresBottomOff) ||
+      Boolean(eff.requiresUnderwearOff) ||
+      Boolean(eff.requiresExposedGenitals) ||
+      Boolean(eff.requiresExposedGenitalsLead) ||
+      /\b(butt|buttcheek|buttcheeks|thigh|thighs|anus|anal|perineum|groin|pelvis|hips|cock|penis|clit|vulva|vagina|vibrator|vibe|wand|bullet|dildo|anal[- ]?beads|cock[- ]?ring|silicone[- ]?ring|stroker|sleeve|recmanualtarget|recoraltarget|externalrubspot|rectip|recinternal)\b/.test(
+        lower
+      ));
+
+  const isDirectAccessCard =
+    params.category === 'anal' ||
+    params.category === 'oral' ||
+    params.category === 'penetrative' ||
+    isLowerToysCard ||
+    isImpactLike ||
+    Boolean(eff.requiresExposedGenitals) ||
+    Boolean(eff.requiresExposedGenitalsLead);
+
+  const isChestOnlyCard =
+    Boolean(eff.requiresTopOff) &&
+    !eff.requiresBottomOff &&
+    !eff.requiresUnderwearOff &&
+    !eff.requiresExposedGenitals &&
+    !eff.requiresExposedGenitalsLead &&
+    !targetsLowerBodyImpact &&
+    !/\b(butt|buttcheek|buttcheeks|thigh|thighs|anus|anal|perineum|groin)\b/.test(
+      lower
+    );
+
+  if (params.category === 'anal') {
+    delete eff.requiresNoDiaper;
+    delete eff.requiresNude;
+  }
 
   if (
     !eff.adaptsDiaperPullDown &&
-    (params.category === 'anal' || isImpactLike) &&
-    !eff.setsWrists &&
-    !/\b(bare from the waist down|completely nude|strapless saddle|hogtie)\b/.test(
-      lower
-    )
+    !eff.adaptsOverDiaper &&
+    !eff.requiresNoDiaper &&
+    !isChestOnlyCard &&
+    isDirectAccessCard &&
+    (params.category === 'anal' ||
+      !/\b(completely nude|without a stitch|naked from head to toe|both naked|strapless saddle|hogtie)\b/.test(
+        lower
+      ))
   ) {
     eff.adaptsDiaperPullDown = true;
+  }
+
+  // Higher-tier ABDL cards (Tiers 2-4) can dynamically diaper an undiapered partner unless they require wet diaper, onesie, plastic pants, or removing diaper
+  if (
+    params.category === 'abdl' &&
+    (params.intensity ?? 1) >= 2 &&
+    Boolean(eff.requiresDiaper) &&
+    !eff.requiresWetDiaper &&
+    !eff.requiresOnesie &&
+    !eff.requiresPlasticPants &&
+    !eff.clearsDiaper
+  ) {
+    eff.allowsDynamicDiaperPutOn = true;
   }
 
   // Silence / whisper-only / only-speak-when-asked rule with explicit short duration

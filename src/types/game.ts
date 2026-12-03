@@ -111,11 +111,9 @@ export type EquipId =
   | 'adult_pacifier'
   | 'baby_bottle'
   | 'baby_powder'
-  | 'rash_cream'
   | 'baby_wipes'
   | 'baby_oil'
   | 'onesie'
-  | 'bib'
   | 'baby_mittens'
   | 'plushie';
 
@@ -123,8 +121,7 @@ export type ClothingItemId =
   | 'cloth_top'
   | 'cloth_bottom'
   | 'cloth_underwear'
-  | 'cloth_bra'
-  | 'cloth_socks';
+  | 'cloth_bra';
 
 export type EquipGroup =
   | 'Clothing & Attire'
@@ -233,12 +230,10 @@ export interface SubThemeMeta {
   group?: string;
 }
 
-export type ScaleLevel = 1 | 2 | 3 | 4;
+export type ScaleLevel = 1 | 2 | 3 | 4 | 5;
 
 export interface PartnerScaleSettings {
   impactStrikes: ScaleLevel;
-  analPenetrationCount: ScaleLevel;
-  penetrativeThrustCount: ScaleLevel;
 }
 
 export interface PartnerComfortProfile {
@@ -285,6 +280,7 @@ export interface PartnerSceneState {
   onesieOn: boolean;
   plasticPantsOn?: boolean;
   chestHarnessOn?: boolean;
+  buttPlugOn?: boolean;
   posture: PostureKind;
   clothing: ClothingStage;
   clothesOn?: ClothingItemId[];
@@ -332,11 +328,14 @@ export interface SceneEffects {
   requiresSpeechLead?: boolean;
   requiresMobilityRec?: boolean;
   requiresOverClothes?: boolean;
+  requiresChestHarness?: boolean;
+  setsButtPlug?: boolean;
+  clearsButtPlug?: boolean;
+  requiresButtPlug?: boolean;
   requiresTopOn?: boolean;
   requiresBottomOn?: boolean;
   requiresUnderwearOn?: boolean;
   requiresBraOn?: boolean;
-  requiresSocksOn?: boolean;
   requiresAnyClothesOn?: boolean;
   requiresTopOff?: boolean;
   requiresBottomOff?: boolean;
@@ -345,6 +344,7 @@ export interface SceneEffects {
   requiresExposedGenitals?: boolean;
   requiresExposedGenitalsLead?: boolean;
   adaptsDiaperPullDown?: boolean;
+  adaptsOverDiaper?: boolean;
   requiresClampsOff?: boolean;
   requiresDiaper?: boolean;
   requiresDryDiaper?: boolean;
@@ -356,6 +356,7 @@ export interface SceneEffects {
   requiresBound?: boolean;
   requiresBlindfold?: boolean;
   requiresCollar?: boolean;
+  allowsDynamicDiaperPutOn?: boolean;
 }
 
 export interface ComboRule {
@@ -585,6 +586,19 @@ export interface VaultState {
     clearedRoomName: string;
     offeredRelicIds: VaultRelicId[];
     nextRoomIds: string[];
+  } | null;
+  pendingGateUndress?: {
+    partnerIndex: 0 | 1;
+    partnerName: string;
+    garmentId: ClothingItemId;
+    garmentLabel: string;
+    roomName: string;
+  } | null;
+  pendingRestraintSkip?: {
+    skippedPartnerIndex: 0 | 1;
+    skippedPartnerName: string;
+    actingPartnerName: string;
+    restraintReason: string;
   } | null;
 }
 

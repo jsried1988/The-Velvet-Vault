@@ -550,8 +550,6 @@ export function createDefaultEnabledSubThemes(): Record<SubThemeId, boolean> {
 export function createDefaultScaleSettings(): PartnerScaleSettings {
   return {
     impactStrikes: 2,
-    analPenetrationCount: 2,
-    penetrativeThrustCount: 2,
   };
 }
 
@@ -594,24 +592,8 @@ export const IMPACT_SCALE_LABELS: Record<ScaleLevel, { short: string; detail: st
   1: { short: 'Light', detail: '~3–5 strikes' },
   2: { short: 'Standard', detail: '~6–10 strikes' },
   3: { short: 'Firm', detail: '~10–15 strikes' },
-  4: { short: 'Intense', detail: '~14–22 strikes' },
-};
-
-export const ANAL_COUNT_SCALE_LABELS: Record<ScaleLevel, { short: string; detail: string }> = {
-  1: { short: 'Brief', detail: '~8–16 strokes' },
-  2: { short: 'Standard', detail: '~15–25 strokes' },
-  3: { short: 'Extended', detail: '~25–38 strokes' },
-  4: { short: 'Marathon', detail: '~35–50 strokes' },
-};
-
-export const PENETRATIVE_COUNT_SCALE_LABELS: Record<
-  ScaleLevel,
-  { short: string; detail: string }
-> = {
-  1: { short: 'Brief', detail: '~10–18 thrusts' },
-  2: { short: 'Standard', detail: '~20–30 thrusts' },
-  3: { short: 'Extended', detail: '~28–42 thrusts' },
-  4: { short: 'Marathon', detail: '~38–55 thrusts' },
+  4: { short: 'Heavy', detail: '~18–23 strikes' },
+  5: { short: 'Intense', detail: '~30–35 strikes' },
 };
 
 export function createDefaultPartnerComfort(

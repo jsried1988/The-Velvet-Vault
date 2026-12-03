@@ -90,6 +90,7 @@ export function buildCardsFromBlueprints(
         prompt: flag.prompt,
         category,
         tags: flag.tags,
+        intensity: tier,
         explicit: flag.sceneEffects,
       }),
     });
@@ -140,6 +141,7 @@ export function buildCardsFromBlueprints(
             prompt,
             category,
             tags: bp.tags,
+            intensity: tier,
             explicit: bp.sceneEffects,
           }),
         });

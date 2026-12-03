@@ -24,9 +24,9 @@ interface VaultPanelProps {
 const STREAK_LADDER = [
   { step: 1, bonus: 0 },
   { step: 2, bonus: 1 },
-  { step: 3, bonus: 2 },
-  { step: 4, bonus: 3 },
-  { step: 5, bonus: 5 },
+  { step: 3, bonus: 1 },
+  { step: 4, bonus: 2 },
+  { step: 5, bonus: 3 },
 ];
 
 export const VaultPanel: React.FC<VaultPanelProps> = ({
@@ -35,20 +35,23 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
   onPeekToken,
 }) => {
   const vault = session.vault;
-  const currentRoom = vault.nodes[vault.currentRoomId];
+  const leadProg = vault.partnerProgress[session.activePartnerIndex];
+  const currentRoom =
+    vault.nodes[leadProg?.currentRoomId ?? vault.currentRoomId] ??
+    vault.nodes[vault.currentRoomId];
 
-  if (!currentRoom) return null;
+  if (!currentRoom || !leadProg) return null;
 
   const streakBonus = getStreakBonusKeys(vault.streakSteps);
   const potTotal = vault.unbankedKeys + streakBonus;
-  const bigHaulThreshold = vault.relics.includes('master_keychain')
-    ? 6
+  const bigHaulThreshold = leadProg.relics.includes('master_keychain')
+    ? BIG_HAUL_THRESHOLD - 1
     : BIG_HAUL_THRESHOLD;
   const isBigHaul = potTotal >= bigHaulThreshold;
   const bankTotalWithBonus =
-    vault.unbankedKeys > 0 ? potTotal + (isBigHaul ? 1 : 0) : 0;
+    vault.unbankedKeys > 0 ? potTotal + (isBigHaul ? 2 : 0) : 0;
   const wouldCrackDoor =
-    vault.roomKeysBanked + bankTotalWithBonus >= currentRoom.lockTarget;
+    leadProg.keys + bankTotalWithBonus >= currentRoom.lockTarget;
   const canBank =
     vault.unbankedKeys > 0 && (potTotal >= BANK_MIN_KEYS || wouldCrackDoor);
 
@@ -57,7 +60,7 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
   const keySurgeCount = vault.tokenBag.filter((t) => t === 'key_surge').length;
   const sparkCount = vault.tokenBag.filter((t) => t === 'streak_spark').length;
   const breathCount = vault.tokenBag.filter((t) => t === 'calm_breath').length;
-  const hasSkeletonKey = vault.relics.includes('skeleton_key');
+  const hasSkeletonKey = leadProg.relics.includes('skeleton_key');
 
   const tumblerIndices = Array.from(
     { length: currentRoom.lockTarget },
@@ -65,7 +68,7 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
   );
   const previewEndIndex = Math.min(
     currentRoom.lockTarget,
-    vault.roomKeysBanked + bankTotalWithBonus
+    leadProg.keys + bankTotalWithBonus
   );
 
   const currentRoomTheme = CATEGORY_VISUALS[currentRoom.themeCategory];
@@ -107,7 +110,7 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
                 <KeyRound className="w-4 h-4 text-[#F4C653]" />
                 Vault Tumblers:{' '}
                 <span className="font-mono-tabular text-[#F4C653] text-sm">
-                  {vault.roomKeysBanked} / {currentRoom.lockTarget}
+                  {leadProg.keys} / {currentRoom.lockTarget}
                 </span>
               </span>
               {bankTotalWithBonus > 0 ? (
@@ -125,10 +128,10 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
             <div
               className="flex items-center gap-1"
               role="img"
-              aria-label={`${vault.roomKeysBanked} of ${currentRoom.lockTarget} lock tumblers engaged`}
+              aria-label={`${leadProg.keys} of ${currentRoom.lockTarget} lock tumblers engaged`}
             >
               {tumblerIndices.map((idx) => {
-                const isLocked = idx < vault.roomKeysBanked;
+                const isLocked = idx < leadProg.keys;
                 const isPending =
                   !isLocked && idx < previewEndIndex && bankTotalWithBonus > 0;
                 return (
@@ -240,12 +243,12 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
             {hasSkeletonKey && vault.turnStage !== 'ROOM_BREACHED' && (
               <button
                 type="button"
-                disabled={vault.peekUsedInRoom}
+                disabled={leadProg.peekUsedInRoom}
                 onClick={onPeekToken}
                 className="px-4 py-2.5 rounded-xl bg-[#1A3B31] border border-[#F4C653]/45 hover:border-[#F4C653] disabled:opacity-45 text-xs font-semibold text-[#FDF8F0] inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
               >
                 <Eye className="w-4 h-4 text-[#F4C653]" />
-                {vault.peekUsedInRoom ? 'Peeked This Room' : 'Peek Next Token'}
+                {leadProg.peekUsedInRoom ? 'Peeked This Room' : 'Peek Next Token'}
               </button>
             )}
             {vault.turnStage === 'CHOOSE_CARD' && vault.unbankedKeys > 0 ? (
@@ -273,7 +276,7 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
                   Big Haul Bonus at {bigHaulThreshold}+ Pot Keys
                 </div>
                 <div className="text-xs font-semibold text-[#F4C653] mt-0.5">
-                  +1 Free Key &amp; 0 Alarm Penalty
+                  +2 Bonus Keys &amp; 0 Alarm Penalty
                 </div>
               </div>
             )}
@@ -313,13 +316,13 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
         )}
 
         {/* Equipped Relics */}
-        {vault.relics.length > 0 && (
+        {leadProg.relics.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#CFE2DA] border-t border-white/12 pt-3">
             <span className="font-semibold text-[#F4C653] inline-flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5" />
               Equipped Relics:
             </span>
-            {vault.relics.map((id) => {
+            {leadProg.relics.map((id) => {
               const relic = VAULT_RELIC_BY_ID[id];
               return (
                 <span key={id} title={relic.description} className="text-[#FDF8F0]">

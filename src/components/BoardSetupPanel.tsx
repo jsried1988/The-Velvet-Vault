@@ -17,15 +17,12 @@ import {
   PartnerProfile,
   SessionLimits,
   SessionPace,
-  WarmUpCurve,
 } from '../types/game';
 import {
   buildVaultMap,
   createDefaultBoardConfig,
   getBoardLayoutOptions,
   getBoardLayoutSpec,
-  getRoomSpaceCounts,
-  getWarmUpCurve,
   PACE_LOCK_TARGETS,
   PAWN_COLOR_OPTIONS,
   PAWN_ICON_OPTIONS,
@@ -61,10 +58,8 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
 
   const enabledCats = MAIN_CATEGORIES.filter((c) => limits.enabledCategories[c.id]);
   const lockTargets = PACE_LOCK_TARGETS[pace];
-  const warmUpCurve = getWarmUpCurve({ ...limits, boardConfig: board });
-  const roomCounts = getRoomSpaceCounts(pace, warmUpCurve);
-  const spec = getBoardLayoutSpec(board.layout, pace, warmUpCurve);
-  const layoutOptions = getBoardLayoutOptions(pace, warmUpCurve);
+  const spec = getBoardLayoutSpec(board.layout, pace);
+  const layoutOptions = getBoardLayoutOptions(pace);
 
   const previewNodes = useMemo(
     () => buildVaultMap({ ...limits, boardConfig: board }, pace),
@@ -76,10 +71,6 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
 
   const setLayout = (layout: BoardLayoutStyle) => {
     onChangeBoard({ ...board, layout });
-  };
-
-  const setWarmUpCurve = (nextCurve: WarmUpCurve) => {
-    onChangeBoard({ ...board, warmUpCurve: nextCurve });
   };
 
   const setRoomTheme = (roomId: string, themeCategory: CategoryId) => {
@@ -131,37 +122,31 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
             roomId: 's1_foyer',
             label: 'Stage 1 · Grand Foyer',
             toll: lockTargets[0],
-            spaces: roomCounts[0],
           },
           {
             roomId: 's2_left',
             label: 'Stage 2 · Crimson Wing',
             toll: lockTargets[1],
-            spaces: roomCounts[1],
           },
           {
             roomId: 's2_right',
             label: 'Stage 2 · Golden Wing',
             toll: lockTargets[1],
-            spaces: roomCounts[1],
           },
           {
             roomId: 's3_left',
             label: 'Stage 3 · Crimson Suite',
             toll: lockTargets[2],
-            spaces: roomCounts[2],
           },
           {
             roomId: 's3_right',
             label: 'Stage 3 · Golden Suite',
             toll: lockTargets[2],
-            spaces: roomCounts[2],
           },
           {
             roomId: 's4_vault',
             label: 'Stage 4 · Inner Vault',
             toll: lockTargets[3],
-            spaces: roomCounts[3],
           },
         ]
       : [
@@ -169,25 +154,21 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
             roomId: 's1_foyer',
             label: 'Room 1 · Entrance',
             toll: lockTargets[0],
-            spaces: roomCounts[0],
           },
           {
             roomId: 's2_left',
             label: 'Room 2 · Escalation',
             toll: lockTargets[1],
-            spaces: roomCounts[1],
           },
           {
             roomId: 's3_left',
             label: 'Room 3 · Peak Desire',
             toll: lockTargets[2],
-            spaces: roomCounts[2],
           },
           {
             roomId: 's4_vault',
             label: 'Room 4 · Inner Vault',
             toll: lockTargets[3],
-            spaces: roomCounts[3],
           },
         ];
 
@@ -283,55 +264,6 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
               </button>
             );
           })}
-        </div>
-
-        {/* Warm-Up Curve Pacing Selector */}
-        <div className="mt-3.5 rounded-xl felt-inset border border-white/15 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-[#FDF8F0]">
-              Room Warm-Up Curve ({roomCounts.join(' · ')} Spaces)
-            </div>
-            <div className="text-[11px] text-[#B9D1C7]">
-              Adjust how quickly early rooms lead toward deeper late rooms
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 shrink-0">
-            {(
-              [
-                {
-                  id: 'quicker' as const,
-                  label: 'Quicker Warm-Up',
-                  counts: getRoomSpaceCounts(pace, 'quicker').join(' · '),
-                },
-                {
-                  id: 'longer' as const,
-                  label: 'Longer Warm-Up',
-                  counts: getRoomSpaceCounts(pace, 'longer').join(' · '),
-                },
-              ] as const
-            ).map((opt) => {
-              const active = warmUpCurve === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setWarmUpCurve(opt.id)}
-                  className={`px-3 py-2 rounded-lg border text-left transition-colors ${
-                    active
-                      ? 'bg-[#362717] border-[#F4C653] text-[#FDF8F0]'
-                      : 'bg-[#081C16] border-white/15 text-[#CFE2DA] hover:border-white/35'
-                  }`}
-                >
-                  <div className="text-xs font-semibold whitespace-nowrap">
-                    {opt.label}
-                  </div>
-                  <div className="font-mono-tabular text-[10px] text-[#F4C653] whitespace-nowrap">
-                    {opt.counts} spaces
-                  </div>
-                </button>
-              );
-            })}
-          </div>
         </div>
       </div>
 
@@ -496,7 +428,7 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
       {/* 4. Live Interactive 2D Illustrated Board + Room Category Editor */}
       <div>
         <div className="text-xs font-semibold text-[#F4C653] mb-2.5">
-          4. Board Preview, Room Themes &amp; Gate Tolls ({roomCounts.join(' · ')} Spaces Across 4 Rooms)
+          4. Board Preview, Room Themes &amp; Gate Tolls Across 4 Rooms
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-6 rounded-2xl game-board-panel border-2 border-[#E5B85C]/55 p-3.5 sm:p-4">
@@ -505,7 +437,6 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
               previewNodes={previewNodes}
               previewPartners={[partnerA, partnerB]}
               pace={pace}
-              warmUpCurve={warmUpCurve}
               onEditSpace={handleSpaceClick}
             />
             <p className="text-[11px] text-[#CFE2DA] text-center mt-2">
@@ -537,7 +468,7 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
                         </div>
                         <div className="font-mono-tabular text-[11px] text-[#FDF8F0] inline-flex items-center gap-1 mt-0.5">
                           <KeyRound className="w-3 h-3 text-[#F4C653]" />
-                          Gate Toll: {item.toll} Keys · {item.spaces} Spaces
+                          Gate Toll: {item.toll} Keys
                         </div>
                       </div>
                     </div>

@@ -287,6 +287,18 @@ export const ANAL_CARDS: ActionCard[] = [
         prompt:
           '{lead} coats {leadPos} index finger generously with personal lube, lets {rec} exhale slowly while easing gently just to the first knuckle inside {recPos} anus, and holds totally steady while stroking {recManualTarget} with {leadPos} other slick hand for ninety seconds.',
       },
+      {
+        title: 'Starter Two-Bead Anal Tease',
+        tags: ['Anal', 'Toys', 'Tease'],
+        cost: 3,
+        durationSec: 105,
+        desireGain: 4,
+        climaxGain: 3,
+        coolDownDelta: 0,
+        requiredItems: ['anal_beads'],
+        prompt:
+          '{lead} coats small graduated anal beads generously in warm personal lube, rests {rec} on {pos} side over a bath towel, and eases only the first two petite beads gently inside {recPos} relaxed anus on slow exhales while kissing {pos} shoulders and hips.',
+      },
     ]
   ),
 
@@ -590,6 +602,18 @@ export const ANAL_CARDS: ActionCard[] = [
         coolDownDelta: 0,
         prompt:
           '{lead} eases a generously lubricated silicone butt plug cleanly into {recPos} relaxed anus until snug, then kneels between {recPos} open thighs to alternate sixty seconds of deep oral suction on {recOralTarget} with intense bullet vibrator pressure right on {externalRubSpot} while gently rocking the plug base.',
+      },
+      {
+        title: 'Full-String Anal Beads & Climax Pull',
+        tags: ['Anal', 'Toys', 'Penetrative'],
+        cost: 8,
+        durationSec: 165,
+        desireGain: 5,
+        climaxGain: 7,
+        coolDownDelta: 0,
+        requiredItems: ['anal_beads'],
+        prompt:
+          '{lead} relaxes {recPos} anus thoroughly with generous personal lube and eases five graduated anal beads steadily inside before driving 25 deep thrusts of {penisIntoVagina} (or firm manual glides on {recManualTarget}). As intensity peaks, {lead} draws the anal beads out one slow bead at a time.',
       },
     ]
   ),

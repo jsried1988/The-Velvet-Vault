@@ -5,11 +5,9 @@ import {
   MARKET_CARDS,
 } from '../data/cards';
 import {
-  ANAL_COUNT_SCALE_LABELS,
   createDefaultScaleSettings,
   IMPACT_SCALE_LABELS,
   isPartnerComfortableWithCard,
-  PENETRATIVE_COUNT_SCALE_LABELS,
   SUB_THEMES_BY_CATEGORY,
 } from '../data/comfort';
 import {
@@ -36,7 +34,7 @@ interface PartnerComfortPanelProps {
   onCopyFromOther: () => void;
 }
 
-const SCALE_LEVELS: ScaleLevel[] = [1, 2, 3, 4];
+const SCALE_LEVELS: ScaleLevel[] = [1, 2, 3, 4, 5];
 
 export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
   partner,
@@ -166,18 +164,6 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
         'Scales open-hand spanks, paddle strikes, flogger sweeps, and crop taps.',
       labels: IMPACT_SCALE_LABELS,
     },
-    {
-      field: 'analPenetrationCount',
-      title: 'Anal Penetration Strokes',
-      subtitle: 'Scales thrust and stroke counts in anal penetration prompts.',
-      labels: ANAL_COUNT_SCALE_LABELS,
-    },
-    {
-      field: 'penetrativeThrustCount',
-      title: 'Vaginal Thrust Count',
-      subtitle: 'Scales stroke and thrust counts during penetrative positions.',
-      labels: PENETRATIVE_COUNT_SCALE_LABELS,
-    },
   ];
 
   return (
@@ -260,10 +246,10 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
             Activity Intensity for {partnerName}
           </span>
           <span className="text-xs text-[#A8C4BA]">
-            Dynamically adjusts strike &amp; thrust counts
+            Dynamically adjusts impact strike counts
           </span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 max-w-2xl gap-3">
           {scaleControls.map((ctrl) => {
             const currentLevel = scales[ctrl.field];
             return (
@@ -286,7 +272,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                 <div
                   role="group"
                   aria-label={`${ctrl.title} for ${partnerName}`}
-                  className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
+                  className="grid grid-cols-2 sm:grid-cols-5 gap-1.5"
                 >
                   {SCALE_LEVELS.map((lvl) => {
                     const active = currentLevel === lvl;
