@@ -187,6 +187,7 @@ export const ABDL_CARDS: ActionCard[] = [
         desireGain: 4,
         climaxGain: 3,
         coolDownDelta: 0,
+        requiredItems: ['adult_diapers', 'onesie'],
         sceneEffects: { requiresDiaper: true, requiresOnesie: true },
         openings: [
           '{lead} runs warm hands down {recPos} onesie-covered hips and presses the heel of one palm squarely over the snapped crotch padding.',
@@ -312,13 +313,14 @@ export const ABDL_CARDS: ActionCard[] = [
         desireGain: 4,
         climaxGain: 2,
         coolDownDelta: 0,
+        requiredItems: ['adult_diapers', 'adult_pacifier'],
         sceneEffects: { requiresDiaper: true, setsPacifier: true },
         openings: [
           '{lead} places a clean adult pacifier into diapered {recPos} mouth as {rec} kneels neatly beside stacked pillows.',
-          '{lead} rests diapered {rec} comfortably back against pillows hugging a soft plushie against {pos} chest, keeping {pos} hands tucked and an adult pacifier in {pos} mouth.',
+          '{lead} rests diapered {rec} comfortably back against pillows hugging a soft plushie against {pos} chest, keeping {pos} hands tucked and an adult pacifier placed in {pos} mouth.',
           '{lead} checks comfort warmly while diapered {rec} sucks softly on {pos} adult pacifier and keeps hands at {pos} sides.',
-          '{lead} sits right before kneeling, diapered {rec} holding a warm baby bottle beside the nightstand.',
-          '{lead} cups diapered {recPos} chin softly upward as {sub} hold{s} an adult pacifier quietly between {pos} lips.',
+          '{lead} sits right before kneeling, diapered {rec} after tucking a clean adult pacifier into {pos} mouth beside a warm baby bottle.',
+          '{lead} cups diapered {recPos} chin softly upward as {rec} sucks on an adult pacifier quietly between {pos} lips.',
         ],
         actions: [
           '{lead} commands clearly: "Keep that pacifier in your mouth and hands flat on your thighs—don’t make a sound past it while I tease your chest and neck for ninety seconds."',
@@ -492,6 +494,32 @@ export const ABDL_CARDS: ActionCard[] = [
           '{lead} tucks a soft plushie beside restrained, diapered {recPos} shoulder and whispers softly: "You can’t untape a single thing yourself—just breathe deeply and feel every touch."',
         ],
       },
+      {
+        titlePrefixes: ['Waistband-Edge', 'Leg-Cuff', 'Padding-Pressed', 'Slick-Flap', 'Nursery-Brink'],
+        titleNouns: ['Stroke', 'Edge', 'Tease', 'Hold', 'Build'],
+        tags: ['ABDL', 'Manual', 'Tease'],
+        cost: 5,
+        durationSec: 120,
+        desireGain: 4,
+        climaxGain: 5,
+        coolDownDelta: 0,
+        requiredItems: ['adult_diapers', 'personal_lube'],
+        sceneEffects: { requiresDiaper: true },
+        openings: [
+          '{lead} settles diapered {rec} high on stacked pillows with knees spread wide and warms generous personal lube between {leadPos} fingers.',
+          '{lead} kneads diapered {recPos} hips firmly down into the mattress, sliding two slick thumbs just inside the front waistband edge.',
+          '{lead} straddles diapered {recPos} bare thighs, pinning both thighs open while warming slick fingers right above the crinkly front panel.',
+          '{lead} parts diapered {recPos} knees wide on the mattress edge and slips two lubricated fingers neatly past the ruffled leg gather.',
+          '{lead} drapes one forearm across diapered {recPos} belly while coating {leadPos} fingertips in warm personal lube.',
+        ],
+        actions: [
+          '{lead} works rapid, slick manual strokes along {recManualTarget} directly under the diaper padding for forty-five seconds, stopping right on peak edge while pressing heavy palm warmth down over the shell.',
+          '{lead} alternates thirty seconds of intense over-diaper grinding over {externalRubSpot} with thirty seconds of slick finger stroking tucked right inside the leg cuff.',
+          '{lead} brings diapered {rec} straight to the brink twice using slick fingers under the waistband edge, sealing the front panel tight for ten breathless seconds each pause.',
+          '{lead} pairs relentless manual rhythm on {recManualTarget} under the diaper front with hard thigh squeezing and breathless praise against {recPos} neck.',
+          '{lead} sustains heavy over-padding pressure and direct slick-finger edging across {recTip} for two full minutes while watching every tremor.',
+        ],
+      },
     ]
   ),
 
@@ -590,7 +618,13 @@ export const ABDL_CARDS: ActionCard[] = [
         desireGain: 5,
         climaxGain: 6,
         coolDownDelta: 0,
-        sceneEffects: { setsDiaper: 'padded_thick', setsOnesie: true, setsWrists: 'mitts' },
+        requiredItems: ['adult_diapers', 'plastic_pants', 'onesie', 'baby_mittens', 'adult_pacifier', 'baby_bottle'],
+        sceneEffects: {
+          setsDiaper: 'padded_thick',
+          setsPlasticPants: true,
+          setsOnesie: true,
+          setsWrists: 'mitts',
+        },
         openings: [
           '{lead} puts {rec} into full nursery gear: double-padded thick diaper, plastic pants, snap-crotch onesie, soft baby mittens, and adult pacifier—plus a warm baby bottle bedside.',
           '{lead} dresses {rec} completely in a double-padded thick diaper, plastic waterproof pants, cotton onesie, soft mittens, and adult pacifier while cradling {obj} beside a warm baby bottle.',

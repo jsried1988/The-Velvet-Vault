@@ -297,7 +297,7 @@ export function isCardCompatibleWithPartnerStates(
   recState?: PartnerSceneState,
   activeTrap?: VaultTrap | null,
   _options?: { allowClothingRemoval?: boolean }
-): { compatible: boolean; reason?: string } {
+): { compatible: boolean; reason?: string; softClothingPrep?: boolean } {
   const eff = card.sceneEffects;
   if (!eff) return { compatible: true };
 
@@ -597,42 +597,34 @@ export function isCardCompatibleWithPartnerStates(
   if (eff.requiresOverClothes && !eff.adaptsOverDiaper && !recHasCoverLayer) {
     return { compatible: false, reason: 'Receiver is already undressed' };
   }
-  if (eff.requiresAnyClothesOn && !recHasCoverLayer) {
-    return { compatible: false, reason: 'Receiver is already completely undressed' };
+  if (eff.requiresAnyClothesOn) {
+    if (
+      eff.removesClothes?.includes('cloth_top') &&
+      !recClothes.includes('cloth_top') &&
+      !recClothes.includes('cloth_bra')
+    ) {
+      return {
+        compatible: false,
+        reason: 'Upper-body clothing has already been removed',
+      };
+    }
+    if (!recHasCoverLayer) {
+      return {
+        compatible: false,
+        reason: 'Receiver is already completely undressed',
+      };
+    }
   }
 
   if (
-    eff.requiresTopOff &&
-    !eff.removesClothes?.includes('cloth_top') &&
-    !eff.removesClothes?.includes('cloth_bra') &&
-    (recClothes.includes('cloth_top') || recClothes.includes('cloth_bra'))
+    eff.requiresNude &&
+    (recClothes.length > 0 ||
+      recCoveredByAbdl ||
+      (leadState &&
+        ((leadState.clothesOn?.length ?? 0) > 0 ||
+          Boolean(leadState.diapered || leadState.onesieOn || leadState.plasticPantsOn))))
   ) {
-    return { compatible: false, reason: 'Upper-body clothing is still on' };
-  }
-  if (
-    eff.requiresBottomOff &&
-    !eff.removesClothes?.includes('cloth_bottom') &&
-    recClothes.includes('cloth_bottom')
-  ) {
-    return { compatible: false, reason: 'Pants / Skirt are still on' };
-  }
-  if (
-    eff.requiresUnderwearOff &&
-    !eff.removesClothes?.includes('cloth_underwear') &&
-    recClothes.includes('cloth_underwear')
-  ) {
-    return { compatible: false, reason: 'Underwear is still on' };
-  }
-  if (
-    eff.requiresExposedGenitals &&
-    !eff.removesClothes?.includes('cloth_bottom') &&
-    !eff.removesClothes?.includes('cloth_underwear') &&
-    (recClothes.includes('cloth_bottom') || recClothes.includes('cloth_underwear'))
-  ) {
-    return { compatible: false, reason: 'Lower-body clothing is still on' };
-  }
-  if (eff.requiresNude && (recClothes.length > 0 || recCoveredByAbdl)) {
-    return { compatible: false, reason: 'Requires receiver to be completely undressed first' };
+    return { compatible: false, reason: 'Requires both partners to be completely undressed first' };
   }
 
   if (eff.requiresWristsBound && recState.wristsBound === 'none') {
@@ -707,7 +699,69 @@ export function isCardCompatibleWithPartnerStates(
     return { compatible: false, reason: 'No diaper currently worn' };
   }
 
+  // Receiver clothing-layer checks (placed after all hard scene checks so softClothingPrep
+  // only flags pure receiver undressing that applySceneStateToPrompt auto-instructs)
+  const canAutoStripRecClothes =
+    card.category !== 'abdl' &&
+    !eff.adaptsOverDiaper &&
+    !eff.requiresOverClothes &&
+    !eff.removesClothes?.length;
+
+  if (
+    eff.requiresTopOff &&
+    !eff.removesClothes?.includes('cloth_top') &&
+    !eff.removesClothes?.includes('cloth_bra') &&
+    (recClothes.includes('cloth_top') || recClothes.includes('cloth_bra'))
+  ) {
+    return {
+      compatible: false,
+      reason: 'Upper-body clothing is still on',
+      softClothingPrep: canAutoStripRecClothes,
+    };
+  }
+  if (
+    eff.requiresBottomOff &&
+    !eff.removesClothes?.includes('cloth_bottom') &&
+    recClothes.includes('cloth_bottom')
+  ) {
+    return {
+      compatible: false,
+      reason: 'Pants / Skirt are still on',
+      softClothingPrep: canAutoStripRecClothes && !recCoveredByAbdl,
+    };
+  }
+  if (
+    eff.requiresUnderwearOff &&
+    !eff.removesClothes?.includes('cloth_underwear') &&
+    recClothes.includes('cloth_underwear')
+  ) {
+    return {
+      compatible: false,
+      reason: 'Underwear is still on',
+      softClothingPrep: canAutoStripRecClothes && !recCoveredByAbdl,
+    };
+  }
+  if (
+    eff.requiresExposedGenitals &&
+    !eff.removesClothes?.includes('cloth_bottom') &&
+    !eff.removesClothes?.includes('cloth_underwear') &&
+    (recClothes.includes('cloth_bottom') || recClothes.includes('cloth_underwear'))
+  ) {
+    return {
+      compatible: false,
+      reason: 'Lower-body clothing is still on',
+      softClothingPrep: canAutoStripRecClothes && !recCoveredByAbdl,
+    };
+  }
+
   return { compatible: true };
+}
+
+export function isHardSceneConflict(compat: {
+  compatible: boolean;
+  softClothingPrep?: boolean;
+}): boolean {
+  return !compat.compatible && !compat.softClothingPrep;
 }
 
 export function applySceneEffectsToPartnerState(
@@ -870,19 +924,20 @@ export function applySceneEffectsToPartnerState(
     !eff.requiresOverClothes &&
     !eff.removesClothes?.length &&
     !eff.setsDiaper &&
-    !isDynamicDiaperPutOn &&
-    !prev.diapered
+    !isDynamicDiaperPutOn
   ) {
     if (eff.requiresTopOff) {
       nextClothesOn = nextClothesOn.filter(
         (id) => id !== 'cloth_top' && id !== 'cloth_bra'
       );
     }
-    if (eff.requiresBottomOff) {
-      nextClothesOn = nextClothesOn.filter((id) => id !== 'cloth_bottom');
-    }
-    if (eff.requiresUnderwearOff) {
-      nextClothesOn = nextClothesOn.filter((id) => id !== 'cloth_underwear');
+    if (!prev.diapered) {
+      if (eff.requiresBottomOff) {
+        nextClothesOn = nextClothesOn.filter((id) => id !== 'cloth_bottom');
+      }
+      if (eff.requiresUnderwearOff) {
+        nextClothesOn = nextClothesOn.filter((id) => id !== 'cloth_underwear');
+      }
     }
   }
 
@@ -1252,16 +1307,27 @@ export function dealThreeVaultChoices(params: {
       ? receiverStrict
       : anyPartnerStrict.length > 0
       ? anyPartnerStrict
-      : allAllowed.filter((c) => {
-          const eff = c.sceneEffects;
-          if (!eff) return true;
-          if ((recState.isMuted || recState.hasPacifier) && eff.requiresSpeechRec) return false;
-          if ((leadState.isMuted || leadState.hasPacifier) && eff.requiresSpeechLead) return false;
-          if (recState.blindfolded && eff.requiresSightRec) return false;
-          if (leadState.blindfolded && eff.requiresSightLead) return false;
-          return true;
-        });
+      : allAllowed.filter(
+          (c) =>
+            !isHardSceneConflict(
+              isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap)
+            )
+        );
 
+  if (rawPool.length === 0) {
+    rawPool = allAllowed.filter((c) => {
+      const eff = c.sceneEffects;
+      if (!eff) return true;
+      if ((recState.isMuted || recState.hasPacifier) && eff.requiresSpeechRec) return false;
+      if ((leadState.isMuted || leadState.hasPacifier) && eff.requiresSpeechLead) return false;
+      if (recState.blindfolded && eff.requiresSightRec) return false;
+      if (leadState.blindfolded && eff.requiresSightLead) return false;
+      if (eff.requiresDiaper && !recState.diapered && !eff.allowsDynamicDiaperPutOn) return false;
+      if (eff.requiresOnesie && !recState.onesieOn) return false;
+      if (eff.requiresPlasticPants && !recState.plasticPantsOn) return false;
+      return true;
+    });
+  }
   if (rawPool.length === 0) rawPool = allAllowed;
 
   // Never deal cards from the Aftercare & Rekindle category during the main board game
@@ -1343,42 +1409,11 @@ export function dealThreeVaultChoices(params: {
       c.tags.includes('Restraint') ||
       c.tags.includes('Kissing'));
 
-  // 1. Room Match card — ALWAYS matches room.themeCategory
-  const isNonClothingStateSafe = (c: ActionCard): boolean => {
-    const eff = c.sceneEffects;
-    if (!eff) return true;
-    if (leadState.blindfolded && eff.requiresSightLead) return false;
-    if ((leadState.isMuted || leadState.hasPacifier) && eff.requiresSpeechLead) return false;
-    if (leadState.wristsBound !== 'none' && eff.requiresFreeHandsLead) return false;
-    if ((recState.blindfolded || activeTrap?.id === 'trap_blindfold') && eff.requiresSightRec) {
-      return false;
-    }
-    if ((recState.isMuted || recState.hasPacifier || activeTrap?.id === 'trap_silence') && eff.requiresSpeechRec) {
-      return false;
-    }
-    if (activeTrap?.id === 'trap_eye_lock' && eff.setsBlindfold) return false;
-    if (recState.wristsBound !== 'none' && eff.setsWrists) return false;
-    if (
-      eff.requiresFreeHandsRec &&
-      (activeTrap?.id === 'trap_hands_off' ||
-        recState.wristsBound === 'back' ||
-        recState.wristsBound === 'overhead' ||
-        recState.wristsBound === 'mitts')
-    ) {
-      return false;
-    }
-    if (recState.anklesBound && (eff.setsAnkles || eff.requiresMobilityRec)) return false;
-    if (recState.blindfolded && eff.setsBlindfold) return false;
-    if (recState.collared && eff.setsCollar) return false;
-    if (recState.clampsOn && eff.setsClamps) return false;
-    if (recState.buttPlugOn && eff.setsButtPlug) return false;
-    if (eff.requiresButtPlug && !recState.buttPlugOn) return false;
-    if (eff.requiresDiaper && !recState.diapered && !eff.allowsDynamicDiaperPutOn) return false;
-    if (eff.requiresWetDiaper && (!recState.diapered || !recState.diaperWet)) return false;
-    if (eff.requiresDryDiaper && recState.diaperWet) return false;
-    if (eff.clearsDiaper && !eff.setsDiaper && !recState.diapered) return false;
-    return true;
-  };
+  // 1. Room Match card — matches room.themeCategory while NEVER violating non-clothing scene prerequisites
+  const isNonClothingStateSafe = (c: ActionCard): boolean =>
+    !isHardSceneConflict(
+      isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap)
+    );
 
   const pickThemeCardFrom = (source: ActionCard[]): ActionCard | undefined =>
     (hasSpeechBlock
@@ -1432,30 +1467,12 @@ export function dealThreeVaultChoices(params: {
         isNonClothingStateSafe(c)
     )
   );
-  const lastResortThemePool = shuffleArray(
-    ALL_PLAYABLE_CARDS.filter(
-      (c) =>
-        c.category === room.themeCategory &&
-        !limits.blockedCardIds.includes(c.id) &&
-        !c.requiredItems?.some((itemId) => limits.availableItems[itemId] === false) &&
-        isNonClothingStateSafe(c)
-    )
-  );
-  const absoluteThemePool = shuffleArray(
-    ALL_PLAYABLE_CARDS.filter(
-      (c) =>
-        c.category === room.themeCategory &&
-        !limits.blockedCardIds.includes(c.id)
-    )
-  );
 
   const roomMatchCard =
     pickThemeCardFrom(shuffledPool) ??
     pickThemeCardFrom(strictCompatibleAll) ??
     pickThemeCardFrom(relaxedClothingReceiver) ??
     pickThemeCardFrom(relaxedClothingAny) ??
-    pickThemeCardFrom(lastResortThemePool) ??
-    pickThemeCardFrom(absoluteThemePool) ??
     pickBest((c) => c.intensity === roomTier, 'random') ??
     pickBest((c) => c.intensity <= roomTier, 'higher') ??
     pickBest(() => true, 'random');
@@ -1600,6 +1617,15 @@ export function selectVaultChoice(
   if (vault.turnStage !== 'CHOOSE_CARD') return session;
   const chosen = vault.currentChoices.find((c) => c.uid === choiceUid);
   if (!chosen) return session;
+
+  const receiverIndex: 0 | 1 = session.activePartnerIndex === 0 ? 1 : 0;
+  const compat = isCardCompatibleWithPartnerStates(
+    chosen.card,
+    session.partnerStates[session.activePartnerIndex],
+    session.partnerStates[receiverIndex],
+    vault.activeTrap
+  );
+  if (isHardSceneConflict(compat)) return session;
 
   return {
     ...session,
@@ -1794,12 +1820,14 @@ export function dealFreshVaultChoices(session: GameSession): GameSession {
         session.limits,
         session.partners
       ).allowed &&
-      isCardCompatibleWithPartnerStates(
-        c.card,
-        leadState,
-        recState,
-        vault.activeTrap
-      ).compatible
+      !isHardSceneConflict(
+        isCardCompatibleWithPartnerStates(
+          c.card,
+          leadState,
+          recState,
+          vault.activeTrap
+        )
+      )
   );
 
   let nextFreeSwaps = vault.freeSwapsLeftInTurn ?? 0;

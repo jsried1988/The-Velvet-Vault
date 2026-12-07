@@ -386,7 +386,7 @@ export const ANAL_CARDS: ActionCard[] = [
         ],
       },
       {
-        titlePrefixes: ['Curved-Glass', 'Glass-Wand', 'Lubed-Wand', 'Measured-Depth', 'Steady'],
+        titlePrefixes: ['Curved-Glass', 'Glass-Wand', 'Slick-Glass', 'Measured-Depth', 'Steady'],
         titleNouns: ['Anal Glide', 'Thrusts', 'Sweep', 'Fill', 'Press'],
         tags: ['Anal', 'Toys'],
         cost: 5,
@@ -543,7 +543,7 @@ export const ANAL_CARDS: ActionCard[] = [
         ],
       },
       {
-        titlePrefixes: ['Rim-to-Depth', 'Wand-and-Tongue', 'Oral-Anal', 'Prostate-Peak', 'Relentless'],
+        titlePrefixes: ['Rim-to-Depth', 'Glass-and-Tongue', 'Oral-Anal', 'Prostate-Peak', 'Relentless'],
         titleNouns: ['Circuit', 'Bliss', 'Climax', 'Focus', 'Run'],
         tags: ['Anal', 'Oral', 'Toys'],
         cost: 7,

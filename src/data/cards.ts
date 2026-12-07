@@ -136,10 +136,37 @@ export const INTENSITY_TIERS: IntensityMeta[] = [
 ];
 
 function enrichCard(card: ActionCard): ActionCard {
-  const reqItems = inferRequiredItemsFromPrompt(
-    card.prompt,
-    card.requiredItems
+  const sceneEffects = inferSceneEffects({
+    prompt: card.prompt,
+    category: card.category,
+    tags: card.tags,
+    intensity: card.intensity,
+    explicit: card.sceneEffects,
+  });
+  const reqSet = new Set(
+    inferRequiredItemsFromPrompt(card.prompt, card.requiredItems)
   );
+  if (
+    sceneEffects.requiresDiaper ||
+    sceneEffects.setsDiaper ||
+    sceneEffects.requiresWetDiaper ||
+    sceneEffects.requiresDryDiaper
+  ) {
+    reqSet.add('adult_diapers');
+  }
+  if (sceneEffects.requiresOnesie || sceneEffects.setsOnesie) {
+    reqSet.add('onesie');
+  }
+  if (sceneEffects.requiresPlasticPants || sceneEffects.setsPlasticPants) {
+    reqSet.add('plastic_pants');
+  }
+  if (sceneEffects.setsPacifier) {
+    reqSet.add('adult_pacifier');
+  }
+  if (sceneEffects.requiresButtPlug || sceneEffects.setsButtPlug) {
+    reqSet.add('butt_plug');
+  }
+  const reqItems = Array.from(reqSet);
   return {
     ...card,
     requiredItems: reqItems,
@@ -153,13 +180,7 @@ function enrichCard(card: ActionCard): ActionCard {
     mutualComfort:
       card.mutualComfort ??
       inferMutualComfort({ category: card.category, prompt: card.prompt }),
-    sceneEffects: inferSceneEffects({
-      prompt: card.prompt,
-      category: card.category,
-      tags: card.tags,
-      intensity: card.intensity,
-      explicit: card.sceneEffects,
-    }),
+    sceneEffects,
   };
 }
 

@@ -53,7 +53,7 @@ export const CONNECTION_CARDS: ActionCard[] = [
       openings: [
         '{lead} tilts {recPos} chin slightly upward using two fingertips.',
         '{lead} brushes hair aside from the nape of {recPos} neck with knuckles.',
-        '{lead} pulls {rec} closer by the waistband without breaking eye contact.',
+        '{lead} pulls {rec} closer by the hips without breaking eye contact.',
         '{lead} turns {recPos} face gently toward {lead} as {sub} sit{s} on the edge of the bed.',
         '{lead} cradles both sides of {recPos} jaw softly between warm palms.',
       ],
@@ -108,16 +108,16 @@ export const CONNECTION_CARDS: ActionCard[] = [
       openings: [
         '{lead} has {rec} close {pos} eyes and rest both arms palms-up at {pos} sides.',
         '{lead} stands beside {rec} while {sub} sit{s} on the bed edge with ankles uncrossed.',
-        '{lead} and {rec} sit hip-to-hip with thighs touching and shirts pushed slightly aside.',
+        '{lead} and {rec} sit hip-to-hip with thighs touching side-by-side.',
         '{lead} gently lifts one of {recPos} hands and turns the inner wrist upward.',
         '{lead} kneels beside the bed with fingertips hovering half an inch above {recPos} ribs.',
       ],
       actions: [
         '{lead} trails the backs of fingernails softly up {recPos} inner forearm to the elbow crook and back.',
-        '{lead} traces slow figure-eights across the side of {recPos} ribs and waist over or under {pos} shirt.',
+        '{lead} traces slow figure-eights across the side of {recPos} ribs and waist with slow, unhurried trails.',
         '{lead} draws three long, barely-touching lines from {recPos} knee to upper outer thigh without grabbing.',
         '{lead} circles the sensitive hollow of each of {recPos} palms slowly with one fingertip while kissing {pos} shoulder.',
-        '{lead} runs light fingertips from the nape of {recPos} neck down the center of {pos} spine over fabric.',
+        '{lead} runs light fingertips from the nape of {recPos} neck down the center of {pos} spine.',
       ],
     },
     {
@@ -138,7 +138,7 @@ export const CONNECTION_CARDS: ActionCard[] = [
       },
       openings: [
         '{lead} takes {recPos} dominant hand and presses {pos} palm flat over {leadPos} ribs.',
-        '{lead} stands close enough to {rec} that belts or waistbands brush with every breath.',
+        '{lead} stands close enough to {rec} that chests brush lightly with every breath.',
         '{lead} slides fingers through {recPos} hair at the crown and holds gently.',
         '{lead} catches the hem of {recPos} top with both hands while holding steady eye contact.',
         '{lead} wraps both arms around {recPos} lower back and pulls {pos} hips flush.',
@@ -233,11 +233,11 @@ export const CONNECTION_CARDS: ActionCard[] = [
         coolDownDelta: -1,
       },
       openings: [
-        '{lead} and {rec} undress from the waist up (or fully) and lie chest-to-chest lengthwise.',
+        '{lead} and {rec} undress from the waist up and lie chest-to-chest lengthwise.',
         '{lead} and {rec} sit face-to-face with legs wrapped around each other’s lower backs.',
-        '{lead} and {rec} stand bare-skinned beside the bed with arms interlocked.',
+        '{lead} and {rec} stand bare-chested beside the bed with arms interlocked.',
         '{lead} hovers inches above reclined {rec}, brushing bare chests lightly.',
-        '{lead} spoons closely bare-skinned behind {rec} with knees tucked together.',
+        '{lead} spoons closely bare-chested behind {rec} with knees tucked together.',
       ],
       actions: [
         '{lead} and {rec} slide bare chests slowly side-to-side so nipples and skin brush with steady warmth for ninety seconds.',
@@ -409,7 +409,7 @@ export const CONNECTION_CARDS: ActionCard[] = [
       openings: [
         '{lead} warms lotion or body-safe oil between palms and smooths it across {recPos} chest and stomach.',
         '{lead} coats both palms generously in warm oil and kneels straddling {recPos} lower thighs.',
-        '{lead} has {rec} lie on {pos} back with hips resting comfortably on a towel.',
+        '{lead} has {rec} lie comfortably across a towel on the mattress.',
         '{lead} pours a thin ribbon of warm oil along {recPos} lower back and spreads it down {pos} buttcheeks.',
         '{lead} oils {leadPos} own chest and stomach lightly before pressing flush against {recPos} bare back.',
       ],

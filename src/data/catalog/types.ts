@@ -58,10 +58,37 @@ export function buildCardsFromBlueprints(
   let seq = 1;
 
   for (const flag of flagships) {
-    const reqItems = inferRequiredItemsFromPrompt(
-      flag.prompt,
-      flag.requiredItems
+    const sceneEffects = inferSceneEffects({
+      prompt: flag.prompt,
+      category,
+      tags: flag.tags,
+      intensity: tier,
+      explicit: flag.sceneEffects,
+    });
+    const reqSet = new Set<EquipId>(
+      inferRequiredItemsFromPrompt(flag.prompt, flag.requiredItems)
     );
+    if (
+      sceneEffects.requiresDiaper ||
+      sceneEffects.setsDiaper ||
+      sceneEffects.requiresWetDiaper ||
+      sceneEffects.requiresDryDiaper
+    ) {
+      reqSet.add('adult_diapers');
+    }
+    if (sceneEffects.requiresOnesie || sceneEffects.setsOnesie) {
+      reqSet.add('onesie');
+    }
+    if (sceneEffects.requiresPlasticPants || sceneEffects.setsPlasticPants) {
+      reqSet.add('plastic_pants');
+    }
+    if (sceneEffects.setsPacifier) {
+      reqSet.add('adult_pacifier');
+    }
+    if (sceneEffects.requiresButtPlug || sceneEffects.setsButtPlug) {
+      reqSet.add('butt_plug');
+    }
+    const reqItems = Array.from(reqSet);
     cards.push({
       id: `${category}_t${tier}_f${seq}`,
       title: flag.title,
@@ -86,13 +113,7 @@ export function buildCardsFromBlueprints(
       mutualComfort:
         flag.mutualComfort ??
         inferMutualComfort({ category, prompt: flag.prompt }),
-      sceneEffects: inferSceneEffects({
-        prompt: flag.prompt,
-        category,
-        tags: flag.tags,
-        intensity: tier,
-        explicit: flag.sceneEffects,
-      }),
+      sceneEffects,
     });
     seq += 1;
   }
@@ -112,7 +133,37 @@ export function buildCardsFromBlueprints(
 
         const costOffset = (i + j) % 2 === 0 ? 0 : 1;
         const durationOffset = ((i + j) % 3) * 15;
-        const reqItems = inferRequiredItemsFromPrompt(prompt, bp.requiredItems);
+        const sceneEffects = inferSceneEffects({
+          prompt,
+          category,
+          tags: bp.tags,
+          intensity: tier,
+          explicit: bp.sceneEffects,
+        });
+        const reqSet = new Set<EquipId>(
+          inferRequiredItemsFromPrompt(prompt, bp.requiredItems)
+        );
+        if (
+          sceneEffects.requiresDiaper ||
+          sceneEffects.setsDiaper ||
+          sceneEffects.requiresWetDiaper ||
+          sceneEffects.requiresDryDiaper
+        ) {
+          reqSet.add('adult_diapers');
+        }
+        if (sceneEffects.requiresOnesie || sceneEffects.setsOnesie) {
+          reqSet.add('onesie');
+        }
+        if (sceneEffects.requiresPlasticPants || sceneEffects.setsPlasticPants) {
+          reqSet.add('plastic_pants');
+        }
+        if (sceneEffects.setsPacifier) {
+          reqSet.add('adult_pacifier');
+        }
+        if (sceneEffects.requiresButtPlug || sceneEffects.setsButtPlug) {
+          reqSet.add('butt_plug');
+        }
+        const reqItems = Array.from(reqSet);
 
         cards.push({
           id: `${category}_t${tier}_b${bIdx + 1}_${bpSeq}`,
@@ -137,13 +188,7 @@ export function buildCardsFromBlueprints(
           }),
           mutualComfort:
             bp.mutualComfort ?? inferMutualComfort({ category, prompt }),
-          sceneEffects: inferSceneEffects({
-            prompt,
-            category,
-            tags: bp.tags,
-            intensity: tier,
-            explicit: bp.sceneEffects,
-          }),
+          sceneEffects,
         });
 
         bpSeq += 1;

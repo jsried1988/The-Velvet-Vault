@@ -688,10 +688,10 @@ export function inferSubThemesFromCard(params: {
     set.add('nipple_clamps_pins');
   }
   if (
-    /\b(spank|spanks|spanking|open palm|open-palm|palm strike|palm strikes)\b/.test(
+    items.has('open_hand') ||
+    /\b(spank|spanks|spanked|spanking|open palm|open-palm|palm strike|palm strikes|palm spanks?|butt[- ]slaps?|thigh[- ]slaps?|hand[- ]spanks?)\b/.test(
       lower
-    ) &&
-    params.category !== 'abdl'
+    )
   ) {
     set.add('hand_spanking');
   }
@@ -699,7 +699,7 @@ export function inferSubThemesFromCard(params: {
     set.add('controlled_biting');
   }
   if (
-    /\b(hair pull|hair-pull|pulls? .*hair|tugs? (?:firmly|sharply) on .*hair|grips? (?:a (?:firm |generous )?handful of )?.*hair)\b/.test(
+    /\b(hair pull|hair-pull|pulls? .*hair|tugs? (?:firmly|sharply) on .*hair|grips? (?:a (?:firm |generous )?handful of )?.*hair|(?:gathers?|gathering)[^.]*\bhandful of hair|by the hair)\b/.test(
       lower
     )
   ) {
@@ -851,9 +851,14 @@ export function inferSubThemesFromCard(params: {
       if (set.size === 0) set.add('external_vibrators');
       break;
     case 'abdl':
-      if (/\b(spank|paddle|thuds? across \{recpos\} diapered)\b/.test(lower)) {
+      if (
+        /\b(spank|spanks|spanking|open[- ]palm|butt[- ]slaps?|paddle|thuds? across \{recpos\} diapered)\b/.test(
+          lower
+        )
+      ) {
         set.add('diaper_spanking');
-      } else if (
+      }
+      if (
         /\{(recOralTarget|penisIntoVagina)\}|\b(diaper-aside|unfastens one side|folded-down)\b/i.test(
           params.prompt
         )

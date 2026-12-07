@@ -198,6 +198,104 @@ function buildAnatomyTokens(lead: PartnerProfile, receiver: PartnerProfile) {
   };
 }
 
+function buildQuotedAnatomyTokens(lead: PartnerProfile, receiver: PartnerProfile) {
+  const recAnat: AnatomyType = getPartnerAnatomy(receiver);
+  const leadAnat: AnatomyType = getPartnerAnatomy(lead);
+
+  const recGen = recAnat === 'penis' ? 'penis' : 'vagina and vulva';
+
+  const recOralTarget =
+    recAnat === 'penis'
+      ? 'the head and shaft of your penis and testicles'
+      : 'your clitoris, labia, and vaginal entrance';
+
+  const leadOralTarget =
+    leadAnat === 'penis'
+      ? 'the head and shaft of my penis and testicles'
+      : 'my clitoris, labia, and vaginal entrance';
+
+  const recManualTarget =
+    recAnat === 'penis'
+      ? 'your penis and testicles'
+      : 'your clitoris, vulva, and vaginal opening';
+
+  const leadManualTarget =
+    leadAnat === 'penis'
+      ? 'my penis and testicles'
+      : 'my clitoris, vulva, and vaginal opening';
+
+  const recTip =
+    recAnat === 'penis' ? 'the sensitive head of your penis' : 'your clitoris';
+
+  const externalRubSpot =
+    recAnat === 'penis'
+      ? 'the underside head and shaft of your penis'
+      : 'your clitoris';
+
+  const leadExternalRubSpot =
+    leadAnat === 'penis' ? 'the underside head of my penis' : 'my clitoris';
+
+  const recInternal =
+    recAnat === 'penis'
+      ? 'one lubricated finger pressing firmly along your perineum behind your testicles'
+      : 'two lubricated fingers curled steadily against the front wall inside your vagina';
+
+  const analPenetrator =
+    leadAnat === 'penis'
+      ? 'my lubricated penis'
+      : 'a slender lubricated strap-on dildo (or two lubricated fingers)';
+
+  let penisIntoVagina: string;
+  let penisInVaginaAction: string;
+  let penetratingNoun: string;
+
+  if (leadAnat === 'penis' && recAnat === 'vagina') {
+    penisIntoVagina = 'my penis inside your vagina';
+    penisInVaginaAction = 'I slide my penis slowly and deeply into your vagina';
+    penetratingNoun = 'my penis thrusting steadily inside your vagina';
+  } else if (leadAnat === 'vagina' && recAnat === 'penis') {
+    penisIntoVagina = 'your penis inside my vagina';
+    penisInVaginaAction = 'I lower my vagina slowly down over your erect penis';
+    penetratingNoun = 'your penis thrusting steadily inside my vagina';
+  } else if (leadAnat === 'vagina' && recAnat === 'vagina') {
+    penisIntoVagina = 'two lubricated fingers (or a strap-on/dildo) inside your vagina';
+    penisInVaginaAction =
+      'I slide two lubricated fingers (or a smooth dildo) slowly into your vagina';
+    penetratingNoun = 'lubricated fingers or a smooth dildo inside your vagina';
+  } else {
+    penisIntoVagina =
+      'my lubricated penis gliding between your pressed thighs (or slow lubricated anal penetration if mutually desired)';
+    penisInVaginaAction =
+      'I glide my lubricated penis slowly between your pressed thighs (or ease carefully into your lubricated anus if agreed)';
+    penetratingNoun =
+      'my lubricated penis gliding between your thighs (or steady anal strokes if agreed)';
+  }
+
+  const bothOralGen =
+    leadAnat === recAnat
+      ? recAnat === 'penis'
+        ? 'each other’s penises and testicles'
+        : 'each other’s clitorises, labia, and vaginal entrances'
+      : 'each other’s genitals (penis and vulva/clitoris)';
+
+  return {
+    recGen,
+    recOralTarget,
+    leadOralTarget,
+    recManualTarget,
+    leadManualTarget,
+    recTip,
+    externalRubSpot,
+    leadExternalRubSpot,
+    recInternal,
+    analPenetrator,
+    penisIntoVagina,
+    penisInVaginaAction,
+    penetratingNoun,
+    bothOralGen,
+  };
+}
+
 const WORD_TO_NUM: Record<string, number> = {
   two: 2,
   three: 3,
@@ -387,8 +485,48 @@ export function personalizePrompt(
   const r = getPronounForms(recPronouns);
   const l = getPronounForms(leadPronouns);
   const anat = buildAnatomyTokens(lead, receiver);
+  const quotedAnat = buildQuotedAnatomyTokens(lead, receiver);
 
-  let text = rawPrompt;
+  const replaceDialogueSegment = (segment: string): string =>
+    segment
+      .replaceAll('{lead}', leadName)
+      .replaceAll('{leadPos}', 'my')
+      .replaceAll('{leadPosPron}', 'my')
+      .replaceAll('{leadSub}', 'I')
+      .replaceAll('{leadObj}', 'me')
+      .replaceAll('{rec}', recName)
+      .replaceAll('{recPos}', 'your')
+      .replaceAll('{sub}', 'you')
+      .replaceAll('{Sub}', 'You')
+      .replaceAll('{obj}', 'you')
+      .replaceAll('{Obj}', 'You')
+      .replaceAll('{pos}', 'your')
+      .replaceAll('{Pos}', 'Your')
+      .replaceAll('{poss}', 'yours')
+      .replaceAll('{refl}', 'yourself')
+      .replaceAll('{is}', 'are')
+      .replaceAll('{has}', 'have')
+      .replaceAll('{does}', 'do')
+      .replaceAll('{s}', '')
+      .replaceAll('{es}', '')
+      .replaceAll('{recGen}', quotedAnat.recGen)
+      .replaceAll('{recOralTarget}', quotedAnat.recOralTarget)
+      .replaceAll('{leadOralTarget}', quotedAnat.leadOralTarget)
+      .replaceAll('{recManualTarget}', quotedAnat.recManualTarget)
+      .replaceAll('{leadManualTarget}', quotedAnat.leadManualTarget)
+      .replaceAll('{recTip}', quotedAnat.recTip)
+      .replaceAll('{externalRubSpot}', quotedAnat.externalRubSpot)
+      .replaceAll('{leadExternalRubSpot}', quotedAnat.leadExternalRubSpot)
+      .replaceAll('{recInternal}', quotedAnat.recInternal)
+      .replaceAll('{analPenetrator}', quotedAnat.analPenetrator)
+      .replaceAll('{penisIntoVagina}', quotedAnat.penisIntoVagina)
+      .replaceAll('{penisInVaginaAction}', quotedAnat.penisInVaginaAction)
+      .replaceAll('{penetratingNoun}', quotedAnat.penetratingNoun)
+      .replaceAll('{bothOralGen}', quotedAnat.bothOralGen);
+
+  let text = rawPrompt
+    .replace(/"([^"]+)"/g, (_m, inner: string) => `"${replaceDialogueSegment(inner)}"`)
+    .replace(/“([^”]+)”/g, (_m, inner: string) => `“${replaceDialogueSegment(inner)}”`);
 
   text = text
     .replaceAll('{lead}', leadName)
@@ -430,56 +568,7 @@ export function personalizePrompt(
     .replace(/\bYour partner['’]s\b/g, recPossessive)
     .replace(/\byour partner['’]s\b/g, recPossessive)
     .replace(/\bYour partner\b/g, recName)
-    .replace(/\byour partner\b/g, recName)
-    .replace(/\bThemselves\b/g, r.refl)
-    .replace(/\bthemselves\b/g, r.refl)
-    .replace(/\bboth of them\b/gi, '__BOTH_OF_THEM__')
-    .replace(/\bbetween them\b/gi, '__BETWEEN_THEM__')
-    .replace(/\beach of them\b/gi, '__EACH_OF_THEM__')
-    .replace(/\bBoth of their\b/g, '__BOTH_OF_THEIR_CAP__')
-    .replace(/\bboth of their\b/g, '__both_of_their__')
-    .replace(/\bThey are\b/g, `${r.Sub} ${r.is}`)
-    .replace(/\bthey are\b/g, `${r.sub} ${r.is}`)
-    .replace(/\bThey['’]re\b/g, `${r.Sub} ${r.is}`)
-    .replace(/\bthey['’]re\b/g, `${r.sub} ${r.is}`)
-    .replace(/\bThey have\b/g, `${r.Sub} ${r.has}`)
-    .replace(/\bthey have\b/g, `${r.sub} ${r.has}`)
-    .replace(/\bThey don['’]t\b/g, `${r.Sub} ${r.does}n’t`)
-    .replace(/\bthey don['’]t\b/g, `${r.sub} ${r.does}n’t`)
-    .replace(/\bThey do\b/g, `${r.Sub} ${r.does}`)
-    .replace(/\bthey do\b/g, `${r.sub} ${r.does}`)
-    .replace(
-      /\b(They|they)\s+(stay|hold|keep|sit|kneel|lie|stand|lean|arch|gasp|breathe|whisper|ask|count|tell|move|squirm|want|feel|cannot|can’t|can't|look|set|ride|climb|plant|wrap|rest|press|grip|close|open|get|lose|make|say|drop|pull|push|take|give|start|stop|freeze|wait|must|may|only)\b/g,
-      (_m, subj: string, verb: string) => {
-        const mappedSubj = subj === 'They' ? r.Sub : r.sub;
-        if (recPronouns === 'they') return `${mappedSubj} ${verb}`;
-        if (
-          verb === 'cannot' ||
-          verb === 'can’t' ||
-          verb === "can't" ||
-          verb === 'must' ||
-          verb === 'may' ||
-          verb === 'only'
-        ) {
-          return `${mappedSubj} ${verb}`;
-        }
-        if (verb === 'arch' || verb === 'push') return `${mappedSubj} ${verb}es`;
-        return `${mappedSubj} ${verb}s`;
-      }
-    )
-    .replace(/\bTheir\b/g, r.Pos)
-    .replace(/\btheir\b/g, r.pos)
-    .replace(/\bTheirs\b/g, r.poss)
-    .replace(/\btheirs\b/g, r.poss)
-    .replace(/\bThem\b/g, r.Obj)
-    .replace(/\bthem\b/g, r.obj)
-    .replace(/\bThey\b/g, r.Sub)
-    .replace(/\bthey\b/g, r.sub)
-    .replace(/__BOTH_OF_THEM__/g, 'both of them')
-    .replace(/__BETWEEN_THEM__/g, 'between them')
-    .replace(/__EACH_OF_THEM__/g, 'each of them')
-    .replace(/__BOTH_OF_THEIR_CAP__/g, 'Both of their')
-    .replace(/__both_of_their__/g, 'both of their');
+    .replace(/\byour partner\b/g, recName);
 
   if (scales) {
     text = applyImpactStrikeScaling(text, scales.impactStrikes);
@@ -697,7 +786,6 @@ export function applySceneStateToPrompt(
   // If a Room Match fallback card requires bare skin while clothing is still worn, instruct removing those layers first
   if (
     recState &&
-    !recAbdl &&
     card.category !== 'abdl' &&
     !card.sceneEffects?.adaptsOverDiaper &&
     !card.sceneEffects?.requiresOverClothes &&
@@ -709,14 +797,21 @@ export function applySceneStateToPrompt(
       if (recClothes.includes('cloth_top')) neededLabels.push('shirt/top');
       if (recClothes.includes('cloth_bra')) neededLabels.push('bra');
     }
-    if (card.sceneEffects?.requiresBottomOff && recClothes.includes('cloth_bottom')) {
-      neededLabels.push('pants/skirt');
-    }
-    if (
-      card.sceneEffects?.requiresUnderwearOff &&
-      recClothes.includes('cloth_underwear')
-    ) {
-      neededLabels.push('underwear');
+    if (!recAbdl) {
+      if (
+        (card.sceneEffects?.requiresBottomOff ||
+          card.sceneEffects?.requiresExposedGenitals) &&
+        recClothes.includes('cloth_bottom')
+      ) {
+        neededLabels.push('pants/skirt');
+      }
+      if (
+        (card.sceneEffects?.requiresUnderwearOff ||
+          card.sceneEffects?.requiresExposedGenitals) &&
+        recClothes.includes('cloth_underwear')
+      ) {
+        neededLabels.push('underwear');
+      }
     }
     if (neededLabels.length > 0) {
       const listJoined =
@@ -792,19 +887,61 @@ export function applySceneStateToPrompt(
     }
 
     if (recLowerClothed) {
+      const leadClothes = leadState?.clothesOn ?? [];
+      const leadLowerClothed = leadState
+        ? leadClothes.includes('cloth_bottom') || leadClothes.includes('cloth_underwear')
+        : true;
+      const leadAbdlHere = Boolean(
+        leadState && (leadState.diapered || leadState.onesieOn || leadState.plasticPantsOn)
+      );
+      const leadPossHere = possessiveName(lead?.name.trim() || 'Partner A');
+      const escapedLeadPoss = escapeRegExp(leadPossHere);
+      const recHasBottom = recClothes.includes('cloth_bottom');
+      const recUnderwearOnly = !recHasBottom && recClothes.includes('cloth_underwear');
+      const layerNoun = recUnderwearOnly ? 'underwear' : 'clothes';
+
+      const leadHasTop = leadState ? leadClothes.includes('cloth_top') : true;
+
       let text = workingPrompt
-        .replace(/\bright through (?:clothing|soft underwear or trousers)\b/gi, 'right through clothes')
+        .replace(
+          new RegExp(`\\bstraddles one of ${escapedLeadPoss} bent knees over (?:soft fabric|clothes)\\b`, 'gi'),
+          !leadLowerClothed && !leadAbdlHere
+            ? recUnderwearOnly
+              ? `straddles one of ${leadPossHere} bare bent knees in ${r.pos} underwear`
+              : `straddles one of ${leadPossHere} bare bent knees`
+            : `straddles one of ${leadPossHere} bent knees over ${layerNoun}`
+        )
+        .replace(
+          new RegExp(`\\bup and down ${escapedLeadPoss} sides through clothes\\b`, 'gi'),
+          leadHasTop ? `up and down ${leadPossHere} sides through clothes` : `up and down ${leadPossHere} bare sides`
+        )
+        .replace(/\bright through (?:clothes|clothing|soft underwear or trousers)\b/gi, `right through ${layerNoun}`)
         .replace(
           new RegExp(`\\bthrough ${escapedPoss} underwear or trousers\\b`, 'gi'),
-          'through clothes'
+          `through ${layerNoun}`
         )
         .replace(
           new RegExp(`\\bover ${escapedPoss} underwear or trousers\\b`, 'gi'),
-          'over clothes'
+          `over ${layerNoun}`
         )
-        .replace(/\bthrough (?:clothing|thin underwear|soft underwear|thin fabric|fabric|soft layers)\b/gi, 'through clothes')
-        .replace(/\bover (?:clothing|soft fabric|fabric)\b/gi, 'over clothes')
-        .replace(/\bclothed or underwear-clad pelvises\b/gi, 'clothed pelvises');
+        .replace(/\bthrough (?:clothes|clothing|thin underwear|soft underwear|thin fabric|fabric|soft layers)\b/gi, `through ${layerNoun}`)
+        .replace(/\bover (?:clothes|clothing|soft fabric|fabric)\b/gi, `over ${layerNoun}`)
+        .replace(
+          /\bclothed or underwear-clad pelvises\b/gi,
+          recUnderwearOnly ? 'underwear-clad pelvises' : 'clothed pelvises'
+        )
+        .replace(
+          /\bclothed pelvises\b/gi,
+          recUnderwearOnly ? 'underwear-clad pelvises' : 'clothed pelvises'
+        )
+        .replace(
+          /\bclothed buttcheeks\b/gi,
+          recUnderwearOnly ? 'underwear-clad buttcheeks' : 'clothed buttcheeks'
+        )
+        .replace(
+          new RegExp(`\\bdrapes clothed ${escapedName}\\b`, 'gi'),
+          recUnderwearOnly ? `drapes ${recName} in ${r.pos} underwear` : `drapes clothed ${recName}`
+        );
 
       if (!recUpperClothed) {
         text = text
@@ -895,53 +1032,97 @@ export function applySceneStateToPrompt(
       );
     }
 
-    const preClauses: string[] = [];
-    const postClauses: string[] = [];
-    const tailClauses: string[] = [];
-
-    if (needsRecPullDown && recState) {
-      const recDesc = buildAbdlLayerDescriptions(recState, recPossessive);
-      const prepJoined = recDesc.prepSteps.join(', ');
-      const restoreJoined = recDesc.restoreParts.join(' and ');
-      const isInsertableOrOiledToy =
+    const recIsLowTierExternalToy =
+      Boolean(needsRecPullDown) &&
+      card.category === 'toys' &&
+      card.intensity <= 2 &&
+      !(
         card.tags.includes('Penetrative') ||
         /\b(dildo|glass[- ]?wand|glass[- ]?toy|anal[- ]?beads|butt[- ]?plug|cock[- ]?ring|stroker[- ]?sleeve|stroker|massage[- ]?oil|body[- ]?oil|warm[- ]?oil|massage[- ]?candle|lotion|inside|insert(?:s|ed|ing)?|internal)\b/i.test(
           card.prompt
-        );
-      const isLowTierExternalToy =
-        card.category === 'toys' && card.intensity <= 2 && !isInsertableOrOiledToy;
+        )
+      );
 
-      if (isLowTierExternalToy) {
-        tailClauses.push(
-          `Since ${recName} is wearing ${recDesc.layerWithArticle}, glide and press the toy directly through ${recDesc.layerWithArticle} without unfastening.`
-        );
-      } else if (recState.diapered && recState.diaperOpen) {
-        preClauses.push(
-          `since ${recPossessive} ${recDesc.layerWithoutArticle} is already unfastened/open, lower it cleanly down out of the way`
-        );
-        postClauses.push(
-          `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
-        );
-      } else {
-        preClauses.push(
-          `since ${recName} is wearing ${recDesc.layerWithArticle}, ${prepJoined} (lowering it down out of the way for direct access)`
-        );
-        postClauses.push(
-          `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
-        );
-      }
+    if (recIsLowTierExternalToy && recState && !needsLeadPullDown) {
+      const recDesc = buildAbdlLayerDescriptions(recState, recPossessive);
+      return appendAutoUntieIfNeeded(
+        `${text} Since ${recName} is wearing ${recDesc.layerWithArticle}, glide and press the toy directly through ${recDesc.layerWithArticle} without unfastening.`
+      );
     }
 
-    if (needsLeadPullDown && leadState) {
+    const preClauses: string[] = [];
+    const postClauses: string[] = [];
+
+    if (needsRecPullDown && needsLeadPullDown && recState && leadState) {
+      const recDesc = buildAbdlLayerDescriptions(recState, recPossessive);
       const leadDesc = buildAbdlLayerDescriptions(leadState, leadPossessive);
-      const leadPrepJoined = leadDesc.prepSteps.join(', ');
-      const leadRestoreJoined = leadDesc.restoreParts.join(' and ');
-      preClauses.push(
-        `since ${leadName} is wearing ${leadDesc.layerWithArticle}, ${leadPrepJoined} (lowering it down for access)`
-      );
-      postClauses.push(
-        `Refasten ${leadPossessive} ${leadRestoreJoined} afterward.`
-      );
+      const bothPlainDiapers =
+        recState.diapered &&
+        !recState.onesieOn &&
+        !recState.plasticPantsOn &&
+        !recState.diaperOpen &&
+        !recState.diaperWet &&
+        leadState.diapered &&
+        !leadState.onesieOn &&
+        !leadState.plasticPantsOn &&
+        !leadState.diaperOpen &&
+        !leadState.diaperWet;
+
+      if (bothPlainDiapers) {
+        preClauses.push(
+          `since both ${recName} and ${leadName} are wearing diapers, both need to pull their diapers down out of the way first`
+        );
+        postClauses.push('Pull both diapers back up and refasten cleanly afterward.');
+      } else {
+        const recPrep = recDesc.prepSteps.join(', ');
+        const leadPrep = leadDesc.prepSteps.join(', ');
+        preClauses.push(
+          `since both ${recName} and ${leadName} are wearing diapers/padding, both need to pull them down out of the way first (${recName}: ${recPrep}; ${leadName}: ${leadPrep})`
+        );
+        postClauses.push(
+          `Pull both back up and refasten ${recPossessive} ${recDesc.restoreParts.join(' and ')} and ${leadPossessive} ${leadDesc.restoreParts.join(' and ')} cleanly afterward.`
+        );
+      }
+    } else {
+      if (needsRecPullDown && recState) {
+        const recDesc = buildAbdlLayerDescriptions(recState, recPossessive);
+        const prepJoined = recDesc.prepSteps.join(', ');
+        const restoreJoined = recDesc.restoreParts.join(' and ');
+
+        if (recState.diapered && recState.diaperOpen) {
+          preClauses.push(
+            `since ${recPossessive} ${recDesc.layerWithoutArticle} is already unfastened/open, pull it cleanly down out of the way first`
+          );
+          postClauses.push(
+            `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
+          );
+        } else {
+          preClauses.push(
+            `since ${recName} is wearing ${recDesc.layerWithArticle}, ${prepJoined} cleanly out of the way first`
+          );
+          postClauses.push(
+            `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
+          );
+        }
+      }
+
+      if (needsLeadPullDown && leadState) {
+        const leadDesc = buildAbdlLayerDescriptions(leadState, leadPossessive);
+        const leadPrepJoined = leadDesc.prepSteps.join(', ');
+        const leadRestoreJoined = leadDesc.restoreParts.join(' and ');
+        if (leadState.diapered && leadState.diaperOpen) {
+          preClauses.push(
+            `since ${leadPossessive} ${leadDesc.layerWithoutArticle} is already unfastened/open, pull it cleanly down out of the way first`
+          );
+        } else {
+          preClauses.push(
+            `since ${leadName} is wearing ${leadDesc.layerWithArticle}, ${leadPrepJoined} cleanly out of the way first`
+          );
+        }
+        postClauses.push(
+          `Pull it back up and refasten ${leadPossessive} ${leadRestoreJoined} cleanly afterward.`
+        );
+      }
     }
 
     let combined = text;
@@ -950,9 +1131,6 @@ export function applySceneStateToPrompt(
     }
     if (postClauses.length > 0) {
       combined = `${combined} ${postClauses.join(' ')}`;
-    }
-    if (tailClauses.length > 0) {
-      combined = `${combined} ${tailClauses.join(' ')}`;
     }
 
     return appendAutoUntieIfNeeded(combined);
@@ -1196,7 +1374,7 @@ export function getSceneContinuityNote(
   }
 
   if (recState.clampsOn && !eff?.clearsClamps) {
-    notes.push(`Keep gentle nipple clips on (check 2-minute comfort)`);
+    notes.push(`Keep nipple clips on (check 2-minute comfort)`);
   }
 
   if (recState.isMuted && !eff?.clearsSilent) {

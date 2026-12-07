@@ -40,6 +40,7 @@ import {
   getCategoryLabel,
   isCardAllowedForReceiver,
   isCardCompatibleWithPartnerStates,
+  isHardSceneConflict,
   isPartnerRestrained,
 } from '../utils/engine';
 import {
@@ -421,12 +422,14 @@ export const TableView: React.FC<TableViewProps> = ({
         session.limits,
         session.partners
       ).allowed &&
-      isCardCompatibleWithPartnerStates(
-        c.card,
-        leadState,
-        recState,
-        vault.activeTrap
-      ).compatible
+      !isHardSceneConflict(
+        isCardCompatibleWithPartnerStates(
+          c.card,
+          leadState,
+          recState,
+          vault.activeTrap
+        )
+      )
   );
   const redealCost = !anyCardPlayable ? 0 : freeSwaps > 0 ? 1 : 2;
   const canRedealAll = redealCost === 0 || totalKeysAvailable >= redealCost;
@@ -903,6 +906,7 @@ export const TableView: React.FC<TableViewProps> = ({
                         recState,
                         vault.activeTrap
                       );
+                      const hardConflict = isHardSceneConflict(compat);
                       const comfortCheck = isCardAllowedForReceiver(
                         choice.card,
                         receiverIndex,
@@ -910,19 +914,21 @@ export const TableView: React.FC<TableViewProps> = ({
                         session.partners
                       );
                       const isBlocked = !comfortCheck.allowed;
-                      const isCardUnplayable = isBlocked || !compat.compatible;
+                      const isCardUnplayable = isBlocked || hardConflict;
                       const canSwapCard =
-                        isCardUnplayable ||
+                        isBlocked ||
+                        !compat.compatible ||
                         freeSwaps > 0 ||
                         totalKeysAvailable >= 1;
 
-                      const swapLabel = isCardUnplayable
-                        ? 'Swap (Free)'
-                        : freeSwaps > 0
-                        ? 'Swap (Free)'
-                        : totalKeysAvailable >= 1
-                        ? 'Swap (-1K)'
-                        : 'Swap (0K)';
+                      const swapLabel =
+                        isBlocked || !compat.compatible
+                          ? 'Swap (Free)'
+                          : freeSwaps > 0
+                          ? 'Swap (Free)'
+                          : totalKeysAvailable >= 1
+                          ? 'Swap (-1K)'
+                          : 'Swap (0K)';
 
                       return (
                         <PlayingCard
@@ -937,14 +943,20 @@ export const TableView: React.FC<TableViewProps> = ({
                           recSceneState={recState}
                           leadSceneState={leadState}
                           compatibilityHint={
-                            compat.compatible ? null : compat.reason
+                            hardConflict ? compat.reason : null
                           }
                           comfortConflictHint={
                             comfortCheck.allowed ? null : comfortCheck.reason
                           }
-                          disabled={isBlocked}
+                          disabled={isCardUnplayable}
                           onSelect={() => onSelectChoice(choice.uid)}
-                          primaryLabel={isBlocked ? 'Blocked' : 'Play Card'}
+                          primaryLabel={
+                            isBlocked
+                              ? 'Blocked'
+                              : hardConflict
+                              ? 'Conflict'
+                              : 'Play Card'
+                          }
                           onSecondaryAction={() => onSwapSingleChoice(choice.uid)}
                           secondaryLabel={swapLabel}
                           secondaryDisabled={!canSwapCard}

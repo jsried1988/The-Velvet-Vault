@@ -1148,7 +1148,7 @@ export const POWER_COMMANDS_CARDS: ActionCard[] = [
         ],
         actions: [
           '{lead} commands collared {rec}: "Keep both hands behind your back and focus every breath on {leadOralTarget} while I count out loud to thirty."',
-          '{lead} drives deep, commanding strokes with {penisIntoVagina} while ordering {rec} to say aloud exactly how much they want permission to climax.',
+          '{lead} drives deep, commanding strokes with {penisIntoVagina} while ordering {rec} to say aloud exactly how much {sub} want{s} permission to climax.',
           '{lead} brings {rec} straight to the brink with slick fingers on {recManualTarget}—halting instantly whenever {rec} forgets to ask permission first.',
           '{lead} holds firm pressure at {recPos} collar while whispering explicit praise ("Look how obediently you take every stroke for me") through intense edging.',
           '{lead} grants explosive permission on the final ten-second countdown—keeping eyes locked until {rec} trembles.',
