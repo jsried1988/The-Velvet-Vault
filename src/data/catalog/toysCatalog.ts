@@ -9,7 +9,7 @@ export const TOYS_CARDS: ActionCard[] = [
     [
       {
         titlePrefixes: ['Featherlight', 'Silk-Scarf', 'Warm-Brush', 'Satin', 'Soft-Prop'],
-        titleNouns: ['Sweep', 'Trace', 'Tickle', 'Trail', 'Glide'],
+        titleNouns: ['Sweep', 'Trace', 'Tickle', 'Trail', 'Drift'],
         tags: ['Toys', 'Sensory'],
         cost: 1,
         durationSec: 60,
@@ -64,7 +64,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Chilled', 'Warm-Metal', 'Crystal', 'Polished', 'Smooth-Stone'],
-        titleNouns: ['Glide', 'Touch', 'Sweep', 'Roll', 'Press'],
+        titleNouns: ['Slide', 'Touch', 'Skim', 'Roll', 'Press'],
         tags: ['Toys', 'Sensory'],
         cost: 2,
         durationSec: 60,
@@ -88,7 +88,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Rumble-Test', 'Over-Cloth', 'Low-Buzz', 'Pulse-Prop', 'External'],
-        titleNouns: ['Buzz', 'Hum', 'Tease', 'Vibration', 'Sweep'],
+        titleNouns: ['Buzz', 'Hum', 'Tease', 'Vibration', 'Purr'],
         tags: ['Toys', 'Tease'],
         cost: 2,
         durationSec: 60,
@@ -221,7 +221,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Still-Hold', 'Pinned-Bullet', 'Hands-Placed', 'Steady-Buzz', 'Tested'],
-        titleNouns: ['Self-Hold', 'Toy Anchor', 'Hum Focus', 'Breath Check', 'Tease'],
+        titleNouns: ['Self-Hold', 'Toy Anchor', 'Hum Focus', 'Breath Check', 'Stillness'],
         tags: ['Toys', 'Sensory', 'Tease'],
         cost: 3,
         durationSec: 90,
@@ -271,7 +271,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Nipple-Tease', 'Clamped-Soft', 'Pinch-Prop', 'Tassel', 'Sensory-Clip'],
-        titleNouns: ['Tug', 'Warmth', 'Release', 'Sweep', 'Focus'],
+        titleNouns: ['Tug', 'Warmth', 'Release', 'Flutter', 'Focus'],
         tags: ['Toys', 'Sensory', 'Tease'],
         cost: 4,
         durationSec: 90,
@@ -411,7 +411,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Show-and-Watch', 'Guided', 'Voyeur', 'Close-View', 'Mirrored'],
-        titleNouns: ['Toy Solo', 'Demonstration', 'Focus', 'Tease', 'Control'],
+        titleNouns: ['Toy Solo', 'Demonstration', 'Focus', 'Show', 'View'],
         tags: ['Toys', 'Eye Contact', 'Tease'],
         cost: 5,
         durationSec: 105,
@@ -467,7 +467,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Cock-Ring', 'Sleeve-Guided', 'Textured', 'Dual-Gear', 'Amplified'],
-        titleNouns: ['Hold', 'Boost', 'Ride', 'Stroke', 'Focus'],
+        titleNouns: ['Clasp', 'Boost', 'Ride', 'Press', 'Lock'],
         tags: ['Toys', 'Penetrative'],
         cost: 5,
         durationSec: 135,
@@ -492,7 +492,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Remote-Control', 'Hands-Free', 'Guided-Buzz', 'Surprise-Pulse', 'Stealth'],
-        titleNouns: ['Tease', 'Control', 'Spike', 'Hold', 'Play'],
+        titleNouns: ['Tease', 'Control', 'Spike', 'Anchor', 'Play'],
         tags: ['Toys', 'Power', 'Sensory'],
         cost: 5,
         durationSec: 120,
@@ -522,7 +522,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Textured-Sleeve', 'Slick-Sleeve', 'Stroker-Led', 'Tight-Glide', 'Swirl-Sleeve'],
-        titleNouns: ['Edge', 'Tease', 'Glide', 'Wave', 'Stroke'],
+        titleNouns: ['Edge', 'Twist', 'Glide', 'Wave', 'Stroke'],
         tags: ['Toys', 'Manual', 'Tease'],
         cost: 5,
         durationSec: 120,
@@ -551,8 +551,8 @@ export const TOYS_CARDS: ActionCard[] = [
         ],
       },
       {
-        titlePrefixes: ['Harness-Guided', 'Curved-Dildo', 'Paired-Dildo', 'Deep-Dildo', 'Slick-Toy'],
-        titleNouns: ['Rhythm', 'Drive', 'Angle', 'Fill', 'Focus'],
+        titlePrefixes: ['Harness-Guided', 'Strap-Dildo', 'Paired-Dildo', 'Deep-Dildo', 'Slick-Toy'],
+        titleNouns: ['Pace', 'Plunge', 'Angle', 'Depth', 'Sync'],
         tags: ['Toys', 'Penetrative', 'Manual'],
         cost: 5,
         durationSec: 135,
@@ -659,7 +659,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Bound-Wand', 'Restrained-Buzz', 'Forced-Focus', 'Pinned-Vibe', 'Merciless'],
-        titleNouns: ['Edging', 'Surrender', 'Peak', 'Buzz', 'Test'],
+        titleNouns: ['Edging', 'Surrender', 'Brink', 'Buzz', 'Test'],
         tags: ['Toys', 'Restraint', 'Tease'],
         cost: 8,
         durationSec: 150,
@@ -690,7 +690,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Oral-and-Toy', 'Mouth-Paired', 'Buzz-and-Tongue', 'Deep-Hum', 'Hybrid'],
-        titleNouns: ['Worship', 'Focus', 'Surge', 'Feast', 'Climax'],
+        titleNouns: ['Worship', 'Focus', 'Flood', 'Feast', 'Climax'],
         tags: ['Toys', 'Oral'],
         cost: 7,
         durationSec: 150,
@@ -715,7 +715,7 @@ export const TOYS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['High-Impact', 'Paddle-and-Touch', 'Sting-and-Heat', 'Marked', 'Fierce'],
-        titleNouns: ['Contrast', 'Strike', 'Pulse', 'Aftershock', 'Drive'],
+        titleNouns: ['Contrast', 'Strike', 'Pulse', 'Aftershock', 'Storm'],
         tags: ['Toys', 'Impact', 'Power'],
         cost: 7,
         durationSec: 150,

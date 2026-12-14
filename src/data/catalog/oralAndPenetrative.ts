@@ -238,7 +238,7 @@ export const ORAL_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Stop-Start', 'Breath-Checked', 'Simmering', 'Wave-Built', 'Controlled'],
-      titleNouns: ['Manual Tease', 'Pace Play', 'Warm Hold', 'Pulse', 'Climb'],
+      titleNouns: ['Manual Tease', 'Pace Play', 'Warm Hold', 'Cadence', 'Climb'],
       tags: ['Manual', 'Tease'],
       cost: 4,
       durationSec: 120,
@@ -326,7 +326,7 @@ export const ORAL_CARDS: ActionCard[] = [
       ],
     },
     {
-      titlePrefixes: ['Deep-Glide', 'Two-Handed', 'Slick-Palm', 'Focused', 'Relentless'],
+      titlePrefixes: ['Deep-Glide', 'Two-Handed', 'Slick-Palm', 'Targeted', 'Relentless'],
       titleNouns: ['Handcraft', 'Twist', 'Curl', 'Stroke', 'Rhythm'],
       tags: ['Manual', 'Oral'],
       cost: 5,
@@ -425,7 +425,7 @@ export const ORAL_CARDS: ActionCard[] = [
       ],
       actions: [
         '{lead} and {rec} give and receive deep licking and suction simultaneously on {bothOralGen}—matching tempo so every gasp spurs each other faster.',
-        '{lead} and {rec} keep hands gripping hips and thighs tightly while mouths stay sealed over {bothOralGen} for two and a half minutes.',
+        '{lead} and {rec} keep hands gripping hips and thighs tightly while mouths stay sealed over {bothOralGen} for one hundred fifty unbroken seconds.',
         '{lead} and {rec} alternate thirty seconds of synced slow tongue work with thirty seconds of intense, hungry suction on {bothOralGen}.',
         '{lead} and {rec} use slick hands alongside mouths on {bothOralGen} to amplify sensation without breaking mutual rhythm.',
         '{lead} and {rec} pause briefly on the edge, sharing breathless hums directly against {bothOralGen} before climbing again.',
@@ -512,7 +512,7 @@ export const ORAL_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Combined', 'Dual-Zone', 'Inside-Out', 'Full-Access', 'Overload'],
-      titleNouns: ['Worship', 'Stimulation', 'Peak', 'Surge', 'Combo'],
+      titleNouns: ['Circuit', 'Stimulation', 'Peak', 'Surge', 'Combo'],
       tags: ['Oral', 'Manual'],
       cost: 8,
       durationSec: 150,
@@ -571,7 +571,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
       ],
     },
     {
-      titlePrefixes: ['Aligned', 'Angle-Test', 'Slow-Sway', 'Face-to-Face', 'Anchored'],
+      titlePrefixes: ['Nested', 'Angle-Test', 'Slow-Sway', 'Face-to-Face', 'Anchored'],
       titleNouns: ['Posture', 'Nest', 'Lean', 'Cradle', 'Clinch'],
       tags: ['Position', 'Eye Contact'],
       cost: 1,
@@ -620,7 +620,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Pillow-Prop', 'Posture-Prep', 'Warm-Up', 'Low-Angle', 'Measured'],
-      titleNouns: ['Alignment', 'Tilt', 'Settle', 'Grip', 'Sway'],
+      titleNouns: ['Alignment', 'Tilt', 'Settle', 'Grip', 'Shift'],
       tags: ['Position', 'Touch'],
       cost: 2,
       durationSec: 60,
@@ -782,7 +782,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Cradled', 'Side-Lying', 'Lazy-Heat', 'Tangled-Leg', 'Anchored'],
-      titleNouns: ['Spoon', 'Angle', 'Press', 'Drift', 'Union'],
+      titleNouns: ['Spoon', 'Angle', 'Rest', 'Drift', 'Union'],
       tags: ['Penetrative', 'Touch'],
       cost: 4,
       durationSec: 120,
@@ -790,7 +790,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
       climaxGain: 4,
       coolDownDelta: 0,
       openings: [
-        '{lead} and {rec} lie on their sides chest-to-back with a pillow between knees if helpful for alignment.',
+        '{lead} and {rec} curl sideways chest-to-back with a pillow between knees if helpful for alignment.',
         '{lead} and {rec} lie facing each other on their sides with the top leg lifted over a waist.',
         '{lead} tucks one arm comfortably underneath {recPos} neck and wraps the other hand across {pos} hip.',
         '{lead} pulls {recPos} back flush to {leadPos} chest while legs curl neatly together.',
@@ -841,7 +841,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Receiver-Led', 'Top-Tempo', 'Straddled', 'Reverse-Ride', 'Sovereign'],
-      titleNouns: ['Cowgirl', 'Grind', 'Bounce', 'Control', 'Angle'],
+      titleNouns: ['Cowgirl', 'Grind', 'Bounce', 'Control', 'Ascent'],
       tags: ['Penetrative', 'Position', 'Power'],
       cost: 5,
       durationSec: 135,
@@ -895,7 +895,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Bed-Edge', 'Standing-Kneel', 'Elevated', 'Lifted-Hip', 'Precision'],
-      titleNouns: ['Angle', 'Thrust', 'Sweep', 'Lock', 'Pace'],
+      titleNouns: ['Leverage', 'Thrust', 'Sweep', 'Lock', 'Pace'],
       tags: ['Penetrative', 'Position'],
       cost: 6,
       durationSec: 135,
@@ -919,7 +919,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Tease-Tempo', 'Nine-Slow-One-Deep', 'Pause-and-Drive', 'Wave-Pace', 'Controlled'],
-      titleNouns: ['Cadence', 'Stroke', 'Rhythm', 'Surge', 'Hold'],
+      titleNouns: ['Cadence', 'Beat', 'Rhythm', 'Surge', 'Hold'],
       tags: ['Penetrative', 'Tease'],
       cost: 5,
       durationSec: 135,
@@ -977,7 +977,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Primal-Rear', 'Head-Down', 'Deep-Grip', 'Pinned-Rear', 'Sweat-Slick'],
-      titleNouns: ['Take', 'Ride', 'Drive', 'Angle', 'Thrust'],
+      titleNouns: ['Take', 'Pacing', 'Claim', 'Angle', 'Assault'],
       tags: ['Penetrative', 'Power'],
       cost: 7,
       durationSec: 165,
@@ -1025,7 +1025,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Dual-Stim', 'Inside-Outside', 'Double-Focus', 'Total-Fill', 'Overload'],
-      titleNouns: ['Union', 'Press', 'Rhythm', 'Wave', 'Peak'],
+      titleNouns: ['Union', 'Press', 'Sync', 'Wave', 'Peak'],
       tags: ['Penetrative', 'Manual'],
       cost: 8,
       durationSec: 150,
@@ -1055,7 +1055,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Edge-to-Peak', 'Held-Brink', 'Three-Stop', 'Breathless', 'Crescendo'],
-      titleNouns: ['Drive', 'Test', 'Hold', 'Control', 'Finish'],
+      titleNouns: ['Charge', 'Test', 'Hold', 'Control', 'Finish'],
       tags: ['Penetrative', 'Eye Contact', 'Breath'],
       cost: 8,
       durationSec: 180,

@@ -33,7 +33,7 @@ export const ANAL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Perineum', 'Taint-Trace', 'Outside-Rim', 'Feather-Touch', 'Teasing'],
-        titleNouns: ['Trace', 'Press', 'Focus', 'Tease', 'Pulse'],
+        titleNouns: ['Trace', 'Pressure', 'Focus', 'Tease', 'Pulse'],
         tags: ['Anal', 'Tease', 'Touch'],
         cost: 1,
         durationSec: 60,
@@ -81,7 +81,7 @@ export const ANAL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Shower-Clean', 'Pillow-Prop', 'Trust-First', 'Slick-Skin', 'Open'],
-        titleNouns: ['Prep', 'Alignment', 'Anchor', 'Tease', 'Pace'],
+        titleNouns: ['Setup', 'Alignment', 'Anchor', 'Breath-In', 'Pace'],
         tags: ['Anal', 'Massage', 'Breath'],
         cost: 2,
         durationSec: 75,
@@ -105,7 +105,7 @@ export const ANAL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Heated-Towel', 'Velvet-Thumb', 'Calm-Crease', 'Tailbone', 'Breathed'],
-        titleNouns: ['Relaxation', 'Press', 'Warm-Up', 'Drift', 'Glow'],
+        titleNouns: ['Relaxation', 'Squeeze', 'Warm-Up', 'Drift', 'Glow'],
         tags: ['Anal', 'Massage', 'Breath'],
         cost: 2,
         durationSec: 75,
@@ -113,7 +113,7 @@ export const ANAL_CARDS: ActionCard[] = [
         climaxGain: 2,
         coolDownDelta: -1,
         openings: [
-          '{lead} spreads a soft bath towel cleanly across the bed and lays {rec} stomach-down with one knee bent slightly outward.',
+          '{lead} lays a fresh bath towel smoothly across the mattress and guides {rec} stomach-down with one knee bent slightly outward.',
           '{lead} warms personal lube slowly between palms while {rec} rests cheek-down on a comfortable pillow.',
           '{lead} sits calmly beside {recPos} hips, resting one warm hand steadily across {pos} lower spine.',
           '{lead} guides {rec} onto {pos} side over a soft towel, cradling {pos} top thigh gently forward.',
@@ -124,7 +124,7 @@ export const ANAL_CARDS: ActionCard[] = [
           '{lead} massages {recPos} sacrum and upper buttcheeks with long, heavy thumb strokes while exhaling softly across {pos} lower back.',
           '{lead} parts {recPos} buttcheeks softly with warm hands and traces featherlight lubricated circles over the perineum without pressing inside.',
           '{lead} blends calm belly-breathing guidance ("Four seconds in, six seconds out") with warm oil strokes up {recPos} inner thighs and perineum.',
-          '{lead} alternates firm buttcheek squeezing with featherlight fingertip sweeps along the center crease for a full minute.',
+          '{lead} sweeps warm oiled knuckles in wide circles across both buttcheeks before tracing the center crease lightly for a full minute.',
         ],
       },
     ],
@@ -150,7 +150,7 @@ export const ANAL_CARDS: ActionCard[] = [
     [
       {
         titlePrefixes: ['Warm-Tongue', 'Rimming', 'Parted-Cheek', 'Wet-Rim', 'Unhurried'],
-        titleNouns: ['Rimming', 'Lick', 'Tease', 'Worship', 'Trace'],
+        titleNouns: ['Rimming', 'Lick', 'Rim-Tease', 'Worship', 'Trace'],
         tags: ['Anal', 'Oral', 'Tease'],
         cost: 3,
         durationSec: 90,
@@ -188,7 +188,7 @@ export const ANAL_CARDS: ActionCard[] = [
         climaxGain: 3,
         coolDownDelta: 0,
         openings: [
-          '{lead} coats {leadPos} index finger generously in warm personal lube and rests {rec} on {pos} side.',
+          '{lead} warms plenty of slick personal lube onto {leadPos} index finger and guides {rec} comfortably onto {pos} side.',
           '{lead} lays {rec} face-up over a clean bath towel with knees propped wide.',
           '{lead} positions {rec} stomach-down over a pillow with both hands resting calmly beside {pos} head.',
           '{lead} adds fresh personal lube around {recPos} outer anal opening before touching with a flat fingertip.',
@@ -204,7 +204,7 @@ export const ANAL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Petite-Plug', 'Jewel-Base', 'Slow-Seat', 'Starter-Plug', 'Cushioned'],
-        titleNouns: ['Butt Plug', 'Insertion', 'Wear', 'Tease', 'Hold'],
+        titleNouns: ['Butt Plug', 'Insertion', 'Wear', 'Seat', 'Hold'],
         tags: ['Anal', 'Toys'],
         cost: 3,
         durationSec: 105,
@@ -252,7 +252,7 @@ export const ANAL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Thigh-And-Rim', 'Warm-Lube', 'Slow-Dial', 'Cushioned-Rim', 'Shared-Pace'],
-        titleNouns: ['Tease', 'Check-In', 'Rim Glide', 'Warmth', 'Stretch'],
+        titleNouns: ['Glide', 'Check-In', 'Rim-Stroke', 'Warmth', 'Dial'],
         tags: ['Anal', 'Manual', 'Sensory'],
         cost: 3,
         durationSec: 105,
@@ -411,7 +411,7 @@ export const ANAL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Oral-and-Thumb', 'Deep-Rim', 'Finger-and-Mouth', 'Dual-Rim', 'Feverish'],
-        titleNouns: ['Rim & Stroke', 'Combo', 'Worship', 'Surge', 'Wave'],
+        titleNouns: ['Rim & Stroke', 'Combo', 'Rim-Play', 'Surge', 'Wave'],
         tags: ['Anal', 'Oral', 'Manual'],
         cost: 4,
         durationSec: 120,
@@ -496,7 +496,7 @@ export const ANAL_CARDS: ActionCard[] = [
         openings: [
           '{lead} eases a lubricated silicone butt plug cleanly into {recPos} relaxed anus first, then aligns carefully for {penisIntoVagina}.',
           '{lead} seats a generously lubricated silicone butt plug inside {recPos} anus and sets extra personal lube beside {pos} spread thighs.',
-          '{lead} slides a pillow under {recPos} hips and settles a lubricated silicone butt plug snugly inside before aligning for {penisIntoVagina}.',
+          '{lead} props {recPos} hips over a soft pillow and settles a lubricated silicone butt plug snugly inside before aligning for {penisIntoVagina}.',
           '{lead} coats {recManualTarget} and the seated silicone butt plug thoroughly in warm personal lube.',
           '{lead} eases a small lubricated butt plug snugly inside {recPos} anus first so {sub} adjust{s} comfortably before {penisIntoVagina}.',
         ],
@@ -510,7 +510,7 @@ export const ANAL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Bound-Anal', 'Blind-Plugged', 'Pinned-Rim', 'Restrained', 'Surrendered'],
-        titleNouns: ['Edging', 'Hold', 'Worship', 'Test', 'Peak'],
+        titleNouns: ['Edging', 'Hold', 'Worship', 'Test', 'Brink'],
         tags: ['Anal', 'Restraint', 'Tease'],
         cost: 8,
         durationSec: 150,
@@ -554,7 +554,7 @@ export const ANAL_CARDS: ActionCard[] = [
         openings: [
           '{lead} lays {rec} face-up on stacked pillows with knees held open wide and a bath towel underneath.',
           '{lead} prepares warm personal lube, a curved glass wand, and a small bullet vibrator within arm’s reach.',
-          '{lead} warms {recPos} anus thoroughly with thirty seconds of intense tongue rimming first.',
+          '{lead} begins with thirty seconds of intense tongue rimming to relax {recPos} anus thoroughly.',
           '{lead} eases two slick fingers (or the curved glass wand) inside {recPos} anus until breathing turns heavy.',
           '{lead} settles {leadPos} mouth squarely over {recOralTarget} while keeping one hand deep behind.',
         ],
@@ -568,7 +568,7 @@ export const ANAL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Bevel-Plugged', 'Hands-Free-Anal', 'Deep-Throb', 'Multi-Wave', 'Slick-Mounted'],
-        titleNouns: ['Endurance', 'Thrust-Hold', 'Ride', 'Double-Edge', 'Peak'],
+        titleNouns: ['Endurance', 'Thrust-Hold', 'Ride', 'Double-Edge', 'Summit'],
         tags: ['Anal', 'Penetrative', 'Toys'],
         cost: 8,
         durationSec: 150,
@@ -585,7 +585,7 @@ export const ANAL_CARDS: ActionCard[] = [
         actions: [
           '{lead} holds {rec} riding smoothly up and down on {analPenetrator} for two full minutes while pressing firm thumb circles across {externalRubSpot}.',
           '{lead} locks hips deep inside {recPos} anus and grinds tightly for twenty seconds, pulls almost all the way out, and drives deep again thirty times.',
-          '{lead} pairs steady buzzing from a bullet vibrator pressed against the flared base of the seated plug with rapid slick strokes on {recManualTarget}.',
+          '{lead} anchors a humming bullet vibrator squarely against the flared base of the seated plug while delivering rapid slick strokes on {recManualTarget}.',
           '{lead} guides {rec} onto {pos} hands and knees, alternating twenty deep strokes of {penisIntoVagina} with steady two-finger pumping inside {recPos} anus.',
           '{lead} sustains intense dual-nerve pressure straight through peak waves without letting rhythm break.',
         ],

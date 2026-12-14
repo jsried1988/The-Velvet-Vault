@@ -121,7 +121,7 @@ export const VERBAL_DIRTY_CARDS: ActionCard[] = [
         openings: [
           '{lead} holds foreheads lightly touching with {rec} while palms rest on hips.',
           '{lead} sits face-to-face with {rec} on the mattress, knees overlapping.',
-          '{lead} rests one palm warmly on the back of {recPos} neck and breathes together.',
+          '{lead} cradles the back of {recPos} neck with one warm palm and breathes together.',
           '{lead} kisses {rec} softly twice, then pauses an inch away.',
           '{lead} pulls {rec} close enough to feel {pos} pulse against {leadPos} ribs.',
         ],
@@ -228,7 +228,7 @@ export const VERBAL_DIRTY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Vocal', 'Erotic', 'Sound-Led', 'Audible', 'Breath-Split'],
-        titleNouns: ['Feedback', 'Praise', 'Call', 'Response', 'Admission'],
+        titleNouns: ['Feedback', 'Encouragement', 'Call', 'Response', 'Admission'],
         tags: ['Verbal', 'Tease'],
         cost: 3,
         durationSec: 90,
@@ -251,7 +251,7 @@ export const VERBAL_DIRTY_CARDS: ActionCard[] = [
         ],
       },
       {
-        titlePrefixes: ['Blind-Narrated', 'Dark-Spoken', 'Detailed', 'Hovering', 'Promised'],
+        titlePrefixes: ['Blind-Narrated', 'Dark-Spoken', 'Graphic', 'Hovering', 'Promised'],
         titleNouns: ['Preview', 'Next Move', 'Tease', 'Whisper', 'Plan'],
         tags: ['Verbal', 'Sensory'],
         cost: 3,
@@ -276,7 +276,7 @@ export const VERBAL_DIRTY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Shared', 'Two-Way', 'Hungry', 'Confessed', 'Echoed'],
-        titleNouns: ['Craving', 'Desire', 'Confession', 'Heat', 'Word'],
+        titleNouns: ['Craving', 'Appetite', 'Confession', 'Heat', 'Word'],
         tags: ['Verbal', 'Kissing'],
         cost: 3,
         durationSec: 75,
@@ -351,7 +351,7 @@ export const VERBAL_DIRTY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Mutual', 'Breathless', 'Filthy-Sweet', 'Echoed', 'Unfiltered'],
-        titleNouns: ['Plea', 'Dialogue', 'Confession', 'Urgency', 'Praise'],
+        titleNouns: ['Plea', 'Dialogue', 'Exchange', 'Need', 'Echo'],
         tags: ['Verbal', 'Eye Contact'],
         cost: 5,
         durationSec: 120,
@@ -399,7 +399,7 @@ export const VERBAL_DIRTY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Worshipful', 'Devoted', 'Heated', 'Body-Specific', 'Hungry'],
-        titleNouns: ['Adoration', 'Taste Talk', 'Praise', 'Confession', 'Desire'],
+        titleNouns: ['Adoration', 'Taste Talk', 'Devotion', 'Confession', 'Desire'],
         tags: ['Verbal', 'Oral'],
         cost: 5,
         durationSec: 120,
@@ -509,7 +509,7 @@ export const VERBAL_DIRTY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Mutual-Dirty', 'Dual-Voice', 'Shared-Heat', 'Filthy', 'Echoed'],
-        titleNouns: ['Duets', 'Climax-Talk', 'Urgency', 'Confession', 'Wave'],
+        titleNouns: ['Duets', 'Climax-Talk', 'Urgency', 'Exchange', 'Wave'],
         tags: ['Verbal', 'Penetrative', 'Eye Contact'],
         cost: 7,
         durationSec: 150,
@@ -533,7 +533,7 @@ export const VERBAL_DIRTY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Overwhelmed', 'Auditory', 'Whisper-Storm', 'Hot-Breath', 'Total'],
-        titleNouns: ['Praise-Flood', 'Immersion', 'Focus', 'Tease', 'Spike'],
+        titleNouns: ['Praise-Flood', 'Immersion', 'Focus', 'Rapture', 'Spike'],
         tags: ['Verbal', 'Sensory', 'Oral'],
         cost: 7,
         durationSec: 150,
@@ -565,10 +565,10 @@ export const VERBAL_DIRTY_CARDS: ActionCard[] = [
         climaxGain: 6,
         coolDownDelta: 0,
         openings: [
-          '{lead} holds {recPos} hips firmly pinned into the pillows while whispering inches from {pos} mouth.',
+          '{lead} pins {recPos} hips steadily against the pillows while murmuring inches from {pos} mouth.',
           '{lead} cups {recPos} chin softly so {rec} focuses completely on every spoken cue.',
           '{lead} slows deep strokes just enough for clear, ragged words between breaths.',
-          '{lead} presses forehead flush to {recPos} cheek as heartbeats race.',
+          '{lead} leans foreheads tightly against {recPos} cheek as both heartbeats race.',
           '{lead} traces one firm palm down {recPos} spine while speaking close to {pos} ear.',
         ],
         actions: [
@@ -693,7 +693,7 @@ export const POWER_COMMANDS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Service', 'Attentive', 'Devoted', 'Mantra', 'Tribute'],
-        titleNouns: ['Errand', 'Offering', 'Repetition', 'Presence', 'Cue'],
+        titleNouns: ['Errand', 'Offering', 'Repetition', 'Presence', 'Ritual'],
         tags: ['Power', 'Touch'],
         cost: 2,
         durationSec: 75,
@@ -851,7 +851,7 @@ export const POWER_COMMANDS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Whisper-Only', 'Hushed', 'Gesture-Led', 'Breath-Paced', 'Silent'],
-        titleNouns: ['Rule', 'Control', 'Signal', 'Discipline', 'Cue'],
+        titleNouns: ['Code', 'Control', 'Signal', 'Discipline', 'Cue'],
         tags: ['Power', 'Breath'],
         cost: 3,
         durationSec: 90,
@@ -974,7 +974,7 @@ export const POWER_COMMANDS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Command-Position', 'Pinned-Pose', 'Weight-Held', 'Guided-Ride', 'Sovereign'],
-        titleNouns: ['Angle', 'Control', 'Drive', 'Posture', 'Hold'],
+        titleNouns: ['Angle', 'Stance', 'Drive', 'Posture', 'Hold'],
         tags: ['Power', 'Penetrative'],
         cost: 6,
         durationSec: 135,
@@ -997,8 +997,8 @@ export const POWER_COMMANDS_CARDS: ActionCard[] = [
         ],
       },
       {
-        titlePrefixes: ['Punish-and-Reward', 'Sting-Protocol', 'Measured-Rule', 'Disciplined', 'Strict'],
-        titleNouns: ['Correction', 'Count', 'Trial', 'Balance', 'Focus'],
+        titlePrefixes: ['Punish-and-Reward', 'Sting-Protocol', 'Measured-Rule', 'Disciplined', 'Stern'],
+        titleNouns: ['Correction', 'Count', 'Trial', 'Balance', 'Standard'],
         tags: ['Power', 'Impact'],
         cost: 5,
         durationSec: 120,
@@ -1084,7 +1084,7 @@ export const POWER_COMMANDS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['High-Protocol', 'Collared-Peak', 'Obedient', 'Worship-Led', 'Ritual'],
-        titleNouns: ['Service', 'Ordeal', 'Test', 'Devotion', 'Climax'],
+        titleNouns: ['Service', 'Ordeal', 'Test', 'Allegiance', 'Climax'],
         tags: ['Power', 'Oral', 'Eye Contact'],
         cost: 7,
         durationSec: 150,
@@ -1108,7 +1108,7 @@ export const POWER_COMMANDS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Heavy-Contrast', 'Impact-and-Command', 'Marked', 'Trial-Led', 'Fierce'],
-        titleNouns: ['Discipline', 'Test', 'Balance', 'Focus', 'Surge'],
+        titleNouns: ['Discipline', 'Sting', 'Balance', 'Focus', 'Shock'],
         tags: ['Power', 'Impact'],
         cost: 7,
         durationSec: 150,
@@ -1132,7 +1132,7 @@ export const POWER_COMMANDS_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Leash-Pulled', 'Count-Controlled', 'Permission-Only', 'Knee-Locked', 'Total-Command'],
-        titleNouns: ['Begging', 'Service', 'Obedience', 'Submission', 'Release'],
+        titleNouns: ['Begging', 'Devotion', 'Obedience', 'Yield', 'Release'],
         tags: ['Power', 'Verbal', 'Oral'],
         cost: 8,
         durationSec: 150,

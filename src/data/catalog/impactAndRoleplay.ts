@@ -38,8 +38,8 @@ export const IMPACT_CARDS: ActionCard[] = [
         ],
       },
       {
-        titlePrefixes: ['Flogger-Drift', 'Soft-Suede', 'Thud-Warm', 'Brush-Sting', 'Tactile'],
-        titleNouns: ['Sweep', 'Wave', 'Tap', 'Rhythm', 'Touch'],
+        titlePrefixes: ['Flogger-Drift', 'Soft-Suede', 'Thud-Warm', 'Brush-Sting', 'Swishing'],
+        titleNouns: ['Sweep', 'Wave', 'Flick', 'Rhythm', 'Snap'],
         tags: ['Impact', 'Sensory'],
         cost: 2,
         durationSec: 75,
@@ -49,9 +49,9 @@ export const IMPACT_CARDS: ActionCard[] = [
         openings: [
           '{lead} asks {rec} to lie stomach-down over a pillow while {lead} tests a soft suede flogger against {leadPos} own palm first.',
           '{lead} positions {rec} standing leaning palms calmly against an open wall while draping soft flogger tails along {pos} shoulders.',
-          '{lead} drapes {rec} over-the-knee across {leadPos} lap before sweeping the soft flogger tails over {pos} thighs.',
+          '{lead} settles {rec} across {leadPos} lap before sweeping the soft flogger tails over {pos} thighs.',
           '{lead} asks {rec} to bend comfortably over the bed edge so every swing lands smoothly on fleshy muscle only.',
-          '{lead} bends {rec} softly forward over a sturdy chair with hands gripping the backrest cleanly.',
+          '{lead} guides {rec} forward over a sturdy chair with hands gripping the backrest cleanly.',
         ],
         actions: [
           '{lead} lands ten rhythmic, thuddy flogger sweeps across {recPos} upper back and buttcheeks—strictly avoiding spine and kidneys.',
@@ -63,7 +63,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Measured', 'Gentle-Tap', 'Warm-Test', 'Checked', 'Tactile'],
-        titleNouns: ['Paddle', 'Crop', 'Belt', 'Touch', 'Warmth'],
+        titleNouns: ['Paddle', 'Crop', 'Belt', 'Touch', 'Glow'],
         tags: ['Impact', 'Tease'],
         cost: 2,
         durationSec: 60,
@@ -72,7 +72,7 @@ export const IMPACT_CARDS: ActionCard[] = [
         coolDownDelta: 0,
         openings: [
           '{lead} lays {rec} comfortably face-down across stacked pillows, warming {pos} lower thighs with soothing hand rubbing first.',
-          '{lead} asks {rec} to bend forward comfortably over the edge of the bed with ankles slightly parted.',
+          '{lead} tilts {rec} comfortably forward over the edge of the bed with ankles slightly parted.',
           '{lead} has {rec} take the hands-on-ankles position, gripping both ankles while keeping knees straight.',
           '{lead} lays {rec} flat on {pos} back in the diaper position—knees drawn up and ankles held back toward {pos} chest.',
           '{lead} leans {rec} comfortably over a sturdy chair while resting one hand warmly over {recPos} hip bone.',
@@ -87,7 +87,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Light-Bite', 'Teeth-Graze', 'Gentle-Nibble', 'Neck-Bite', 'Spark'],
-        titleNouns: ['Nibble', 'Graze', 'Hold', 'Snap', 'Rush'],
+        titleNouns: ['Nibble', 'Graze', 'Hold', 'Spark', 'Rush'],
         tags: ['Impact', 'Sensory'],
         cost: 2,
         durationSec: 60,
@@ -111,7 +111,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Scalp-Hold', 'Root-Grip', 'Soft-Tug', 'Base-Grip', 'Close'],
-        titleNouns: ['Pull', 'Hold', 'Arch', 'Lock', 'Kiss'],
+        titleNouns: ['Pull', 'Anchor', 'Arch', 'Lock', 'Kiss'],
         tags: ['Impact', 'Touch'],
         cost: 2,
         durationSec: 60,
@@ -135,7 +135,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Cushioned', 'Wooden-Spoon', 'Bed-Edge', 'Diaper-Pos', 'Gentle-Wood'],
-        titleNouns: ['Paddle Set', 'Spoon Taps', 'Warmth', 'Rhythm', 'Circuit'],
+        titleNouns: ['Paddle Set', 'Spoon Taps', 'Cushion', 'Cadence', 'Circuit'],
         tags: ['Impact', 'Toys'],
         cost: 2,
         durationSec: 75,
@@ -144,10 +144,10 @@ export const IMPACT_CARDS: ActionCard[] = [
         coolDownDelta: 0,
         openings: [
           '{lead} drapes {rec} over-the-knee across {leadPos} lap while warming {pos} outer buttcheeks gently first.',
-          '{lead} lays {rec} flat on {pos} back in the diaper position—knees bent up—so the padded paddle reaches cleanly.',
+          '{lead} arranges {rec} flat on {pos} back in the diaper position—knees bent up—so the padded paddle reaches cleanly.',
           '{lead} bends {rec} comfortably forward over the edge of the bed with feet planted apart.',
-          '{lead} positions {rec} leaning palms lightly against an open wall with hips angled back.',
-          '{lead} lays {rec} face-down across stacked pillows on the mattress with shoulders relaxed.',
+          '{lead} stands {rec} facing an open wall with palms flat and hips angled back.',
+          '{lead} settles {rec} stomach-down across stacked pillows on the mattress with shoulders relaxed.',
         ],
         actions: [
           '{lead} delivers eight cushioned padded-paddle thuds across {recPos} buttcheeks, pausing every two thuds to rub warm circles over the padding.',
@@ -159,7 +159,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['All-Fours', 'Root-Anchored', 'Kneeling-Palm', 'Warm-Spank', 'Palm-Only'],
-        titleNouns: ['Spanking', 'Hand-Warmth', 'Series', 'Set', 'Arch'],
+        titleNouns: ['Spanking', 'Hand-Warmth', 'Series', 'Set', 'Curve'],
         tags: ['Impact', 'Touch'],
         cost: 2,
         durationSec: 75,
@@ -183,7 +183,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Soft-Belt', 'Flat-Strap', 'Folded-Belt', 'Leather-Thud', 'Warm-Strap'],
-        titleNouns: ['Warmth', 'Taps', 'Fold', 'Sweep', 'Set'],
+        titleNouns: ['Bloom', 'Taps', 'Fold', 'Drift', 'Round'],
         tags: ['Impact', 'Touch'],
         cost: 2,
         durationSec: 75,
@@ -192,8 +192,8 @@ export const IMPACT_CARDS: ActionCard[] = [
         coolDownDelta: 0,
         openings: [
           '{lead} doubles a smooth folded leather belt cleanly in one hand and tests its flat weight lightly on {recPos} thigh.',
-          '{lead} bends {rec} comfortably forward over the edge of the bed while holding a folded leather belt poised steadily.',
-          '{lead} asks {rec} to kneel on hands and knees across pillows, draping the smooth folded leather belt lightly over {pos} butt.',
+          '{lead} leans {rec} forward over the edge of the bed while holding a folded leather belt poised steadily.',
+          '{lead} settles {rec} on hands and knees across pillows, draping the smooth folded leather belt lightly over {pos} butt.',
           '{lead} positions {rec} leaning palms flat against an open wall while trailing a folded leather belt down {pos} hips.',
           '{lead} lays {rec} stomach-down over stacked pillows and warms both buttcheeks before lifting the folded leather belt.',
         ],
@@ -258,7 +258,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Leather-Paddle', 'Padded-Paddle', 'Broad-Thud', 'Warm-Leather', 'Flat-Wood'],
-        titleNouns: ['Paddle', 'Thud', 'Series', 'Set', 'Rhythm'],
+        titleNouns: ['Paddle', 'Thud', 'Run', 'Set', 'Rhythm'],
         tags: ['Impact', 'Touch'],
         cost: 3,
         durationSec: 90,
@@ -267,8 +267,8 @@ export const IMPACT_CARDS: ActionCard[] = [
         coolDownDelta: 0,
         openings: [
           '{lead} lays bare {rec} face-down across stacked pillows and tests {recPos} readiness with soothing kneading across {recPos} buttcheeks.',
-          '{lead} drapes bare {rec} over-the-knee across {leadPos} lap with one hand holding {recPos} lower back steady.',
-          '{lead} asks bare {rec} to bend forward over a sturdy chair with hips angled cleanly.',
+          '{lead} pulls bare {rec} over-the-knee across {leadPos} lap with one hand holding {recPos} lower back steady.',
+          '{lead} guides bare {rec} forward over a sturdy chair with hips angled cleanly.',
           '{lead} positions bare {rec} flat on {pos} back in the diaper position, exposing the tender underside of {pos} butt.',
           '{lead} stands beside bare {rec} leaning palms flat against an open wall.',
         ],
@@ -281,8 +281,8 @@ export const IMPACT_CARDS: ActionCard[] = [
         ],
       },
       {
-        titlePrefixes: ['Precision-Crop', 'Leather-Belt', 'Light-Cane', 'Flogger-Wave', 'Focused'],
-        titleNouns: ['Strike', 'Tap', 'Line', 'Sweep', 'Set'],
+        titlePrefixes: ['Precision-Crop', 'Leather-Belt', 'Cane-Stroke', 'Flogger-Wave', 'Focused'],
+        titleNouns: ['Strike', 'Tap', 'Line', 'Sweep', 'Sequence'],
         tags: ['Impact', 'Sensory'],
         cost: 4,
         durationSec: 90,
@@ -290,16 +290,16 @@ export const IMPACT_CARDS: ActionCard[] = [
         climaxGain: 3,
         coolDownDelta: 0,
         openings: [
-          '{lead} asks bare {rec} to take the hands-on-ankles position, gripping both ankles with knees straight and butt clearly presented.',
-          '{lead} lays bare {rec} face-down across stacked pillows, warming skin first with smooth lotion.',
+          '{lead} guides bare {rec} into the hands-on-ankles position, gripping both ankles with knees straight and butt clearly presented.',
+          '{lead} settles bare {rec} stomach-down across stacked pillows, warming skin first with smooth lotion.',
           '{lead} bends bare {rec} forward over the edge of the bed with feet planted apart.',
           '{lead} drapes bare {rec} face-down across {leadPos} lap with one forearm holding {pos} lower back steady.',
-          '{lead} stands beside bare {rec} leaning comfortably over a sturdy chair.',
+          '{lead} waits beside bare {rec} as {sub} lean{s} comfortably over a sturdy chair.',
         ],
         actions: [
           '{lead} lands eight crisp riding-crop taps across {recPos} outer thighs and lower buttcheeks—checking breath calmly after every four taps.',
           '{lead} delivers six measured, flat folded leather-belt thuds across {recPos} buttcheeks—strictly avoiding hips and spine.',
-          '{lead} lands three light, deliberate cane strokes across the meaty center of {recPos} butt, waiting ten full seconds after each stroke for the sting to bloom.',
+          '{lead} lands three measured, deliberate cane strokes across the meaty center of {recPos} butt, waiting ten full seconds after each stroke for the sting to bloom.',
           '{lead} delivers ten brisk suede flogger sweeps evenly across {recPos} upper back, buttcheeks, and hamstrings.',
           '{lead} warms {recPos} glowing skin with twenty seconds of slow, soothing hand strokes immediately after four crisp riding-crop taps.',
         ],
@@ -315,8 +315,8 @@ export const IMPACT_CARDS: ActionCard[] = [
         coolDownDelta: 0,
         openings: [
           '{lead} positions bare {rec} on hands and knees with chest dropped low over pillows and slick lube within reach.',
-          '{lead} lays bare {rec} flat on {pos} back in the diaper position—ankles held toward chest so both {recManualTarget} and lower butt are completely exposed.',
-          '{lead} drapes bare {rec} over-the-knee across {leadPos} lap so one hand reaches underneath easily.',
+          '{lead} settles bare {rec} onto {pos} back in the diaper position—ankles held toward chest so both {recManualTarget} and lower butt are completely exposed.',
+          '{lead} arranges bare {rec} over-the-knee across {leadPos} lap so one hand reaches underneath easily.',
           '{lead} bends {rec} over the edge of the bed with legs slightly parted for direct manual reach.',
           '{lead} positions {rec} leaning palms against an open wall with hips tilted back.',
         ],
@@ -354,7 +354,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Clothespin-Sting', 'Clipped-Chest', 'Pin-and-Paddle', 'Nipple-Pin', 'Tingling'],
-        titleNouns: ['Clothespins', 'Contrast', 'Pinch', 'Rush', 'Cycle'],
+        titleNouns: ['Clothespins', 'Spark', 'Pinch', 'Flush', 'Circuit'],
         tags: ['Impact', 'Sensory', 'Tease'],
         cost: 4,
         durationSec: 105,
@@ -378,7 +378,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['All-Positions', 'Flogger-to-Spoon', 'Crop-and-Paddle', 'Wall-and-Chair', 'Varied-Tool'],
-        titleNouns: ['Tour', 'Circuit', 'Sequence', 'Medley', 'Set'],
+        titleNouns: ['Tour', 'Relay', 'Test', 'Medley', 'Round'],
         tags: ['Impact', 'Sensory'],
         cost: 4,
         durationSec: 105,
@@ -386,9 +386,9 @@ export const IMPACT_CARDS: ActionCard[] = [
         climaxGain: 3,
         coolDownDelta: 0,
         openings: [
-          '{lead} bends bare {rec} forward over a sturdy chair with hands gripping the backrest and buttcheeks exposed.',
+          '{lead} angles bare {rec} forward over a sturdy chair with hands gripping the backrest and buttcheeks exposed.',
           '{lead} positions bare {rec} in the hands-on-ankles stance, gripping both ankles while {lead} stands beside the bed.',
-          '{lead} drapes bare {rec} over-the-knee across {leadPos} lap with hips angled comfortably.',
+          '{lead} tucks bare {rec} over-the-knee across {leadPos} lap with hips angled comfortably.',
           '{lead} leans bare {rec} forehead and palms flat against an open wall with feet stepped back.',
           '{lead} lays bare {rec} prone over stacked pillows with hips lifted slightly.',
         ],
@@ -402,7 +402,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Folded-Belt', 'Double-Strap', 'Buckled-Hold', 'Wide-Strap', 'Measured-Belt'],
-        titleNouns: ['Set', 'Thuds', 'Strikes', 'Rhythm', 'Discipline'],
+        titleNouns: ['Measures', 'Thuds', 'Strikes', 'Cadence', 'Discipline'],
         tags: ['Impact', 'Power'],
         cost: 4,
         durationSec: 105,
@@ -426,7 +426,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Root-and-Tool', 'Arch-and-Strike', 'Hair-Tug', 'Kneeling-Tool', 'Tangled'],
-        titleNouns: ['Crop & Grip', 'Paddle & Pull', 'Flogger Set', 'Implement Tour', 'Contrast'],
+        titleNouns: ['Crop & Grip', 'Paddle & Pull', 'Flogger Set', 'Implement Tour', 'Tension'],
         tags: ['Impact', 'Touch'],
         cost: 4,
         durationSec: 105,
@@ -436,7 +436,7 @@ export const IMPACT_CARDS: ActionCard[] = [
         openings: [
           '{lead} kneels or stands close behind bare {rec} against an open wall, wrapping one firm hand gently in {recPos} hair right at the nape.',
           '{lead} positions bare {rec} kneeling on hands and knees over pillows while gliding one hand cleanly into {recPos} hair at the base of the skull.',
-          '{lead} bends bare {rec} forward over the bed edge with one fist anchored softly at the root of {pos} hair to guide posture.',
+          '{lead} tilts bare {rec} forward over the bed edge with one fist anchored softly at the root of {pos} hair to guide posture.',
           '{lead} stands beside {rec} bent over a sturdy chair, holding a steady handful of hair near the nape while readying an implement.',
           '{lead} pulls bare {rec} close chest-to-back over stacked pillows, tilting {pos} chin slightly up with a gentle scalp grip.',
         ],
@@ -450,7 +450,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Suction-and-Paddle', 'Cupped-Chest', 'Vacuum-Pinch', 'Pop-and-Spank', 'Chest-Cup'],
-        titleNouns: ['Suction Cups', 'Contrast', 'Spank', 'Rush', 'Heat'],
+        titleNouns: ['Suction Cups', 'Vacuum', 'Spank', 'Bloom', 'Heat'],
         tags: ['Impact', 'Sensory', 'Tease'],
         cost: 4,
         durationSec: 105,
@@ -460,8 +460,8 @@ export const IMPACT_CARDS: ActionCard[] = [
         requiredItems: ['suction_cups'],
         sceneEffects: { setsClamps: true, requiresTopOff: true, requiresBottomOff: true, requiresUnderwearOff: true },
         openings: [
-          '{lead} lays bare {rec} face-up on stacked pillows, warms {pos} chest, and fits two soft silicone suction cups cleanly onto {pos} bare nipples before moving below.',
-          '{lead} stands beside bare {rec} leaning palms against an open wall, pressing two silicone suction cups neatly onto {pos} nipples while holding a padded paddle.',
+          '{lead} props bare {rec} face-up on stacked pillows, warms {pos} chest, and fits two soft silicone suction cups cleanly onto {pos} bare nipples before moving below.',
+          '{lead} joins bare {rec} facing an open wall, pressing two silicone suction cups neatly onto {pos} nipples while holding a padded paddle.',
           '{lead} leans bare {rec} back against a sturdy chair and attaches two silicone suction cups securely onto {pos} nipples before strapping hips forward.',
           '{lead} spreads bare {rec} cleanly at the bed edge, sealing two silicone suction cups onto {pos} nipples while rubbing both buttcheeks warm.',
           '{lead} places two soft silicone suction cups neatly onto bare {recPos} nipples as {rec} rests chest-up in the diaper position over pillows.',
@@ -499,7 +499,7 @@ export const IMPACT_CARDS: ActionCard[] = [
         },
         openings: [
           '{lead} positions bare {rec} bent comfortably over the edge of the bed with ankles parted and palms gripping the sheets.',
-          '{lead} bends bare {rec} forward over a sturdy chair, keeping knees slightly braced and hips angled high.',
+          '{lead} leans bare {rec} forward over a sturdy chair, keeping knees slightly braced and hips angled high.',
           '{lead} drapes bare {rec} over-the-knee across {leadPos} lap with one forearm pinning {pos} lower back softly.',
           '{lead} lays bare {rec} flat on {pos} back in the diaper position—ankles held high toward {pos} chest—exposing every inch of {pos} lower butt.',
           '{lead} asks bare {rec} to hold the hands-on-ankles position, gripping both ankles steadily without shifting.',
@@ -524,21 +524,21 @@ export const IMPACT_CARDS: ActionCard[] = [
         openings: [
           '{lead} positions bare {rec} face-down across stacked pillows with hips propped slightly upward.',
           '{lead} stands bare {rec} leaning palms and forehead calmly against an open wall.',
-          '{lead} asks bare {rec} to hold the hands-on-ankles stance with feet planted apart and knees straight.',
+          '{lead} settles bare {rec} into the hands-on-ankles stance with feet planted apart and knees straight.',
           '{lead} bends bare {rec} forward over the edge of the bed while warming {pos} buttcheeks thoroughly with soothing lotion.',
           '{lead} places bare {rec} bent over a sturdy chair with hands gripping the front seat edge.',
         ],
         actions: [
           '{lead} lands three rounds of four sharp riding-crop strokes along {recPos} lower butt and upper thighs—watching {pos} back arch before leaning in for deep kisses.',
           '{lead} delivers eight firm, stinging strikes with a folded leather belt across {recPos} butt, pausing ten seconds after four to rub heat deeply in.',
-          '{lead} delivers four crisp, deliberate light-cane lines strictly across thick buttock muscle—never rushing, letting each sting peak and settle cleanly.',
+          '{lead} delivers four crisp, deliberate cane lines strictly across thick buttock muscle—never rushing, letting each sting peak and settle cleanly.',
           '{lead} drives twelve escalating flogger sweeps across {recPos} upper back, shoulders, and buttcheeks until breath catches.',
           '{lead} lands eight brisk riding-crop taps across {recPos} outer thighs and lower butt before smoothing heavy palm pressure and slow manual strokes across {recManualTarget}.',
         ],
       },
       {
         titlePrefixes: ['Bound-Impact', 'Blind-Sting', 'Held-Still', 'Silent-Take', 'Vocal-Take'],
-        titleNouns: ['Test', 'Set', 'Wave', 'Contrast', 'Endurance'],
+        titleNouns: ['Proof', 'Round', 'Surge', 'Edge', 'Endurance'],
         tags: ['Impact', 'Restraint'],
         cost: 5,
         durationSec: 135,
@@ -563,7 +563,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Biting-Grip', 'Scalp-Arch', 'Impact-and-Oral', 'Sting-and-Lick', 'Hot-Flush'],
-        titleNouns: ['Worship', 'Contrast', 'Surge', 'Wave', 'Hold'],
+        titleNouns: ['Worship', 'Contrast', 'Burst', 'Swell', 'Hold'],
         tags: ['Impact', 'Oral'],
         cost: 6,
         durationSec: 135,
@@ -571,7 +571,7 @@ export const IMPACT_CARDS: ActionCard[] = [
         climaxGain: 5,
         coolDownDelta: 0,
         openings: [
-          '{lead} bends bare {rec} forward over the edge of the bed with elbows resting softly on stacked pillows and butt raised.',
+          '{lead} tilts bare {rec} forward over the edge of the bed with elbows resting softly on stacked pillows and butt raised.',
           '{lead} lays {rec} flat on {pos} back in the diaper position so {recOralTarget} and lower butt sit right in front of {lead}.',
           '{lead} kneels right behind {rec} bent over the edge of the bed with warm breath and slickness ready.',
           '{lead} pulls bare {rec} flush against {leadPos} chest standing against an open wall, warming {pos} neck with slow breath.',
@@ -587,7 +587,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Cane-and-Belt', 'Wooden-Pin', 'Clamped-Heat', 'Diaper-Stance', 'Ankle-Held'],
-        titleNouns: ['Discipline', 'Clothespins', 'Focus', 'Peak', 'Contrast'],
+        titleNouns: ['Discipline', 'Clothespins', 'Focus', 'Peak', 'Snap'],
         tags: ['Impact', 'Sensory', 'Tease'],
         cost: 6,
         durationSec: 135,
@@ -602,16 +602,16 @@ export const IMPACT_CARDS: ActionCard[] = [
           '{lead} positions bare {rec} standing leaning palms against an open wall while fastening two wooden clothespins cleanly onto {pos} nipples.',
         ],
         actions: [
-          '{lead} delivers eight crisp wooden-spoon strikes across {recPos} lower butt curve while the wooden clothespins pinch above, releasing each pin straight into thirty seconds of manual stroking on {recManualTarget}.',
+          '{lead} delivers eight crisp wooden-spoon strikes across {recPos} lower butt curve while the wooden clothespins pinch above, releasing each pin straight into thirty seconds of rapid manual stroking right across {recManualTarget}.',
           '{lead} lands six stinging folded leather-belt strikes across alternating buttcheeks, then removes the wooden clothespins slowly so the chest rush collides with {leadPos} licking {recOralTarget}.',
-          '{lead} delivers five crisp, deliberate light-cane strokes strictly across thick buttock muscle—waiting ten breaths after each—before unclipping the chest clothespins with warm kisses.',
+          '{lead} delivers five crisp, deliberate cane strokes strictly across thick buttock muscle—waiting ten breaths after each—before unclipping the chest clothespins with warm kisses.',
           '{lead} alternates four firm leather-paddle strikes with light rhythmic tugs on the nipple clothespins before removing them cleanly.',
           '{lead} pops both wooden clothespins slowly free after landing eight brisk flogger sweeps across {recPos} shoulders and thighs.',
         ],
       },
       {
         titlePrefixes: ['Snapped-Strap', 'Stinging-Belt', 'Heavy-Leather', 'Belt-and-Edge', 'Deep-Strap'],
-        titleNouns: ['Belt Set', 'Strikes', 'Discipline', 'Contrast', 'Waves'],
+        titleNouns: ['Belt Set', 'Thongs', 'Measure', 'Mark', 'Flurry'],
         tags: ['Impact', 'Power'],
         cost: 6,
         durationSec: 135,
@@ -646,14 +646,14 @@ export const IMPACT_CARDS: ActionCard[] = [
           '{lead} positions bare {rec} kneeling on hands and knees across stacked pillows, gathering a secure handful of hair at the base of {pos} skull.',
           '{lead} holds bare {rec} leaning forward over the bed edge with one fist anchored softly at the nape of {recPos} neck and hair.',
           '{lead} stands tightly behind {rec} against an open wall, arching {pos} neck back gently with a broad scalp grip.',
-          '{lead} bends bare {rec} forward over a sturdy chair and threads fingers deeply into {pos} hair at the crown to hold gaze steady.',
+          '{lead} drapes bare {rec} forward over a sturdy chair and threads fingers deeply into {pos} hair at the crown to hold gaze steady.',
           '{lead} lays bare {rec} chest-down over pillows with one hand tangled firmly at the root of {pos} hair.',
         ],
         actions: [
           '{lead} holds {recPos} hair anchored firmly at the base while delivering eight heavy leather-paddle strikes, then glides fingers down onto {recManualTarget}.',
           '{lead} combines ten fierce suede flogger sweeps across {recPos} back and buttcheeks with steady scalp-root tension and deep neck biting.',
           '{lead} lands eight sharp riding-crop strikes across {recPos} lower butt and thighs while pulling {pos} hair smoothly back for urgent throat kisses.',
-          '{lead} delivers four crisp, deliberate light-cane lines across thick buttock muscle while holding {recPos} hair taut at the nape—soothing with kisses right after.',
+          '{lead} places four crisp, deliberate cane lines across thick buttock muscle while holding {recPos} hair taut at the nape—soothing with kisses right after.',
           '{lead} alternates six folded leather-belt strikes with fierce scalp-held kissing and twenty seconds of deep tongue focus on {recOralTarget}.',
         ],
       },
@@ -689,7 +689,7 @@ export const IMPACT_CARDS: ActionCard[] = [
         ],
         actions: [
           '{lead} delivers ten heavy, deliberate leather-paddle strikes across {recPos} butt—pausing every five strokes to check breathing and rub heat deeply in.',
-          '{lead} lands six sharp, experienced light-cane lines strictly across {recPos} thick lower buttcheeks, waiting ten full seconds between lines while kissing {pos} spine.',
+          '{lead} lands six sharp, experienced cane lines strictly across {recPos} thick lower buttcheeks, waiting ten full seconds between lines while kissing {pos} spine.',
           '{lead} delivers ten stinging folded leather-belt strikes across {recPos} buttcheeks, soothing every five with warm, pressing hands.',
           '{lead} delivers twelve crisp riding-crop strikes along {recPos} lower butt and upper thighs, then presses cool ice smoothly against the glow.',
           '{lead} drives twelve heavy flogger strikes across {recPos} shoulders, back, and butt before cradling {obj} shaking tightly against {leadPos} chest.',
@@ -697,7 +697,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Impact-and-Thrust', 'Sting-Deep', 'Grip-and-Slap', 'Arch-Back', 'Primal'],
-        titleNouns: ['Drive', 'Thrust', 'Take', 'Peak', 'Rhythm'],
+        titleNouns: ['Drive', 'Thrust', 'Take', 'Surge', 'Rhythm'],
         tags: ['Impact', 'Penetrative'],
         cost: 8,
         durationSec: 165,
@@ -721,7 +721,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Bound-Edged', 'Stung-on-Brink', 'Hot-Cold-Sting', 'Lap-Edge', 'Merciless'],
-        titleNouns: ['Edge', 'Wave', 'Hold', 'Trial', 'Break'],
+        titleNouns: ['Edge', 'Wave', 'Hold', 'Test', 'Break'],
         tags: ['Impact', 'Restraint', 'Tease'],
         cost: 7,
         durationSec: 165,
@@ -746,7 +746,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Palm-and-Praise', 'Firm-Hold', 'Consensual-Contrast', 'Raw-Mark', 'Heated'],
-        titleNouns: ['Intensity', 'Mark', 'Spark', 'Release', 'Peak'],
+        titleNouns: ['Intensity', 'Mark', 'Spark', 'Release', 'Summit'],
         tags: ['Impact', 'Verbal'],
         cost: 7,
         durationSec: 150,
@@ -789,12 +789,12 @@ export const IMPACT_CARDS: ActionCard[] = [
           '{lead} alternates six crisp open-palm thigh and buttcheek spanks with thirty seconds of rapid, wet tongue strokes across {recOralTarget}.',
           '{lead} pins {recPos} lower back flat with one forearm and lands eight stinging open-palm smacks while pressing a buzzing wand vibrator firmly onto {externalRubSpot}.',
           '{lead} pairs steady, intense manual strokes on {recManualTarget} with eight crisp, measured open-palm slaps across {recPos} flushed inner thighs until {rec} arches and gasps.',
-          '{lead} lands eight crisp riding-crop strikes across alternating buttcheeks and upper thighs paired with relentless manual strokes on {recManualTarget} straight to peak edge.',
+          '{lead} guides eight crisp riding-crop strikes across alternating buttcheeks and upper thighs paired with relentless manual strokes on {recManualTarget} straight to peak edge.',
         ],
       },
       {
         titlePrefixes: ['Clothespin-Flood', 'Pin-and-Cane', 'Clamp-and-Belt', 'Overdrive-Sting', 'Relentless'],
-        titleNouns: ['Clothespins', 'Gauntlet', 'Contrast', 'Storm', 'Spike'],
+        titleNouns: ['Clothespins', 'Gauntlet', 'Pinch', 'Tempest', 'Spike'],
         tags: ['Impact', 'Sensory', 'Power'],
         cost: 8,
         durationSec: 165,
@@ -810,7 +810,7 @@ export const IMPACT_CARDS: ActionCard[] = [
         ],
         actions: [
           '{lead} delivers eight heavy leather-paddle strikes across {recPos} butt while the wooden clothespins stay clipped, then pops them off right into thirty seconds of intense oral on {recOralTarget}.',
-          '{lead} lands six sharp light-cane strokes strictly across thick buttock muscle—breathing calmly between each—then unclips both clothespins for a massive blood-rush.',
+          '{lead} lands six sharp cane strokes strictly across thick buttock muscle—breathing calmly between each—then unclips both clothespins for a massive blood-rush.',
           '{lead} drives ten fierce folded leather-belt strikes across alternating buttcheeks before pulling off the clothespins and soothing {recManualTarget} rapidly.',
           '{lead} lands twelve brisk riding-crop strikes down {recPos} lower butt and upper thighs, then releases every clothespin into a freezing ice glide and warm tongue.',
           '{lead} delivers ten heavy suede flogger strikes across {recPos} back and thighs while wooden clothespins bite above, finishing with thirty seconds of intense vibration on {externalRubSpot}.',
@@ -818,7 +818,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Unbroken-Belt', 'Peak-Strap', 'Fierce-Leather', 'Arch-and-Strap', 'Merciless-Belt'],
-        titleNouns: ['Gauntlet', 'Trial', 'Discipline', 'Takeover', 'Peak'],
+        titleNouns: ['Relay', 'Ordeal', 'Discipline', 'Takeover', 'Crest'],
         tags: ['Impact', 'Power', 'Penetrative'],
         cost: 8,
         durationSec: 165,
@@ -842,7 +842,7 @@ export const IMPACT_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Cane-and-Scalp', 'Crop-and-Grip', 'All-Implement', 'Helpless-Arch', 'Razor-Contrast'],
-        titleNouns: ['Peak', 'Storm', 'Trial', 'Escalation', 'Release'],
+        titleNouns: ['Brink', 'Torrent', 'Prove', 'Escalation', 'Melt'],
         tags: ['Impact', 'Sensory', 'Power'],
         cost: 8,
         durationSec: 165,
@@ -857,7 +857,7 @@ export const IMPACT_CARDS: ActionCard[] = [
           '{lead} leans tightly over prone {rec}, tilting {pos} face gently sideways with a controlled root-hair hold.',
         ],
         actions: [
-          '{lead} delivers six sharp light-cane strokes across thick lower butt muscle while keeping steady scalp-root hair tension—then drops down immediately for thirty seconds of fierce licking on {recOralTarget}.',
+          '{lead} delivers six sharp cane strokes across thick lower butt muscle while keeping steady scalp-root hair tension—then drops down immediately for thirty seconds of fierce licking on {recOralTarget}.',
           '{lead} lands ten heavy leather-paddle strikes while gripping {recPos} hair firmly at the base of the skull, pairing the heat with 25 deep thrusts of {penisIntoVagina}.',
           '{lead} drives twelve crisp riding-crop strikes across alternating thighs and buttcheeks while holding {recPos} neck arched back by the hair, finishing with fierce kissing and wand buzzing.',
           '{lead} alternates twelve fierce suede flogger strikes across back and butt with intense hair-pulled neck biting and rapid manual edging on {recManualTarget}.',
@@ -978,7 +978,7 @@ export const ROLEPLAY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Private-Valet', 'Room-Service', 'Late-Arrival', 'Secret-Note', 'Velvet-Key'],
-        titleNouns: ['Knock', 'Greeting', 'Role', 'Toast', 'Exchange'],
+        titleNouns: ['Knock', 'Welcome', 'Role', 'Toast', 'Exchange'],
         tags: ['Roleplay', 'Kissing'],
         cost: 2,
         durationSec: 75,
@@ -1112,7 +1112,7 @@ export const ROLEPLAY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Captive', 'Captured', 'Locked-In', 'Claimed', 'Time-Limited'],
-        titleNouns: ['Dynamic', 'Prisoner', 'Ransom', 'Hold', 'Scene'],
+        titleNouns: ['Dynamic', 'Prisoner', 'Ransom', 'Captive', 'Scene'],
         tags: ['Roleplay', 'Restraint'],
         cost: 4,
         durationSec: 105,
@@ -1248,7 +1248,7 @@ export const ROLEPLAY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Free-Use-Frame', 'Open-Access', 'Anytime-Touch', 'Passive-Present', 'Unrestricted'],
-        titleNouns: ['Scene', 'Pass', 'Access', 'Claim', 'Contract'],
+        titleNouns: ['Scenario', 'Pass', 'Access', 'Pact', 'Contract'],
         tags: ['Roleplay', 'Penetrative'],
         cost: 6,
         durationSec: 135,
@@ -1296,7 +1296,7 @@ export const ROLEPLAY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Mirror-Inspect', 'Watched-Pose', 'Glass-Reflection', 'Forced-Watch', 'Showpiece'],
-        titleNouns: ['Scene', 'Display', 'Gaze', 'Praise', 'Peak'],
+        titleNouns: ['Showcase', 'Pose', 'Gaze', 'Praise', 'Peak'],
         tags: ['Roleplay', 'Eye Contact', 'Oral'],
         cost: 6,
         durationSec: 135,
@@ -1360,7 +1360,7 @@ export const ROLEPLAY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Objectification', 'Living-Art', 'Full-Display', 'Trophy', 'Held-Pose'],
-        titleNouns: ['Scene', 'Showcase', 'Use', 'Devotion', 'Centerpiece'],
+        titleNouns: ['Tableau', 'Exhibit', 'Use', 'Devotion', 'Centerpiece'],
         tags: ['Roleplay', 'Oral', 'Power'],
         cost: 7,
         durationSec: 165,
@@ -1384,7 +1384,7 @@ export const ROLEPLAY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Full-Protocol', 'High-Command', 'Strict-Obedience', 'Master-Pet', 'Final-Drill'],
-        titleNouns: ['Scene', 'Order', 'Trial', 'Drive', 'Submission'],
+        titleNouns: ['Protocol', 'Order', 'Drill', 'Drive', 'Submission'],
         tags: ['Roleplay', 'Penetrative', 'Power'],
         cost: 8,
         durationSec: 165,
@@ -1432,7 +1432,7 @@ export const ROLEPLAY_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['VIP-Privilege', 'Final-Ransom', 'In-Character', 'Undeniable', 'Captivated'],
-        titleNouns: ['Command', 'Submission', 'Claim', 'Reward', 'Peak'],
+        titleNouns: ['Command', 'Obedience', 'Surrender', 'Reward', 'Peak'],
         tags: ['Roleplay', 'Power', 'Tease'],
         cost: 7,
         durationSec: 165,

@@ -559,7 +559,7 @@ export const CONNECTION_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Breath-Held', 'Nerve-Lit', 'Skin-Pressed', 'Slow-Surge', 'Unrushed'],
-      titleNouns: ['Tension', 'Hold', 'Clinch', 'Pulse', 'Climb'],
+      titleNouns: ['Tension', 'Sway', 'Clinch', 'Tremor', 'Climb'],
       tags: ['Touch', 'Breath', 'Kissing'],
       cost: 7,
       durationSec: 150,
@@ -671,7 +671,7 @@ export const AFTERCARE_CARDS: ActionCard[] = [
         ],
       },
       {
-        titlePrefixes: ['Reassuring', 'Honest', 'Appreciative', 'Affirming', 'Warm'],
+        titlePrefixes: ['Reassuring', 'Honest', 'Appreciative', 'Affirming', 'Fond'],
         titleNouns: ['Praise', 'Check-In', 'Gratitude', 'Reflection', 'Whisper'],
         tags: ['Aftercare', 'Verbal', 'Eye Contact'],
         cost: 2,
@@ -962,7 +962,7 @@ export const AFTERCARE_CARDS: ActionCard[] = [
     },
     {
       titlePrefixes: ['Second-Wind', 'Simmering', 'Re-Kindling', 'Warm-Bridge', 'Steady-Heat'],
-      titleNouns: ['Check-In', 'Spark', 'Embrace', 'Slow Kiss', 'Pulse Build'],
+      titleNouns: ['Check-In', 'Spark', 'Reconnection', 'Slow Kiss', 'Pulse Build'],
       tags: ['Aftercare', 'Kissing', 'Verbal'],
       cost: 4,
       durationSec: 105,

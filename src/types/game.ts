@@ -474,6 +474,7 @@ export interface VaultTurnChoice {
   matchCategory?: CategoryId;
   matchIsAuto?: boolean;
   matchRoomStage?: IntensityTier;
+  softClothingPrep?: boolean;
 }
 
 export type VaultTurnStage =

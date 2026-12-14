@@ -36,11 +36,11 @@ import {
 } from '../types/game';
 import { CATEGORY_VISUALS } from '../utils/cardArt';
 import {
+  evaluateVaultChoiceStatus,
   formatDuration,
   getCategoryLabel,
-  isCardAllowedForReceiver,
-  isCardCompatibleWithPartnerStates,
   isPartnerRestrained,
+  isVaultChoiceUnplayable,
   resolvePlayerMatchPreference,
 } from '../utils/engine';
 import {
@@ -419,22 +419,7 @@ export const TableView: React.FC<TableViewProps> = ({
   const totalKeysAvailable = leadProg.keys + vault.unbankedKeys;
   const freeSwaps = vault.freeSwapsLeftInTurn ?? 0;
   const anyCardPlayable = vault.currentChoices.some(
-    (c) =>
-      isCardAllowedForReceiver(
-        c.card,
-        receiverIndex,
-        session.limits,
-        session.partners
-      ).allowed &&
-      isCardCompatibleWithPartnerStates(
-        c.card,
-        leadState,
-        recState,
-        vault.activeTrap,
-        {
-          allowClothingRemoval: c.role === 'room_match' && c.card.intensity >= 2,
-        }
-      ).compatible
+    (c) => !isVaultChoiceUnplayable(c, session)
   );
   const redealCost = !anyCardPlayable ? 0 : freeSwaps > 0 ? 1 : 2;
   const canRedealAll = redealCost === 0 || totalKeysAvailable >= redealCost;
@@ -876,11 +861,14 @@ export const TableView: React.FC<TableViewProps> = ({
                 )}
 
                 {roomMatchFallbackReason && (
-                  <div className="shrink-0 rounded-xl bg-[var(--theme-card-bg)]/95 border border-[var(--theme-border-strong)] px-3.5 py-2 text-xs text-[var(--theme-text)] leading-snug">
-                    <strong className="text-[var(--theme-gold-text)]">
-                      Match Preference Fallback:
-                    </strong>{' '}
-                    {roomMatchFallbackReason}
+                  <div className="shrink-0 rounded-xl bg-[var(--theme-card-bg)]/95 border border-[var(--theme-border-strong)] px-3.5 py-2 text-xs text-[var(--theme-text)] leading-snug flex items-start gap-2">
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--theme-gold-text)] shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-[var(--theme-gold-text)]">
+                        Match Adjusted:
+                      </strong>{' '}
+                      {roomMatchFallbackReason}
+                    </span>
                   </div>
                 )}
 
@@ -942,40 +930,25 @@ export const TableView: React.FC<TableViewProps> = ({
                 {vault.currentChoices.length > 0 ? (
                   <div className="flex-1 min-h-0 flex flex-col justify-center gap-2.5">
                     {vault.currentChoices.map((choice, idx) => {
-                      const compat = isCardCompatibleWithPartnerStates(
-                        choice.card,
-                        leadState,
-                        recState,
-                        vault.activeTrap,
-                        {
-                          allowClothingRemoval:
-                            choice.role === 'room_match' &&
-                            choice.card.intensity >= 2,
-                        }
-                      );
-                      const sceneConflict = !compat.compatible;
-                      const comfortCheck = isCardAllowedForReceiver(
-                        choice.card,
-                        receiverIndex,
-                        session.limits,
-                        session.partners
-                      );
-                      const isBlocked = !comfortCheck.allowed;
-                      const isCardUnplayable = isBlocked || sceneConflict;
+                      const {
+                        comfortCheck,
+                        compat,
+                        isBlocked,
+                        sceneConflict,
+                        isUnplayable: isCardUnplayable,
+                      } = evaluateVaultChoiceStatus(choice, session);
                       const canSwapCard =
-                        isBlocked ||
-                        sceneConflict ||
+                        isCardUnplayable ||
                         freeSwaps > 0 ||
                         totalKeysAvailable >= 1;
 
-                      const swapLabel =
-                        isBlocked || sceneConflict
-                          ? 'Swap (Free)'
-                          : freeSwaps > 0
-                          ? 'Swap (Free)'
-                          : totalKeysAvailable >= 1
-                          ? 'Swap (-1K)'
-                          : 'Swap (0K)';
+                      const swapLabel = isCardUnplayable
+                        ? 'Swap (Free)'
+                        : freeSwaps > 0
+                        ? 'Swap (Free)'
+                        : totalKeysAvailable >= 1
+                        ? 'Swap (-1K)'
+                        : 'Swap (0K)';
 
                       return (
                         <PlayingCard

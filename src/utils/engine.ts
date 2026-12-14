@@ -425,6 +425,15 @@ export function isCardCompatibleWithPartnerStates(
 
   let needsClothingPrep = false;
 
+  const leadCoveredByAbdl = Boolean(
+    leadState &&
+      (leadState.diapered || leadState.onesieOn || leadState.plasticPantsOn)
+  );
+  const recCoveredByAbdl = Boolean(
+    recState &&
+      (recState.diapered || recState.onesieOn || recState.plasticPantsOn)
+  );
+
   // Lead partner active constraints
   if (leadState) {
     if (leadState.blindfolded && eff.requiresSightLead) {
@@ -452,7 +461,7 @@ export function isCardCompatibleWithPartnerStates(
       };
     }
     if (
-      (leadState.diapered || leadState.onesieOn || leadState.plasticPantsOn) &&
+      leadCoveredByAbdl &&
       eff.requiresExposedGenitalsLead &&
       (eff.requiresNoDiaper || eff.requiresNude)
     ) {
@@ -463,17 +472,18 @@ export function isCardCompatibleWithPartnerStates(
     }
     if (eff.requiresExposedGenitalsLead) {
       const leadClothes = leadState.clothesOn ?? [];
-      if (
+      const hasLeadLower =
         leadClothes.includes('cloth_bottom') ||
-        leadClothes.includes('cloth_underwear')
-      ) {
-        if (
+        leadClothes.includes('cloth_underwear');
+      if (hasLeadLower) {
+        const canPrepLeadLower = Boolean(
           options?.allowClothingRemoval &&
-          !eff.requiresNoDiaper &&
-          !eff.requiresNude &&
-          !eff.requiresOverClothes &&
-          !eff.adaptsOverDiaper
-        ) {
+            !eff.requiresNoDiaper &&
+            !eff.requiresOverClothes &&
+            !eff.adaptsOverDiaper &&
+            !leadCoveredByAbdl
+        );
+        if (canPrepLeadLower) {
           needsClothingPrep = true;
         } else {
           return {
@@ -664,9 +674,6 @@ export function isCardCompatibleWithPartnerStates(
   }
 
   // Diaper / Onesie / Plastic Pants checks
-  const recCoveredByAbdl = Boolean(
-    recState.diapered || recState.onesieOn || recState.plasticPantsOn
-  );
   if (recCoveredByAbdl) {
     if (eff.requiresNoDiaper && card.category !== 'anal') {
       return {
@@ -750,15 +757,35 @@ export function isCardCompatibleWithPartnerStates(
     }
   }
 
-  if (
-    eff.requiresNude &&
-    (recClothes.length > 0 ||
-      recCoveredByAbdl ||
-      (leadState &&
-        ((leadState.clothesOn?.length ?? 0) > 0 ||
-          Boolean(leadState.diapered || leadState.onesieOn || leadState.plasticPantsOn))))
-  ) {
-    return { compatible: false, reason: 'Requires both partners to be completely undressed first' };
+  if (eff.requiresNude) {
+    if (recCoveredByAbdl || leadCoveredByAbdl) {
+      return {
+        compatible: false,
+        reason: 'Requires both partners to be completely undressed first',
+      };
+    }
+    const leadClothesCount = leadState?.clothesOn?.length ?? 0;
+    if (recClothes.length > 0 || leadClothesCount > 0) {
+      const canPrepMutualNude = Boolean(
+        options?.allowClothingRemoval &&
+          !eff.requiresNoDiaper &&
+          !eff.requiresTopOn &&
+          !eff.requiresBraOn &&
+          !eff.requiresBottomOn &&
+          !eff.requiresUnderwearOn &&
+          !eff.requiresAnyClothesOn &&
+          !eff.requiresOverClothes &&
+          !eff.adaptsOverDiaper
+      );
+      if (canPrepMutualNude) {
+        needsClothingPrep = true;
+      } else {
+        return {
+          compatible: false,
+          reason: 'Requires both partners to be completely undressed first',
+        };
+      }
+    }
   }
 
   if (eff.requiresWristsBound && recState.wristsBound === 'none') {
@@ -833,18 +860,28 @@ export function isCardCompatibleWithPartnerStates(
     return { compatible: false, reason: 'No diaper currently worn' };
   }
 
-  // Receiver clothing-layer checks (allow slipping off when allowClothingRemoval is enabled on Tier 2-4 Room Match)
-  const canPrepClothing = Boolean(
+  // Layer-aware receiver clothing-layer checks (allow slipping off needed layers when allowClothingRemoval is enabled)
+  const canPrepRecTop = Boolean(
     options?.allowClothingRemoval &&
-      !eff.requiresNoDiaper &&
-      !eff.requiresNude &&
-      !eff.requiresOverClothes &&
-      !eff.adaptsOverDiaper &&
       !eff.requiresTopOn &&
       !eff.requiresBraOn &&
+      !eff.requiresAnyClothesOn &&
+      !eff.requiresOverClothes &&
+      !eff.adaptsOverDiaper
+  );
+  const canPrepRecBottom = Boolean(
+    options?.allowClothingRemoval &&
       !eff.requiresBottomOn &&
-      !eff.requiresUnderwearOn &&
-      !eff.requiresAnyClothesOn
+      !eff.requiresAnyClothesOn &&
+      !eff.requiresOverClothes &&
+      !eff.adaptsOverDiaper &&
+      !eff.requiresDiaper &&
+      !eff.setsDiaper &&
+      !eff.setsPlasticPants &&
+      !eff.setsOnesie
+  );
+  const canPrepRecUnderwear = Boolean(
+    canPrepRecBottom && !eff.requiresUnderwearOn && !recCoveredByAbdl
   );
 
   if (
@@ -853,7 +890,7 @@ export function isCardCompatibleWithPartnerStates(
     !eff.removesClothes?.includes('cloth_bra') &&
     (recClothes.includes('cloth_top') || recClothes.includes('cloth_bra'))
   ) {
-    if (canPrepClothing) {
+    if (canPrepRecTop) {
       needsClothingPrep = true;
     } else {
       return {
@@ -867,7 +904,7 @@ export function isCardCompatibleWithPartnerStates(
     !eff.removesClothes?.includes('cloth_bottom') &&
     recClothes.includes('cloth_bottom')
   ) {
-    if (canPrepClothing) {
+    if (canPrepRecBottom) {
       needsClothingPrep = true;
     } else {
       return {
@@ -881,7 +918,7 @@ export function isCardCompatibleWithPartnerStates(
     !eff.removesClothes?.includes('cloth_underwear') &&
     recClothes.includes('cloth_underwear')
   ) {
-    if (canPrepClothing) {
+    if (canPrepRecUnderwear) {
       needsClothingPrep = true;
     } else {
       return {
@@ -893,16 +930,22 @@ export function isCardCompatibleWithPartnerStates(
   if (
     eff.requiresExposedGenitals &&
     !eff.removesClothes?.includes('cloth_bottom') &&
-    !eff.removesClothes?.includes('cloth_underwear') &&
-    (recClothes.includes('cloth_bottom') || recClothes.includes('cloth_underwear'))
+    !eff.removesClothes?.includes('cloth_underwear')
   ) {
-    if (canPrepClothing) {
-      needsClothingPrep = true;
-    } else {
-      return {
-        compatible: false,
-        reason: 'Lower-body clothing is still on',
-      };
+    const needsBot = recClothes.includes('cloth_bottom');
+    const needsUnd = !recCoveredByAbdl && recClothes.includes('cloth_underwear');
+    if (needsBot || needsUnd) {
+      if (
+        (!needsBot || canPrepRecBottom) &&
+        (!needsUnd || canPrepRecUnderwear)
+      ) {
+        needsClothingPrep = true;
+      } else {
+        return {
+          compatible: false,
+          reason: 'Lower-body clothing is still on',
+        };
+      }
     }
   }
 
@@ -1071,7 +1114,13 @@ export function applySceneEffectsToPartnerState(
       (id) => id !== 'cloth_top' && id !== 'cloth_bottom' && id !== 'cloth_bra'
     );
   }
-  if (eff.setsClothing === 'nude') {
+  if (
+    eff.setsClothing === 'nude' ||
+    (eff.requiresNude &&
+      !prev.diapered &&
+      !prev.onesieOn &&
+      !prev.plasticPantsOn)
+  ) {
     nextClothesOn = [];
   } else if (
     !eff.adaptsOverDiaper &&
@@ -1405,17 +1454,38 @@ export function resolvePlayerMatchPreference(params: {
       }).compatible
   );
 
+  const receiverPrep = allAllowed.filter(
+    (c) =>
+      c.category !== 'aftercare' &&
+      isCardAllowedForReceiver(c, receiverIndex, limits, partners).allowed &&
+      isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap, {
+        allowClothingRemoval: true,
+      }).compatible
+  );
+  const anyPartnerPrep = allAllowed.filter(
+    (c) =>
+      c.category !== 'aftercare' &&
+      isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap, {
+        allowClothingRemoval: true,
+      }).compatible
+  );
+
   const strictPool =
     receiverStrict.length > 0 ? receiverStrict : anyPartnerStrict;
+  const prepPool = receiverPrep.length > 0 ? receiverPrep : anyPartnerPrep;
 
   if (configuredCategory) {
-    const hasConfiguredCards = strictPool.some(
+    const strictHasConfigured = strictPool.some(
       (c) => c.category === configuredCategory
     );
-    if (hasConfiguredCards) {
+    const prepHasConfigured = prepPool.some(
+      (c) => c.category === configuredCategory
+    );
+    if (strictHasConfigured || prepHasConfigured) {
+      const checkPool = strictHasConfigured ? strictPool : prepPool;
       const hasSubCards =
         configuredSubThemeId !== null &&
-        strictPool.some(
+        checkPool.some(
           (c) =>
             c.category === configuredCategory &&
             c.subThemes?.includes(configuredSubThemeId)
@@ -1432,16 +1502,17 @@ export function resolvePlayerMatchPreference(params: {
       };
     }
 
+    const searchPool = strictPool.length > 0 ? strictPool : prepPool;
     const fallbackCat =
       MAIN_CATEGORIES.find(
         (cat) =>
           recComfort?.enabledCategories?.[cat.id] &&
-          strictPool.some((c) => c.category === cat.id)
+          searchPool.some((c) => c.category === cat.id)
       )?.id ??
       MAIN_CATEGORIES.find((cat) =>
-        strictPool.some((c) => c.category === cat.id)
+        searchPool.some((c) => c.category === cat.id)
       )?.id ??
-      strictPool[0]?.category ??
+      searchPool[0]?.category ??
       null;
 
     return {
@@ -1456,16 +1527,17 @@ export function resolvePlayerMatchPreference(params: {
     };
   }
 
+  const autoSearchPool = strictPool.length > 0 ? strictPool : prepPool;
   const autoCat =
     MAIN_CATEGORIES.find(
       (cat) =>
         recComfort?.enabledCategories?.[cat.id] &&
-        strictPool.some((c) => c.category === cat.id)
+        autoSearchPool.some((c) => c.category === cat.id)
     )?.id ??
     MAIN_CATEGORIES.find((cat) =>
-      strictPool.some((c) => c.category === cat.id)
+      autoSearchPool.some((c) => c.category === cat.id)
     )?.id ??
-    strictPool[0]?.category ??
+    autoSearchPool[0]?.category ??
     null;
 
   return {
@@ -1490,11 +1562,13 @@ function makeChoiceFromCard(
     isAuto: boolean;
     subThemeLabel?: string | null;
     fallbackReason?: string | null;
-  }
+  },
+  softClothingPrep?: boolean
 ): VaultTurnChoice {
   const effectiveTier = role === 'safe_step' ? 1 : card.intensity;
   const dieFaces = getChoiceDieFaces(role, effectiveTier);
   const dieRangeLabel = getChoiceDieRangeLabel(role, effectiveTier);
+  const prepFlag = softClothingPrep ? { softClothingPrep: true } : {};
 
   switch (role) {
     case 'room_match': {
@@ -1528,6 +1602,7 @@ function makeChoiceFromCard(
         matchCategory: card.category,
         matchIsAuto: Boolean(matchMeta?.isAuto),
         matchRoomStage: room.stage,
+        ...prepFlag,
         ...(matchMeta?.fallbackReason
           ? { roomMatchFallbackReason: matchMeta.fallbackReason }
           : {}),
@@ -1546,6 +1621,7 @@ function makeChoiceFromCard(
         holdKeys: 1,
         safeDraw: true,
         streakStepsGain: 0,
+        ...prepFlag,
       };
     case 'bold_push': {
       const avgSteps =
@@ -1566,9 +1642,29 @@ function makeChoiceFromCard(
         holdKeys,
         safeDraw: false,
         streakStepsGain,
+        ...prepFlag,
       };
     }
   }
+}
+
+function getBlueprintKey(cardId: string): string {
+  return cardId.replace(/_\d+$/, '');
+}
+
+function getOpeningStem(prompt: string): string {
+  return prompt
+    .toLowerCase()
+    .split(/\s+/)
+    .slice(0, 5)
+    .join(' ');
+}
+
+function getTitleWords(title: string): string[] {
+  return title
+    .toLowerCase()
+    .split(/[\s\-–—]+/)
+    .filter((w) => w.length >= 3);
 }
 
 export function dealThreeVaultChoices(params: {
@@ -1602,6 +1698,22 @@ export function dealThreeVaultChoices(params: {
   );
   for (const id of prevTurnIds) recentIds.add(id);
 
+  const recentTitles = new Set<string>();
+  const recentBlueprints = new Set<string>();
+  const recentOpeningStems = new Set<string>();
+  for (const h of playHistory.slice(-6)) {
+    recentTitles.add(h.card.title);
+    recentBlueprints.add(getBlueprintKey(h.card.id));
+    recentOpeningStems.add(getOpeningStem(h.card.prompt));
+  }
+  for (const c of ALL_PLAYABLE_CARDS) {
+    if (prevTurnIds.has(c.id)) {
+      recentTitles.add(c.title);
+      recentBlueprints.add(getBlueprintKey(c.id));
+      recentOpeningStems.add(getOpeningStem(c.prompt));
+    }
+  }
+
   const recMaxTier =
     limits.partnerComfort[receiverIndex]?.maxIntensity ?? limits.maxIntensity;
   const roomTier = getRoomCardTier(room.stage, recMaxTier);
@@ -1623,13 +1735,13 @@ export function dealThreeVaultChoices(params: {
     (c) =>
       isCardAllowedForReceiver(c, receiverIndex, limits, partners).allowed &&
       isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap, {
-        allowClothingRemoval: c.intensity >= 2,
+        allowClothingRemoval: true,
       }).compatible
   );
   const anyPartnerPrep = allAllowed.filter(
     (c) =>
       isCardCompatibleWithPartnerStates(c, leadState, recState, activeTrap, {
-        allowClothingRemoval: c.intensity >= 2,
+        allowClothingRemoval: true,
       }).compatible
   );
 
@@ -1653,7 +1765,35 @@ export function dealThreeVaultChoices(params: {
   const shuffledPrepPool = shuffleArray(prepPool);
 
   const pickedIds = new Set<string>();
+  const pickedTitles = new Set<string>();
+  const pickedTitleWords = new Set<string>();
+  const pickedBlueprints = new Set<string>();
+  const pickedOpeningStems = new Set<string>();
   const hasDoubleLockpick = relics.includes('double_lockpick');
+
+  const recordPicked = (card: ActionCard) => {
+    pickedIds.add(card.id);
+    pickedTitles.add(card.title);
+    for (const w of getTitleWords(card.title)) pickedTitleWords.add(w);
+    pickedBlueprints.add(getBlueprintKey(card.id));
+    pickedOpeningStems.add(getOpeningStem(card.prompt));
+  };
+
+  const getDiversityPenalty = (card: ActionCard): number => {
+    let penalty = 0;
+    if (pickedTitles.has(card.title)) penalty += 1000;
+    const bp = getBlueprintKey(card.id);
+    if (pickedBlueprints.has(bp)) penalty += 300;
+    const stem = getOpeningStem(card.prompt);
+    if (pickedOpeningStems.has(stem)) penalty += 150;
+    for (const w of getTitleWords(card.title)) {
+      if (pickedTitleWords.has(w)) penalty += 80;
+    }
+    if (recentBlueprints.has(bp)) penalty += 40;
+    if (recentTitles.has(card.title)) penalty += 30;
+    if (recentOpeningStems.has(stem)) penalty += 20;
+    return penalty;
+  };
 
   const pickBestFromList = (
     sourcePool: ActionCard[],
@@ -1678,19 +1818,30 @@ export function dealThreeVaultChoices(params: {
         ? sourcePool.filter((c) => !pickedIds.has(c.id) && predicate(c))
         : [];
     if (matches.length === 0) return undefined;
+
     if (sortMode === 'gentler') {
       matches.sort((a, b) => {
         if (a.intensity !== b.intensity) return a.intensity - b.intensity;
         const scoreA = a.climaxGain * 60 + a.durationSec;
         const scoreB = b.climaxGain * 60 + b.durationSec;
+        if (Math.abs(scoreA - scoreB) > 45) return scoreA - scoreB;
+        const penDiff = getDiversityPenalty(a) - getDiversityPenalty(b);
+        if (penDiff !== 0) return penDiff;
         return scoreA - scoreB;
       });
-      const sliceSize = Math.min(3, matches.length);
-      return matches[Math.floor(Math.random() * sliceSize)];
+      const minInt = matches[0].intensity;
+      const minPen = getDiversityPenalty(matches[0]);
+      const slice = matches
+        .filter((m) => m.intensity === minInt && getDiversityPenalty(m) <= minPen + 40)
+        .slice(0, 3);
+      return slice[Math.floor(Math.random() * slice.length)] ?? matches[0];
     }
+
     if (sortMode === 'higher' || sortMode === 'hardest') {
       matches.sort((a, b) => {
         if (b.intensity !== a.intensity) return b.intensity - a.intensity;
+        const penDiff = getDiversityPenalty(a) - getDiversityPenalty(b);
+        if (penDiff !== 0) return penDiff;
         if (sortMode === 'hardest' && b.durationSec !== a.durationSec) {
           return b.durationSec - a.durationSec;
         }
@@ -1698,11 +1849,24 @@ export function dealThreeVaultChoices(params: {
       });
       const topTier = matches[0].intensity;
       const topGroup = matches.filter((m) => m.intensity === topTier);
+      const minPen = getDiversityPenalty(topGroup[0]);
+      const cleanTop = topGroup.filter(
+        (m) => getDiversityPenalty(m) <= minPen + 20
+      );
       const sliceSize =
-        sortMode === 'hardest' ? Math.min(3, topGroup.length) : topGroup.length;
-      return topGroup[Math.floor(Math.random() * sliceSize)];
+        sortMode === 'hardest' ? Math.min(3, cleanTop.length) : cleanTop.length;
+      return cleanTop[Math.floor(Math.random() * sliceSize)] ?? topGroup[0];
     }
-    return matches[0];
+
+    let minPenalty = Infinity;
+    for (const m of matches) {
+      const p = getDiversityPenalty(m);
+      if (p < minPenalty) minPenalty = p;
+    }
+    const cleanMatches = matches.filter(
+      (m) => getDiversityPenalty(m) <= minPenalty + 15
+    );
+    return cleanMatches[Math.floor(Math.random() * cleanMatches.length)] ?? matches[0];
   };
 
   const pickBest = (
@@ -1711,6 +1875,13 @@ export function dealThreeVaultChoices(params: {
     allowPrevTurn = false
   ): ActionCard | undefined =>
     pickBestFromList(shuffledPool, predicate, sortMode, allowPrevTurn);
+
+  const pickBestPrep = (
+    predicate: (c: ActionCard) => boolean,
+    sortMode: 'random' | 'gentler' | 'higher' | 'hardest' = 'random',
+    allowPrevTurn = false
+  ): ActionCard | undefined =>
+    pickBestFromList(shuffledPrepPool, predicate, sortMode, allowPrevTurn);
 
   const hasSpeechBlock =
     leadState.isMuted ||
@@ -1732,8 +1903,8 @@ export function dealThreeVaultChoices(params: {
       c.tags.includes('Kissing'));
 
   // 1. Player Match card — matches receiver partner's Room setting (Room 1–4)
-  // while strictly honoring scene, clothing, mute, blindfold, item & comfort constraints
-  // (allowing Tier 2–4 Room Match cards to use a slip-off clothing prep step when needed).
+  // while honoring scene, clothing, mute, blindfold, item & comfort constraints
+  // (allowing clean slip-off clothing prep when needed so tight categories never deadlock).
   const matchPref = resolvePlayerMatchPreference({
     limits,
     receiverIndex,
@@ -1768,18 +1939,16 @@ export function dealThreeVaultChoices(params: {
               'random',
               allowPrevTurn
             ) ??
-            (roomTier >= 2
-              ? pickBestFromList(
-                  prepSource,
-                  (c) =>
-                    c.category === catId &&
-                    matchesSub(c) &&
-                    c.intensity === roomTier &&
-                    isNonVerbalPreferred(c),
-                  'random',
-                  allowPrevTurn
-                )
-              : undefined)
+            pickBestFromList(
+              prepSource,
+              (c) =>
+                c.category === catId &&
+                matchesSub(c) &&
+                c.intensity === roomTier &&
+                isNonVerbalPreferred(c),
+              'random',
+              allowPrevTurn
+            )
           : undefined) ??
         pickBestFromList(
           strictSource,
@@ -1788,15 +1957,13 @@ export function dealThreeVaultChoices(params: {
           'random',
           allowPrevTurn
         ) ??
-        (roomTier >= 2
-          ? pickBestFromList(
-              prepSource,
-              (c) =>
-                c.category === catId && matchesSub(c) && c.intensity === roomTier,
-              'random',
-              allowPrevTurn
-            )
-          : undefined) ??
+        pickBestFromList(
+          prepSource,
+          (c) =>
+            c.category === catId && matchesSub(c) && c.intensity === roomTier,
+          'random',
+          allowPrevTurn
+        ) ??
         pickBestFromList(
           strictSource,
           (c) =>
@@ -1807,18 +1974,16 @@ export function dealThreeVaultChoices(params: {
           'higher',
           allowPrevTurn
         ) ??
-        (roomTier >= 2
-          ? pickBestFromList(
-              prepSource,
-              (c) =>
-                c.category === catId &&
-                matchesSub(c) &&
-                c.intensity >= 2 &&
-                c.intensity <= roomTier,
-              'higher',
-              allowPrevTurn
-            )
-          : undefined) ??
+        pickBestFromList(
+          prepSource,
+          (c) =>
+            c.category === catId &&
+            matchesSub(c) &&
+            c.intensity >= 2 &&
+            c.intensity <= roomTier,
+          'higher',
+          allowPrevTurn
+        ) ??
         pickBestFromList(
           strictSource,
           (c) =>
@@ -1859,17 +2024,15 @@ export function dealThreeVaultChoices(params: {
             'random',
             allowPrevTurn
           ) ??
-          (roomTier >= 2
-            ? pickBestFromList(
-                prepSource,
-                (c) =>
-                  c.category === catId &&
-                  c.intensity === roomTier &&
-                  isNonVerbalPreferred(c),
-                'random',
-                allowPrevTurn
-              )
-            : undefined)
+          pickBestFromList(
+            prepSource,
+            (c) =>
+              c.category === catId &&
+              c.intensity === roomTier &&
+              isNonVerbalPreferred(c),
+            'random',
+            allowPrevTurn
+          )
         : undefined) ??
       pickBestFromList(
         strictSource,
@@ -1877,14 +2040,12 @@ export function dealThreeVaultChoices(params: {
         'random',
         allowPrevTurn
       ) ??
-      (roomTier >= 2
-        ? pickBestFromList(
-            prepSource,
-            (c) => c.category === catId && c.intensity === roomTier,
-            'random',
-            allowPrevTurn
-          )
-        : undefined) ??
+      pickBestFromList(
+        prepSource,
+        (c) => c.category === catId && c.intensity === roomTier,
+        'random',
+        allowPrevTurn
+      ) ??
       pickBestFromList(
         strictSource,
         (c) =>
@@ -1892,15 +2053,13 @@ export function dealThreeVaultChoices(params: {
         'higher',
         allowPrevTurn
       ) ??
-      (roomTier >= 2
-        ? pickBestFromList(
-            prepSource,
-            (c) =>
-              c.category === catId && c.intensity >= 2 && c.intensity <= roomTier,
-            'higher',
-            allowPrevTurn
-          )
-        : undefined) ??
+      pickBestFromList(
+        prepSource,
+        (c) =>
+          c.category === catId && c.intensity >= 2 && c.intensity <= roomTier,
+        'higher',
+        allowPrevTurn
+      ) ??
       pickBestFromList(
         strictSource,
         (c) => c.category === catId && c.intensity <= roomTier,
@@ -1959,37 +2118,53 @@ export function dealThreeVaultChoices(params: {
           (c) => c.intensity === roomTier && isNonVerbalPreferred(c),
           'random',
           allowPrevTurn
-        )
-      : undefined) ??
-    pickBest((c) => c.intensity === roomTier, 'random', allowPrevTurn) ??
-    (roomTier >= 2
-      ? pickBestFromList(
-          shuffledPrepPool,
-          (c) => c.intensity === roomTier,
+        ) ??
+        pickBestPrep(
+          (c) => c.intensity === roomTier && isNonVerbalPreferred(c),
           'random',
           allowPrevTurn
         )
       : undefined) ??
+    pickBest((c) => c.intensity === roomTier, 'random', allowPrevTurn) ??
+    pickBestPrep((c) => c.intensity === roomTier, 'random', allowPrevTurn) ??
     pickBest((c) => c.intensity <= roomTier, 'higher', allowPrevTurn) ??
+    pickBestPrep((c) => c.intensity <= roomTier, 'higher', allowPrevTurn) ??
     pickBest(() => true, 'random', allowPrevTurn) ??
-    pickBestFromList(shuffledPrepPool, () => true, 'random', allowPrevTurn);
+    pickBestPrep(() => true, 'random', allowPrevTurn);
 
   const roomMatchCard = pickMatchSlot(false) ?? pickMatchSlot(true);
 
   let roomMatchFallbackReason: string | null = null;
   if (roomMatchCard) {
-    pickedIds.add(roomMatchCard.id);
+    recordPicked(roomMatchCard);
     const wantedCategory = matchPref.configuredCategory;
+    const wantedSubId = matchPref.configuredSubThemeId;
+    const wantedSubLabel = wantedSubId
+      ? SUB_THEMES.find((st) => st.id === wantedSubId)?.label ?? null
+      : null;
+
     if (wantedCategory && roomMatchCard.category !== wantedCategory) {
-      roomMatchFallbackReason = `No fresh ${getCategoryLabel(
+      roomMatchFallbackReason = `No ${getCategoryLabel(
         wantedCategory
       )} cards fit ${matchPref.ownerName}'s Room ${room.stage} active items, clothing/scene state, or comfort toggles right now—substituted ${getCategoryLabel(
         roomMatchCard.category
-      )} for ${matchPref.ownerName}'s Match.`;
+      )}.`;
+    } else if (
+      wantedSubId &&
+      wantedSubLabel &&
+      !roomMatchCard.subThemes?.includes(wantedSubId)
+    ) {
+      roomMatchFallbackReason = `No ${wantedSubLabel} cards fit active items or scene state in ${getCategoryLabel(
+        roomMatchCard.category
+      )}—broadened within ${getCategoryLabel(roomMatchCard.category)}.`;
+    } else if (roomMatchCard.intensity < roomTier) {
+      roomMatchFallbackReason = `No Tier ${roomTier} ${getCategoryLabel(
+        roomMatchCard.category
+      )} cards fit active items or scene state—dealt a Tier ${roomMatchCard.intensity} prompt instead.`;
     }
   }
 
-  // 2. Steady Step (Safe Draw) — gentler / shorter prompt at roomTier (strictly fresh from previous turn first)
+  // 2. Steady Step (Safe Draw) — gentler / shorter prompt at roomTier, with prepPool fallback so tight toggles never deadlock
   const pickSafeSlot = (allowPrevTurn: boolean): ActionCard | undefined =>
     (hasSpeechBlock
       ? pickBest(
@@ -2008,6 +2183,11 @@ export function dealThreeVaultChoices(params: {
           (c) => c.intensity === roomTier && isNonVerbalPreferred(c),
           'gentler',
           allowPrevTurn
+        ) ??
+        pickBestPrep(
+          (c) => c.intensity === roomTier && isNonVerbalPreferred(c),
+          'gentler',
+          allowPrevTurn
         )
       : undefined) ??
     pickBest(
@@ -2022,16 +2202,28 @@ export function dealThreeVaultChoices(params: {
       allowPrevTurn
     ) ??
     pickBest((c) => c.intensity === roomTier, 'gentler', allowPrevTurn) ??
+    pickBestPrep((c) => c.intensity === roomTier, 'gentler', allowPrevTurn) ??
     pickBest((c) => c.intensity <= roomTier, 'gentler', allowPrevTurn) ??
-    pickBest(() => true, 'gentler', allowPrevTurn);
+    pickBestPrep((c) => c.intensity <= roomTier, 'gentler', allowPrevTurn) ??
+    pickBest(() => true, 'gentler', allowPrevTurn) ??
+    pickBestPrep(() => true, 'gentler', allowPrevTurn);
 
   const safeCard = pickSafeSlot(false) ?? pickSafeSlot(true);
-  if (safeCard) pickedIds.add(safeCard.id);
+  if (safeCard) recordPicked(safeCard);
 
-  // 3. Bold Challenge — demanding / longer prompt in a contrasting category (strictly fresh from previous turn first)
+  // 3. Bold Challenge — demanding / longer prompt in a contrasting category, with prepPool fallback for tight toggles
   const pickBoldSlot = (allowPrevTurn: boolean): ActionCard | undefined =>
     (hasSpeechBlock
       ? pickBest(
+          (c) =>
+            c.intensity === roomTier &&
+            isNonVerbalPreferred(c) &&
+            c.category !== roomMatchCard?.category &&
+            c.category !== safeCard?.category,
+          'hardest',
+          allowPrevTurn
+        ) ??
+        pickBestPrep(
           (c) =>
             c.intensity === roomTier &&
             isNonVerbalPreferred(c) &&
@@ -2049,6 +2241,14 @@ export function dealThreeVaultChoices(params: {
       'hardest',
       allowPrevTurn
     ) ??
+    pickBestPrep(
+      (c) =>
+        c.intensity === roomTier &&
+        c.category !== roomMatchCard?.category &&
+        c.category !== safeCard?.category,
+      'hardest',
+      allowPrevTurn
+    ) ??
     pickBest(
       (c) =>
         c.intensity === roomTier &&
@@ -2056,12 +2256,22 @@ export function dealThreeVaultChoices(params: {
       'hardest',
       allowPrevTurn
     ) ??
+    pickBestPrep(
+      (c) =>
+        c.intensity === roomTier &&
+        c.category !== roomMatchCard?.category,
+      'hardest',
+      allowPrevTurn
+    ) ??
     pickBest((c) => c.intensity === roomTier, 'hardest', allowPrevTurn) ??
+    pickBestPrep((c) => c.intensity === roomTier, 'hardest', allowPrevTurn) ??
     pickBest((c) => c.intensity <= roomTier, 'hardest', allowPrevTurn) ??
-    pickBest(() => true, 'hardest', allowPrevTurn);
+    pickBestPrep((c) => c.intensity <= roomTier, 'hardest', allowPrevTurn) ??
+    pickBest(() => true, 'hardest', allowPrevTurn) ??
+    pickBestPrep(() => true, 'hardest', allowPrevTurn);
 
   const boldCard = pickBoldSlot(false) ?? pickBoldSlot(true);
-  if (boldCard) pickedIds.add(boldCard.id);
+  if (boldCard) recordPicked(boldCard);
 
   const subThemeLabel =
     matchPref.effectiveSubThemeId &&
@@ -2072,25 +2282,56 @@ export function dealThreeVaultChoices(params: {
         null
       : null;
 
+  const needsSoftPrep = (card: ActionCard) =>
+    !isCardCompatibleWithPartnerStates(card, leadState, recState, activeTrap, {
+      allowClothingRemoval: false,
+    }).compatible;
+
   const choices: VaultTurnChoice[] = [];
   if (roomMatchCard) {
     choices.push(
-      makeChoiceFromCard(roomMatchCard, 'room_match', room, hasDoubleLockpick, {
-        ownerName: matchPref.ownerName,
-        isAuto: matchPref.isAuto || Boolean(roomMatchFallbackReason),
-        subThemeLabel,
-        fallbackReason: roomMatchFallbackReason,
-      })
+      makeChoiceFromCard(
+        roomMatchCard,
+        'room_match',
+        room,
+        hasDoubleLockpick,
+        {
+          ownerName: matchPref.ownerName,
+          isAuto:
+            matchPref.isAuto ||
+            Boolean(
+              matchPref.configuredCategory &&
+                roomMatchCard.category !== matchPref.configuredCategory
+            ),
+          subThemeLabel,
+          fallbackReason: roomMatchFallbackReason,
+        },
+        needsSoftPrep(roomMatchCard)
+      )
     );
   }
   if (safeCard) {
     choices.push(
-      makeChoiceFromCard(safeCard, 'safe_step', room, hasDoubleLockpick)
+      makeChoiceFromCard(
+        safeCard,
+        'safe_step',
+        room,
+        hasDoubleLockpick,
+        undefined,
+        needsSoftPrep(safeCard)
+      )
     );
   }
   if (boldCard) {
     choices.push(
-      makeChoiceFromCard(boldCard, 'bold_push', room, hasDoubleLockpick)
+      makeChoiceFromCard(
+        boldCard,
+        'bold_push',
+        room,
+        hasDoubleLockpick,
+        undefined,
+        needsSoftPrep(boldCard)
+      )
     );
   }
 
@@ -2153,6 +2394,55 @@ export function createInitialSession(params: {
   };
 }
 
+export function evaluateVaultChoiceStatus(
+  choice: VaultTurnChoice,
+  session: GameSession
+): {
+  comfortCheck: { allowed: boolean; reason?: string };
+  compat: { compatible: boolean; reason?: string; softClothingPrep?: boolean };
+  isBlocked: boolean;
+  sceneConflict: boolean;
+  isUnplayable: boolean;
+} {
+  const leadIdx = session.activePartnerIndex;
+  const receiverIndex: 0 | 1 = leadIdx === 0 ? 1 : 0;
+  const leadState = session.partnerStates[leadIdx];
+  const recState = session.partnerStates[receiverIndex];
+  const comfortCheck = isCardAllowedForReceiver(
+    choice.card,
+    receiverIndex,
+    session.limits,
+    session.partners
+  );
+  const compat = isCardCompatibleWithPartnerStates(
+    choice.card,
+    leadState,
+    recState,
+    session.vault.activeTrap,
+    {
+      allowClothingRemoval:
+        Boolean(choice.softClothingPrep) ||
+        (choice.role === 'room_match' && choice.card.intensity >= 2),
+    }
+  );
+  const isBlocked = !comfortCheck.allowed;
+  const sceneConflict = isHardSceneConflict(compat);
+  return {
+    comfortCheck,
+    compat,
+    isBlocked,
+    sceneConflict,
+    isUnplayable: isBlocked || sceneConflict,
+  };
+}
+
+export function isVaultChoiceUnplayable(
+  choice: VaultTurnChoice,
+  session: GameSession
+): boolean {
+  return evaluateVaultChoiceStatus(choice, session).isUnplayable;
+}
+
 export function selectVaultChoice(
   session: GameSession,
   choiceUid: string
@@ -2162,18 +2452,7 @@ export function selectVaultChoice(
   const chosen = vault.currentChoices.find((c) => c.uid === choiceUid);
   if (!chosen) return session;
 
-  const receiverIndex: 0 | 1 = session.activePartnerIndex === 0 ? 1 : 0;
-  const compat = isCardCompatibleWithPartnerStates(
-    chosen.card,
-    session.partnerStates[session.activePartnerIndex],
-    session.partnerStates[receiverIndex],
-    vault.activeTrap,
-    {
-      allowClothingRemoval:
-        chosen.role === 'room_match' && chosen.card.intensity >= 2,
-    }
-  );
-  if (isHardSceneConflict(compat)) return session;
+  if (isVaultChoiceUnplayable(chosen, session)) return session;
 
   return {
     ...session,
@@ -2273,26 +2552,7 @@ export function swapSingleVaultChoice(
   const leadState = session.partnerStates[leadIdx];
   const recState = session.partnerStates[receiverIndex];
 
-  const isTargetBlocked =
-    !isCardAllowedForReceiver(
-      targetChoice.card,
-      receiverIndex,
-      session.limits,
-      session.partners
-    ).allowed ||
-    isHardSceneConflict(
-      isCardCompatibleWithPartnerStates(
-        targetChoice.card,
-        leadState,
-        recState,
-        vault.activeTrap,
-        {
-          allowClothingRemoval:
-            targetChoice.role === 'room_match' &&
-            targetChoice.card.intensity >= 2,
-        }
-      )
-    );
+  const isTargetBlocked = isVaultChoiceUnplayable(targetChoice, session);
 
   let nextFreeSwaps = vault.freeSwapsLeftInTurn ?? 0;
   let nextPersonalKeys = leadProg.keys;
@@ -2369,24 +2629,7 @@ export function dealFreshVaultChoices(session: GameSession): GameSession {
   const recState = session.partnerStates[receiverIndex];
 
   const anyPlayable = vault.currentChoices.some(
-    (c) =>
-      isCardAllowedForReceiver(
-        c.card,
-        receiverIndex,
-        session.limits,
-        session.partners
-      ).allowed &&
-      !isHardSceneConflict(
-        isCardCompatibleWithPartnerStates(
-          c.card,
-          leadState,
-          recState,
-          vault.activeTrap,
-          {
-            allowClothingRemoval: c.role === 'room_match' && c.card.intensity >= 2,
-          }
-        )
-      )
+    (c) => !isVaultChoiceUnplayable(c, session)
   );
 
   let nextFreeSwaps = vault.freeSwapsLeftInTurn ?? 0;
@@ -2697,7 +2940,20 @@ export function completeVaultAction(
   }
 
   let updatedLeadState = leadTick.next;
-  if (
+  const leadCoveredAbdlNow = Boolean(
+    updatedLeadState.diapered ||
+      updatedLeadState.onesieOn ||
+      updatedLeadState.plasticPantsOn
+  );
+  if (card.sceneEffects?.requiresNude && !leadCoveredAbdlNow) {
+    if ((updatedLeadState.clothesOn?.length ?? 0) > 0) {
+      updatedLeadState = {
+        ...updatedLeadState,
+        clothesOn: [],
+        clothing: 'nude',
+      };
+    }
+  } else if (
     card.sceneEffects?.requiresExposedGenitalsLead &&
     !card.sceneEffects?.adaptsOverDiaper &&
     !card.sceneEffects?.requiresOverClothes &&

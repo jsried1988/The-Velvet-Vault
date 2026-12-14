@@ -183,7 +183,7 @@ export const SUB_THEMES: SubThemeMeta[] = [
     id: 'cane_impact',
     category: 'impact',
     group: 'Implements & Acts',
-    label: 'Light Cane',
+    label: 'Cane',
     description: 'Sharp, focused high-intensity cane strokes across thick butt muscle.',
     defaultEnabled: false,
   },

@@ -111,12 +111,12 @@ export const ABDL_CARDS: ActionCard[] = [
           '{lead} inspects how the thick padding spreads {recPos} knees while mittened hands rest gently on {pos} thighs.',
           '{lead} guides mittened {rec} to rub {pos} soft padded palms gently up {leadPos} forearms while {lead} squeezes {pos} padded hips.',
           '{lead} trails slow kisses down {recPos} neck and collarbone while {pos} mittened hands stay tucked harmlessly at {pos} sides.',
-          '{lead} praises {rec} aloud: "Look how cute and helpless you look in soft mittens and thick padding—stay right in my lap."',
+          '{lead} murmurs warmly in {recPos} ear: "Adorable in soft mittens and thick padding—stay right in my lap."',
         ],
       },
       {
         titlePrefixes: ['Double-Padded', 'Booster-Thick', 'Waddling', 'Satin-Tied', 'Plush'],
-        titleNouns: ['Bundle', 'Straddle', 'Swell', 'Tuck', 'Posture'],
+        titleNouns: ['Bundle', 'Straddle', 'Swell', 'Tuck', 'Waddle'],
         tags: ['ABDL', 'Touch', 'Sensory'],
         cost: 2,
         durationSec: 75,
@@ -180,7 +180,7 @@ export const ABDL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Crinkle-Rub', 'Onesie-Layer', 'Snap-Tease', 'Cotton-Pressed', 'Snapped-In'],
-        titleNouns: ['Grind', 'Friction', 'Press', 'Tease', 'Rub'],
+        titleNouns: ['Rub', 'Hip-Rock', 'Squeeze', 'Cotton-Glide', 'Pinch'],
         tags: ['ABDL', 'Tease', 'Manual'],
         cost: 3,
         durationSec: 90,
@@ -205,7 +205,7 @@ export const ABDL_CARDS: ActionCard[] = [
         ],
       },
       {
-        titlePrefixes: ['Over-Diaper', 'Padded-Seat', 'Nursery-Spank', 'Six-Tap', 'Cushioned-Spank'],
+        titlePrefixes: ['Cushioned-Pat', 'Padded-Seat', 'Nursery-Spank', 'Six-Tap', 'Cushioned-Spank'],
         titleNouns: ['Spank', 'Paddle', 'Discipline', 'Sting', 'Set'],
         tags: ['ABDL', 'Impact', 'Power'],
         cost: 3,
@@ -231,7 +231,7 @@ export const ABDL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Tab-Peek', 'Side-Slipped', 'Flap-Open', 'Under-Waist', 'Under-Cuff'],
-        titleNouns: ['Reveal', 'Tease', 'Check', 'Breeze', 'Touch'],
+        titleNouns: ['Reveal', 'Peek', 'Flap-Access', 'Breeze', 'Touch'],
         tags: ['ABDL', 'Manual', 'Sensory'],
         cost: 3,
         durationSec: 90,
@@ -281,7 +281,7 @@ export const ABDL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Wetness-Check', 'Soggy-Weight', 'Swollen-Pad', 'Heavy-Pad', 'Indicator'],
-        titleNouns: ['Test', 'Check', 'Squeeze', 'Press', 'Play'],
+        titleNouns: ['Test', 'Check', 'Weight', 'Squish', 'Play'],
         tags: ['ABDL', 'Sensory', 'Tease'],
         cost: 4,
         durationSec: 90,
@@ -340,7 +340,7 @@ export const ABDL_CARDS: ActionCard[] = [
     [
       {
         titlePrefixes: ['Buzzing-Pad', 'Wand-Over-Diaper', 'Rumble-Core', 'Hum-Through', 'Thick-Buzz'],
-        titleNouns: ['Stimulation', 'Edge', 'Hold', 'Pulse', 'Tease'],
+        titleNouns: ['Stimulation', 'Edge', 'Hold', 'Pulse', 'Buzz'],
         tags: ['ABDL', 'Toys', 'Tease'],
         cost: 5,
         durationSec: 120,
@@ -371,7 +371,7 @@ export const ABDL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Stealth-Buzz', 'Tucked-Vibe', 'Bullet-Inside', 'Padded-Vibe', 'Hidden-Hum'],
-        titleNouns: ['Edge', 'Tease', 'Hold', 'Overload', 'Pulse'],
+        titleNouns: ['Hum', 'Tuck', 'Pocket', 'Overload', 'Throb'],
         tags: ['ABDL', 'Toys', 'Tease'],
         cost: 5,
         durationSec: 120,
@@ -431,7 +431,7 @@ export const ABDL_CARDS: ActionCard[] = [
         sceneEffects: { requiresDiaper: true },
         openings: [
           '{lead} unfastens one side of {recPos} worn diaper and pulls the narrow front panel cleanly aside so {recGen} is completely exposed.',
-          '{lead} unfastens both top diaper tabs on {rec}, folds the padded panel neatly beneath {pos} buttcheeks like a soft cushion, and props {pos} knees wide facing {lead}.',
+          '{lead} pops open the top tabs of {recPos} worn diaper, tucking the padded panel neatly beneath {pos} buttcheeks like a soft cushion while knees open wide.',
           '{lead} applies generous personal lube to {penisIntoVagina} while folding the front of {recPos} worn diaper cleanly out of the way.',
           '{lead} sits on the edge of the bed with {rec} straddling {leadPos} lap—the unclipped diaper tucked smoothly behind {pos} hips.',
           '{lead} slips {recPos} worn diaper front aside cleanly while {rec} rests face-up on stacked pillows, wrapping legs softly around {leadPos} waist.',
@@ -446,7 +446,7 @@ export const ABDL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Rear-Flap', 'Half-Unfastened', 'Kneeling-Pad', 'Back-Open', 'Crinkle-Rear'],
-        titleNouns: ['Entry', 'Drive', 'Angle', 'Thrust', 'Alignment'],
+        titleNouns: ['Angle', 'Drive', 'Depth', 'Arc', 'Sweep'],
         tags: ['ABDL', 'Penetrative'],
         cost: 6,
         durationSec: 135,
@@ -471,7 +471,7 @@ export const ABDL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Bound-and-Diapered', 'Strapped-Nursery', 'Spread-Padded', 'Cuffed-Little', 'Immobilized'],
-        titleNouns: ['Tease', 'Hold', 'Display', 'Control', 'Focus'],
+        titleNouns: ['Tease', 'Display', 'Control', 'Focus', 'Bound-Play'],
         tags: ['ABDL', 'Restraint', 'Sensory'],
         cost: 5,
         durationSec: 120,
@@ -496,7 +496,7 @@ export const ABDL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Waistband-Edge', 'Leg-Cuff', 'Padding-Pressed', 'Slick-Flap', 'Nursery-Brink'],
-        titleNouns: ['Stroke', 'Edge', 'Tease', 'Hold', 'Build'],
+        titleNouns: ['Stroke', 'Brink', 'Build', 'Cuff-Slide', 'Wave'],
         tags: ['ABDL', 'Manual', 'Tease'],
         cost: 5,
         durationSec: 120,
@@ -586,7 +586,7 @@ export const ABDL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Spanked-and-Padded', 'Sting-Under-Tapes', 'Marked-Diaper', 'Strict-Nursery', 'Contrast'],
-        titleNouns: ['Discipline', 'Set', 'Contrast', 'Spanking', 'Release'],
+        titleNouns: ['Discipline', 'Set', 'Contrast', 'Spanking', 'Afterglow'],
         tags: ['ABDL', 'Impact', 'Power'],
         cost: 7,
         durationSec: 150,
@@ -611,7 +611,7 @@ export const ABDL_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Total-Regression', 'Mitten-Locked', 'Bottle-and-Edge', 'Nursery-Protocol', 'Helpless'],
-        titleNouns: ['Scene', 'Trial', 'Worship', 'Surrender', 'Care'],
+        titleNouns: ['Scene', 'Trial', 'Worship', 'Cradle', 'Care'],
         tags: ['ABDL', 'Power', 'Restraint'],
         cost: 7,
         durationSec: 150,
@@ -652,13 +652,13 @@ export const ABDL_CARDS: ActionCard[] = [
         sceneEffects: { requiresDiaper: true, setsWrists: 'overhead' },
         openings: [
           '{lead} cuffs diapered {recPos} wrists comfortably above {pos} head to the headboard and props {pos} padded knees open.',
-          '{lead} ties diapered {recPos} wrists overhead with silk scarves, places an adult pacifier between {pos} lips, and smooths warm lotion over {pos} thighs.',
+          '{lead} loops silk scarves comfortably around diapered {recPos} wrists overhead, tucks an adult pacifier between {pos} lips, and smooths warm lotion over {pos} thighs.',
           '{lead} secures diapered {recPos} wrists overhead to the headboard with quick-release wrist cuffs and spreads a bath towel beneath {pos} hips.',
           '{lead} anchors diapered {recPos} wrists above {pos} head, slips a blindfold over {pos} eyes, and runs warm thumbs along {pos} padded inner thighs.',
           '{lead} whispers closely against overhead-cuffed, diapered {recPos} ear: "Keep still—no squirming away while I edge you inside your diaper."',
         ],
         actions: [
-          '{lead} presses the high-speed wand vibrator straight over the front diaper padding for forty-five seconds, slides two fingers under the leg cuff for eight seconds of slick stroking on {recManualTarget}, and repeats three times.',
+          '{lead} holds the high-speed wand vibrator pressed straight onto the front diaper padding for forty-five seconds, slides two fingers under the leg cuff for eight seconds of slick stroking on {recManualTarget}, and repeats three times.',
           '{lead} peels back one tape just enough to deliver intense, wet tongue strokes across {recOralTarget} while {rec} wears the crinkly padding tight around {pos} hips.',
           '{lead} delivers six firm over-diaper open-palm butt slaps followed immediately by relentless wand buzzing pressed straight against {externalRubSpot} until {rec} arches hard against the tapes.',
           '{lead} holds both of {recPos} padded thighs pinned wide and brings {rec} right to peak brink repeatedly with the high-speed wand vibrator for nearly three minutes.',

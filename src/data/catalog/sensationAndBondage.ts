@@ -94,7 +94,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Texture', 'Silk-and-Fur', 'Velvet', 'Satin-Edge', 'Soft-Brush'],
-        titleNouns: ['Sweep', 'Contrast', 'Trail', 'Path', 'Circuit'],
+        titleNouns: ['Weave', 'Contrast', 'Track', 'Path', 'Circuit'],
         tags: ['Sensory', 'Touch'],
         cost: 2,
         durationSec: 60,
@@ -104,7 +104,7 @@ export const SENSATION_CARDS: ActionCard[] = [
         openings: [
           '{lead} gathers two soft household textures—such as a silk scarf and a plush robe sleeve—beside {rec}.',
           '{lead} blindfolds {rec} gently and sits beside {pos} hips on the bed.',
-          '{lead} asks {rec} to lie completely still on {pos} back with ankles uncrossed.',
+          '{lead} invites {rec} to stretch out flat on {pos} back with ankles uncrossed.',
           '{lead} drapes a smooth satin ribbon lightly across {recPos} collarbone.',
           '{lead} rests one grounding palm flat over {recPos} heart before starting.',
         ],
@@ -192,7 +192,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Muted-Room', 'Foam-Quiet', 'Silent-Ear', 'Hushed-World', 'Deep-Quiet'],
-        titleNouns: ['Focus', 'Earplugs', 'Stillness', 'Touch', 'Drift'],
+        titleNouns: ['Hush', 'Earplugs', 'Stillness', 'Calm', 'Silence'],
         tags: ['Sensory', 'Touch'],
         cost: 2,
         durationSec: 75,
@@ -328,7 +328,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Nail-Graze', 'Pinwheel', 'Teeth-Trace', 'Prickle', 'Texture'],
-        titleNouns: ['Sweep', 'Line', 'Contrast', 'Shiver', 'Trail'],
+        titleNouns: ['Glide', 'Line', 'Edge', 'Shiver', 'Rake'],
         tags: ['Sensory', 'Tease'],
         cost: 3,
         durationSec: 90,
@@ -352,7 +352,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Nipple-Focus', 'Chest-Tease', 'Breath-and-Pinch', 'Warm-Suck', 'Sensitive'],
-        titleNouns: ['Circuit', 'Play', 'Pulse', 'Contrast', 'Wave'],
+        titleNouns: ['Circuit', 'Play', 'Pulse', 'Spark', 'Wave'],
         tags: ['Sensory', 'Oral'],
         cost: 3,
         durationSec: 90,
@@ -385,7 +385,7 @@ export const SENSATION_CARDS: ActionCard[] = [
         coolDownDelta: 0,
         openings: [
           '{lead} blindfolds {rec} securely and kneels right beside {pos} ear.',
-          '{lead} secures a silk blindfold over {recPos} eyes and rests one warm palm flat over {pos} stomach.',
+          '{lead} fastens a soft silk blindfold across {recPos} eyes and lays one warm palm flat over {pos} stomach.',
           '{lead} seats {rec} upright against the headboard, ties a soft blindfold over {pos} eyes, and places both palms open on {pos} lap.',
           '{lead} blindfolds {rec} and whispers beside {pos} ear: "Tell me how every single sensation feels while I move slowly."',
           '{lead} places a blindfold over {recPos} eyes and soft ambient music into {pos} headphones, guiding {obj} purely by touch.',
@@ -426,7 +426,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Silicone-Cup', 'Suction-Grip', 'Chest-Cup', 'Warm-Vacuum', 'Pulse-Cup'],
-        titleNouns: ['Suction Cups', 'Press', 'Pull', 'Release', 'Rush'],
+        titleNouns: ['Suction Cups', 'Press', 'Pull', 'Pop', 'Flush'],
         tags: ['Sensory', 'Tease'],
         cost: 3,
         durationSec: 105,
@@ -436,7 +436,7 @@ export const SENSATION_CARDS: ActionCard[] = [
         requiredItems: ['suction_cups'],
         sceneEffects: { setsClamps: true, requiresTopOff: true },
         openings: [
-          '{lead} lays bare-chested {rec} back on stacked pillows and squeezes two soft silicone suction cups gently onto {recPos} nipples.',
+          '{lead} settles bare-chested {rec} onto stacked pillows and squeezes two soft silicone suction cups gently onto {recPos} nipples.',
           '{lead} warms {recPos} bare chest thoroughly with slow mouth kisses before fitting two smooth silicone suction cups snugly onto {pos} nipples.',
           '{lead} straddles {recPos} waist lightly and settles two silicone suction cups neatly over {pos} aroused bare nipples.',
           '{lead} checks chest comfort softly with bare-chested {rec}, then seals two silicone suction cups gently onto {pos} nipples.',
@@ -452,7 +452,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Soundtrack', 'Headphone-Drift', 'Music-Led', 'Audio-Float', 'Stereo'],
-        titleNouns: ['Feather', 'Immersion', 'Focus', 'Sweep', 'Circuit'],
+        titleNouns: ['Feather', 'Float', 'Focus', 'Tempo', 'Drift'],
         tags: ['Sensory', 'Touch'],
         cost: 3,
         durationSec: 105,
@@ -555,7 +555,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Ice-and-Tongue', 'Thermal-Edge', 'Frost-Mouth', 'Boiling-Cold', 'Sensation'],
-        titleNouns: ['Edging', 'Pulse', 'Contrast', 'Worship', 'Shock'],
+        titleNouns: ['Edging', 'Pulse', 'Chill', 'Worship', 'Shock'],
         tags: ['Sensory', 'Oral'],
         cost: 5,
         durationSec: 120,
@@ -579,7 +579,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Timed-Clamp', 'Clothespin', 'Nipple-Grip', 'Pinch-and-Release', 'Tingle'],
-        titleNouns: ['Focus', 'Hold', 'Rush', 'Timer', 'Wave'],
+        titleNouns: ['Focus', 'Hold', 'Rush', 'Timer', 'Bloom'],
         tags: ['Sensory', 'Toys'],
         cost: 5,
         durationSec: 120,
@@ -603,7 +603,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Over-Stim', 'Fingertip-Edge', 'Blind-Tease', 'Whisper-Guided', 'Pure-Touch'],
-        titleNouns: ['Edge', 'Wave', 'Hold', 'Build', 'Spike'],
+        titleNouns: ['Edge', 'Quiver', 'Tremor', 'Build', 'Spike'],
         tags: ['Sensory', 'Manual', 'Tease'],
         cost: 5,
         durationSec: 135,
@@ -651,7 +651,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Melted-Candle', 'Candle-Glaze', 'Warm-Drizzle', 'Silk-Wax', 'Slow-Pour'],
-        titleNouns: ['Massage Candle', 'Glaze', 'Cloth Wipe', 'Heat', 'Flow'],
+        titleNouns: ['Massage Candle', 'Coat', 'Cloth Wipe', 'Melt', 'Drizzle'],
         tags: ['Sensory', 'Massage'],
         cost: 5,
         durationSec: 135,
@@ -676,7 +676,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Deep-Cup', 'Cup-and-Oral', 'Chest-Suction', 'Dual-Cup', 'Pop-Release'],
-        titleNouns: ['Suction Cups', 'Peak', 'Contrast', 'Wave', 'Rush'],
+        titleNouns: ['Suction Cups', 'Peak', 'Vacuum', 'Bloom-Pull', 'Flush'],
         tags: ['Sensory', 'Oral', 'Tease'],
         cost: 5,
         durationSec: 120,
@@ -686,7 +686,7 @@ export const SENSATION_CARDS: ActionCard[] = [
         requiredItems: ['suction_cups'],
         sceneEffects: { setsClamps: true, requiresTopOff: true },
         openings: [
-          '{lead} lays bare-chested {rec} back on stacked pillows, warms both nipples with hot mouth suction, and attaches two soft silicone suction cups firmly onto {pos} nipples.',
+          '{lead} props bare-chested {rec} back on stacked pillows, warms both nipples with hot mouth suction, and attaches two soft silicone suction cups firmly onto {pos} nipples.',
           '{lead} settles two silicone suction cups neatly onto bare-chested {recPos} aroused nipples before kneeling cleanly between {pos} parted thighs.',
           '{lead} fits two soft silicone suction cups smoothly over {recPos} bare nipples while kissing slowly down {pos} ribs and lower belly.',
           '{lead} checks breath cleanly with bare-chested {rec} as two silicone suction cups draw warm fullness across {pos} chest.',
@@ -755,7 +755,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Post-Peak', 'Aftershock', 'Raw-Nerve', 'Sensitivity', 'Tremble'],
-        titleNouns: ['Hold', 'Tease', 'Brush', 'Wave', 'Play'],
+        titleNouns: ['Hold', 'Tease', 'Brush', 'Hum', 'Play'],
         tags: ['Sensory', 'Manual'],
         cost: 7,
         durationSec: 150,
@@ -803,7 +803,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Dual-Dark', 'Both-Masked', 'Total-Blind', 'Touch-Only', 'Shared-Dark'],
-        titleNouns: ['Immersion', 'Peak', 'Grind', 'Discovery', 'Surge'],
+        titleNouns: ['Drift', 'Peak', 'Grind', 'Discovery', 'Surge'],
         tags: ['Sensory', 'Breath'],
         cost: 6,
         durationSec: 150,
@@ -827,7 +827,7 @@ export const SENSATION_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Biting-Hot', 'Teeth-and-Ice', 'Clamp-and-Oral', 'Raw-Contrast', 'Edge'],
-        titleNouns: ['Feast', 'Storm', 'Hold', 'Spike', 'Peak'],
+        titleNouns: ['Feast', 'Storm', 'Bite', 'Frost', 'Climax'],
         tags: ['Sensory', 'Oral'],
         cost: 8,
         durationSec: 150,
@@ -892,7 +892,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Decorative', 'Ankle-Tie', 'One-Limb', 'Self-Held', 'Pose-Bound'],
-        titleNouns: ['Ribbon', 'Anchor', 'Stillness', 'Tether', 'Cuff'],
+        titleNouns: ['Sash', 'Anchor', 'Stillness', 'Tether', 'Cuff'],
         tags: ['Restraint', 'Sensory'],
         cost: 2,
         durationSec: 75,
@@ -916,7 +916,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Headboard', 'Held-Back', 'Chest-Ribbon', 'Gentle-Anchor', 'Tied'],
-        titleNouns: ['Anchor', 'Tether', 'Harness', 'Stillness', 'Bond'],
+        titleNouns: ['Post', 'Loop', 'Harness', 'Span', 'Bond'],
         tags: ['Restraint', 'Tease'],
         cost: 2,
         durationSec: 75,
@@ -940,7 +940,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Front-Bound', 'Seated-Tie', 'Table-Rest', 'Quiet-Cuff', 'Trusted'],
-        titleNouns: ['Wrists', 'Seat', 'Lap', 'Hold', 'Trust'],
+        titleNouns: ['Cuffs', 'Seat', 'Lap', 'Hold', 'Trust'],
         tags: ['Restraint', 'Touch'],
         cost: 2,
         durationSec: 75,
@@ -964,7 +964,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Silk-Anchored', 'Thigh-Wrapped', 'Pinned-Shoulder', 'Collar-Lead', 'Velvet-Bound'],
-        titleNouns: ['Embrace', 'Tie', 'Stillness', 'Control', 'Focus'],
+        titleNouns: ['Embrace', 'Tie', 'Drift', 'Control', 'Focus'],
         tags: ['Restraint', 'Sensory'],
         cost: 2,
         durationSec: 75,
@@ -972,7 +972,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
         climaxGain: 2,
         coolDownDelta: 0,
         openings: [
-          '{lead} loops a soft silk scarf loosely around {recPos} thighs just above the knees so legs stay gently framed together.',
+          '{lead} wraps a soft silk scarf loosely around {recPos} thighs just above the knees so legs stay gently framed together.',
           '{lead} secures a soft scarf around {recPos} wrists in front and drapes the long ribbon over {leadPos} own neck.',
           '{lead} places a comfortable collar around {recPos} neck and runs slow fingertips down {pos} chest and ribs.',
           '{lead} wraps a plush silk scarf loosely across {recPos} eyes and catches both hands calmly beside {pos} hips.',
@@ -988,7 +988,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Ankle-Cuffed', 'Tethered-Ankles', 'Gentle-Ankle', 'Bed-End', 'Linked-Ankle'],
-        titleNouns: ['Ankle Cuffs', 'Hold', 'Stillness', 'Kiss', 'Rest'],
+        titleNouns: ['Ankle Cuffs', 'Link', 'Pause', 'Kiss', 'Rest'],
         tags: ['Restraint', 'Touch'],
         cost: 2,
         durationSec: 75,
@@ -1014,7 +1014,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Mitten-Held', 'No-Grab', 'Soft-Mitt', 'Fistless', 'Padded-Hand'],
-        titleNouns: ['Mitts', 'Touch', 'Control', 'Focus', 'Tease'],
+        titleNouns: ['Mitts', 'Touch', 'Restraint', 'Presence', 'Tease'],
         tags: ['Restraint', 'Sensory'],
         cost: 2,
         durationSec: 75,
@@ -1128,7 +1128,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Front-Cuffed', 'Wrist-Bound', 'Lap-Held', 'Forward-Tied', 'Guided'],
-        titleNouns: ['Service', 'Posture', 'Hold', 'Tease', 'Control'],
+        titleNouns: ['Service', 'Posture', 'Lock', 'Tease', 'Control'],
         tags: ['Restraint', 'Manual'],
         cost: 4,
         durationSec: 105,
@@ -1152,7 +1152,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Mutual-Tie', 'Shared-Bond', 'Light-Cuffed', 'Both-Tethered', 'Two-Way'],
-        titleNouns: ['Play', 'Grind', 'Caress', 'Mirror', 'Hold'],
+        titleNouns: ['Play', 'Grind', 'Caress', 'Mirror', 'Bond'],
         tags: ['Restraint', 'Touch'],
         cost: 3,
         durationSec: 105,
@@ -1176,7 +1176,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Chair-Bound', 'Backrest-Tie', 'Seated-Pinned', 'Thigh-Cuffed', 'Upright'],
-        titleNouns: ['Tease', 'Tie', 'Display', 'Hold', 'Focus'],
+        titleNouns: ['Edge', 'Tie', 'Display', 'Pin', 'Focus'],
         tags: ['Restraint', 'Tease'],
         cost: 4,
         durationSec: 105,
@@ -1200,7 +1200,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Collar-and-Lead', 'Clipped-Lead', 'Short-Lead', 'Neck-Tether', 'Leash-Guided'],
-        titleNouns: ['Leash', 'Guide', 'Claim', 'Pull', 'Pose'],
+        titleNouns: ['Leash', 'Guide', 'Claim', 'Pull', 'Heel'],
         tags: ['Restraint', 'Power'],
         cost: 3,
         durationSec: 105,
@@ -1226,7 +1226,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Spreader-Held', 'Parted-Ankle', 'Locked-Wide', 'Open-Span', 'Wide-Cuffed'],
-        titleNouns: ['Spreader Bar', 'Angle', 'Tease', 'Hold', 'Access'],
+        titleNouns: ['Spreader Bar', 'Angle', 'Spread', 'Span', 'Openness'],
         tags: ['Restraint', 'Tease'],
         cost: 4,
         durationSec: 105,
@@ -1252,7 +1252,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Doorway-Pinned', 'Closed-Door', 'Threshold', 'Pressed-Door', 'Bolt-Locked'],
-        titleNouns: ['Cuffs', 'Pin', 'Hold', 'Kiss', 'Tease'],
+        titleNouns: ['Cuffs', 'Door-Pin', 'Clasp', 'Kiss', 'Press'],
         tags: ['Restraint', 'Touch'],
         cost: 3,
         durationSec: 90,
@@ -1316,7 +1316,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Hogtie-Lite', 'Prone-Locked', 'Hip-Pinned', 'Behind-Bound', 'Deep-Tie'],
-        titleNouns: ['Access', 'Position', 'Hold', 'Tease', 'Control'],
+        titleNouns: ['Angle', 'Position', 'Bind', 'Prone', 'Pose'],
         tags: ['Restraint', 'Position'],
         cost: 5,
         durationSec: 135,
@@ -1340,7 +1340,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Toy-Pinned', 'Vibe-Locked', 'Blind-Bound', 'Silent-Bound', 'Timed-Tie'],
-        titleNouns: ['Endurance', 'Tease', 'Buzz', 'Hold', 'Edge'],
+        titleNouns: ['Endurance', 'Tease', 'Buzz', 'Stillness', 'Brink'],
         tags: ['Restraint', 'Toys', 'Tease'],
         cost: 5,
         durationSec: 120,
@@ -1364,7 +1364,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Leashed', 'Collar-Led', 'Front-Tied', 'Guided-Lead', 'Tethered'],
-        titleNouns: ['Control', 'Pull', 'Angle', 'Ride', 'Fantasy'],
+        titleNouns: ['Leash-Lead', 'Pull', 'Tug', 'Ride', 'Fantasy'],
         tags: ['Restraint', 'Power'],
         cost: 5,
         durationSec: 120,
@@ -1388,7 +1388,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Mitten-Locked', 'Blind-Ankle', 'Cross-Tethered', 'No-Touch', 'Held-Edge'],
-        titleNouns: ['Surrender', 'Tie', 'Rule', 'Tease', 'Control'],
+        titleNouns: ['Surrender', 'Tie', 'Rule', 'Mitts', 'Helplessness'],
         tags: ['Restraint', 'Manual', 'Tease'],
         cost: 5,
         durationSec: 135,
@@ -1413,7 +1413,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Mirrored-Harness', 'Strap-and-Glass', 'Framed-Chest', 'Reflective', 'Locked-Gaze'],
-        titleNouns: ['Harness', 'Mirror', 'Display', 'Tease', 'Claim'],
+        titleNouns: ['Harness', 'Mirror', 'Display', 'Reflection', 'Claim'],
         tags: ['Restraint', 'Sensory', 'Eye Contact'],
         cost: 5,
         durationSec: 135,
@@ -1530,7 +1530,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Countdown', 'Protocol-Tie', 'Silent-Bound', 'Eye-Forbidden', 'Locked'],
-        titleNouns: ['Trial', 'Endurance', 'Rule', 'Obedience', 'Test'],
+        titleNouns: ['Trial', 'Count', 'Rule', 'Obedience', 'Test'],
         tags: ['Restraint', 'Power', 'Verbal'],
         cost: 7,
         durationSec: 150,
@@ -1554,7 +1554,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Spread-Eagle', 'Blind-Cuffed', 'Ankle-Pinned', 'Helpless-Arch', 'Overdrive'],
-        titleNouns: ['Vibration', 'Oral-Take', 'Edge-Hold', 'Endurance', 'Release'],
+        titleNouns: ['Vibration', 'Oral-Take', 'Edge-Hold', 'Surge', 'Release'],
         tags: ['Restraint', 'Toys', 'Oral'],
         cost: 8,
         durationSec: 165,
@@ -1578,7 +1578,7 @@ export const BONDAGE_CARDS: ActionCard[] = [
       },
       {
         titlePrefixes: ['Rigid-Span', 'Wide-Bar', 'Fixed-Spread', 'Locked-Wide', 'Pinned-Open'],
-        titleNouns: ['Spreader Bar', 'Endurance', 'Peak', 'Overload', 'Claim'],
+        titleNouns: ['Spreader Bar', 'Spread', 'Climax', 'Overload', 'Lock'],
         tags: ['Restraint', 'Toys', 'Oral'],
         cost: 7,
         durationSec: 165,

@@ -874,14 +874,15 @@ export function applySceneStateToPrompt(
     if (recState) {
       const recClothes = recState.clothesOn ?? [];
       const neededLabels: string[] = [];
-      if (card.sceneEffects?.requiresTopOff) {
+      if (card.sceneEffects?.requiresTopOff || card.sceneEffects?.requiresNude) {
         if (recClothes.includes('cloth_top')) neededLabels.push('shirt/top');
         if (recClothes.includes('cloth_bra')) neededLabels.push('bra');
       }
       if (card.category !== 'abdl') {
         if (
           (card.sceneEffects?.requiresBottomOff ||
-            card.sceneEffects?.requiresExposedGenitals) &&
+            card.sceneEffects?.requiresExposedGenitals ||
+            card.sceneEffects?.requiresNude) &&
           recClothes.includes('cloth_bottom')
         ) {
           neededLabels.push('pants/skirt');
@@ -889,7 +890,8 @@ export function applySceneStateToPrompt(
         if (
           !recAbdl &&
           (card.sceneEffects?.requiresUnderwearOff ||
-            card.sceneEffects?.requiresExposedGenitals) &&
+            card.sceneEffects?.requiresExposedGenitals ||
+            card.sceneEffects?.requiresNude) &&
           recClothes.includes('cloth_underwear')
         ) {
           neededLabels.push('underwear');
@@ -904,11 +906,19 @@ export function applySceneStateToPrompt(
       }
     }
 
-    if (leadState && card.sceneEffects?.requiresExposedGenitalsLead) {
+    if (
+      leadState &&
+      (card.sceneEffects?.requiresExposedGenitalsLead ||
+        card.sceneEffects?.requiresNude)
+    ) {
       const leadNamePrep = lead?.name.trim() || 'Partner A';
       const lPrep = lead ? getPronounForms(getPartnerPronouns(lead)) : getPronounForms('they');
       const leadClothes = leadState.clothesOn ?? [];
       const leadNeeded: string[] = [];
+      if (card.sceneEffects?.requiresNude) {
+        if (leadClothes.includes('cloth_top')) leadNeeded.push('shirt/top');
+        if (leadClothes.includes('cloth_bra')) leadNeeded.push('bra');
+      }
       if (leadClothes.includes('cloth_bottom')) leadNeeded.push('pants/skirt');
       if (!leadAbdl && leadClothes.includes('cloth_underwear')) {
         leadNeeded.push('underwear');
@@ -1144,7 +1154,7 @@ export function applySceneStateToPrompt(
     let text = workingPrompt;
     if (needsRecPullDown) {
       text = text.replace(
-        new RegExp(`\\b(?:completely\\s+)?(bare|clothed)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
+        new RegExp(`\\b(?:completely\\s+)?(bare|clothed|nude)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
         (_m, _adj: string, target: string) => target
       );
     }

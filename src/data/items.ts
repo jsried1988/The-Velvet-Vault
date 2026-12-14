@@ -295,7 +295,7 @@ export const EQUIP_ITEMS: EquipMeta[] = [
   },
   {
     id: 'cane',
-    label: 'Light Cane',
+    label: 'Cane',
     group: 'Impact & Clamps',
     description: 'Flexible cane for experienced high-intensity lines.',
     defaultAvailable: false,
@@ -644,7 +644,10 @@ export function inferRequiredItemsFromPrompt(
   if (/\b(chocolate|fruit|favorite treat|bite-sized)\b/.test(lower)) {
     set.add('finger_food');
   }
-  if (/\b(glass of water|cool water|sip of water)\b/.test(lower)) {
+  if (
+    /\b(glass of water|sip of water)\b/.test(lower) ||
+    (/\bcool water\b/.test(lower) && !/\bwarm or cool water\b/.test(lower))
+  ) {
     set.add('water_drink');
   }
   if (/\b(washcloth|damp cloth)\b/.test(lower)) {
@@ -655,15 +658,17 @@ export function inferRequiredItemsFromPrompt(
   }
 
   // Impact & Clamps
+  const lowerNoAfterSpanking = lower.replace(/\bafter\s+spanking\b/g, 'after the session');
   const hasOtherImpactImplement =
     /\b(flogger|cat-o|padded[- ]paddle|cushioned[- ]paddle|leather[- ]paddle|firm[- ]paddle|paddle|riding[- ]crop|crop|leather[- ]belt|leather[- ]strap|wooden[- ]spoon|cane)\b/.test(
-      lower
+      lowerNoAfterSpanking
     );
   if (
     /\b(open[- ]palm|open[- ]handed|open[- ]hand|bare[- ]palm|palm[- ]spanks?|palm[- ]strikes?|hand[- ]spanks?|butt[- ]slaps?|thigh[- ]slaps?)\b/.test(
-      lower
+      lowerNoAfterSpanking
     ) ||
-    (/\b(spank|spanks|spanked|spanking)\b/.test(lower) && !hasOtherImpactImplement)
+    (/\b(spank|spanks|spanked|spanking)\b/.test(lowerNoAfterSpanking) &&
+      !hasOtherImpactImplement)
   ) {
     set.add('open_hand');
   }
@@ -696,38 +701,25 @@ export function inferRequiredItemsFromPrompt(
 
   // Respect "or" alternatives for clothespins / nipple_clamps without requiring both
   const hasClothespinsOrClamps =
-    /\bwooden clothespins\s*(?:\(or|\bor\b)\s*(?:light )?padded (?:nipple )?clamps\)?|\bpadded nipple clamps\s+or\s+wooden clothespins\b|\bclothespins\s*\(or (?:light )?padded clamps\)|\bclamps or clothespins\b/.test(
+    /\bwooden clothespins\s*(?:\(or|\bor\b)\s*(?:light )?padded (?:nipple )?clamps\)?|\bpadded nipple clamps\s+or\s+wooden clothespins\b|\bclothespins?\s*\(or (?:light )?padded clamps?\)|\b(?:wooden )?clothespins?\s+or\s+(?:(?:padded|light padded)\s+)?(?:nipple\s+)?clamps?\b|\b(?:padded\s+)?(?:nipple\s+)?clamps?\s+or\s+(?:wooden\s+)?clothespins?\b/.test(
       lower
     );
   const lowerWithoutClampOrs = hasClothespinsOrClamps
     ? lower
         .replace(/\bwooden clothespins\s*\(or (?:light )?padded (?:nipple )?clamps\)/g, '')
-        .replace(/\b(?:clothespins? or (?:padded |light padded )?(?:nipple )?clamps?|clamps? or clothespins?)\b/g, '')
+        .replace(/\b(?:(?:padded|wooden)\s+)?(?:clothespins?\s+or\s+(?:(?:padded|light padded)\s+)?(?:nipple\s+)?clamps?|(?:padded\s+)?(?:nipple\s+)?clamps?\s+or\s+(?:wooden\s+)?clothespins?)\b/g, '')
         .replace(/\beither clothespins or clamps\b/g, '')
     : lower;
 
-  if (!hasClothespinsOrClamps) {
-    if (
-      /\b(nipple[- ]clamps?|padded[- ]clips?|clamps on \{recpos\} nipples|clamp[- ]chain|clamps)\b/.test(
-        lowerWithoutClampOrs
-      )
-    ) {
-      set.add('nipple_clamps');
-    }
-    if (/\bclothespins?\b/.test(lowerWithoutClampOrs)) {
-      set.add('clothespins');
-    }
-  } else {
-    if (
-      /\b(nipple[- ]clamps?|padded[- ]clips?|clamps on \{recpos\} nipples|clamp[- ]chain|clamps)\b/.test(
-        lowerWithoutClampOrs
-      )
-    ) {
-      set.add('nipple_clamps');
-    }
-    if (/\bclothespins?\b/.test(lowerWithoutClampOrs)) {
-      set.add('clothespins');
-    }
+  if (
+    /\b(nipple[- ]clamps?|padded[- ]clips?|clamps on \{recpos\} nipples|clamp[- ]chain|clamps)\b/.test(
+      lowerWithoutClampOrs
+    )
+  ) {
+    set.add('nipple_clamps');
+  }
+  if (/\bclothespins?\b/.test(lowerWithoutClampOrs)) {
+    set.add('clothespins');
   }
   if (/\bsuction[- ]cups?\b/.test(lower)) {
     set.add('suction_cups');
@@ -761,7 +753,10 @@ export function inferRequiredItemsFromPrompt(
   if (/\b(dildo|strap-on|curved internal toy|insertable toy)\b/.test(lower)) {
     set.add('dildo');
   }
-  const lowerNoOptionalGlassWand = lower.replace(/\(or glass wand\)|or glass wand\b/g, '');
+  const lowerNoOptionalGlassWand = lower.replace(
+    /\(or (?:the )?(?:curved )?glass wand\)|or (?:the )?(?:curved )?glass wand\b/g,
+    ''
+  );
   if (/\b(glass[- ]wand|glass[- ]toy|glass[- ]curve)\b/.test(lowerNoOptionalGlassWand)) {
     set.add('glass_wand');
   }
@@ -856,12 +851,79 @@ export function inferRequiredItemsFromPrompt(
   }
   if (
     /\b(abdl[- ]mittens|baby[- ]mittens|soft[- ]mittens|mittened|mittens)\b/.test(lower) &&
-    !/\bbondage[- ]mittens\b/.test(lower)
+    !/\bbondage[- ](?:mittens|mitts)\b/.test(lower) &&
+    !set.has('bondage_mitts')
   ) {
     set.add('baby_mittens');
   }
   if (/\b(plushie|stuffed[- ]animal)\b/.test(lower)) {
     set.add('plushie');
+  }
+
+  // Handle pairwise "or" item alternatives so both items are not required simultaneously
+  const altChecks: Array<{
+    regex: RegExp;
+    items: [EquipId, EquipId];
+    guard?: (stripped: string) => boolean;
+  }> = [
+    {
+      regex: /\b(?:soft |silk )?scarf or (?:comfortable |soft )?collar\b|\b(?:comfortable |soft )?collar or (?:silk |soft )?scarf\b/g,
+      items: ['silk_scarf', 'collar'],
+    },
+    {
+      regex: /\bsilk scarf,\s*satin tie,\s*or (?:clean )?makeup brush\b/g,
+      items: ['silk_scarf', 'soft_brush'],
+    },
+    {
+      regex: /\b(?:soft )?feather or (?:smooth )?ribbon tail\b/g,
+      items: ['feather', 'silk_scarf'],
+    },
+    {
+      regex: /\bmassage oil or body lotion\b|\blotion or body-safe oil\b|\bunscented lotion or oil\b/g,
+      items: ['massage_oil', 'body_lotion'],
+    },
+    {
+      regex: /\bin a chair or against the headboard\b/g,
+      items: ['chair', 'headboard'],
+    },
+    {
+      regex: /\bagainst the headboard or wall\b/g,
+      items: ['headboard', 'open_wall'],
+    },
+    {
+      regex: /\ba sip of water or a piece of fruit\b/g,
+      items: ['water_drink', 'finger_food'],
+    },
+    {
+      regex: /\ba glass of water or warm towel\b/g,
+      items: ['water_drink', 'bath_towel'],
+    },
+    {
+      regex: /\bblindfold or collar ready\b/g,
+      items: ['blindfold', 'collar'],
+      guard: (stripped) => !/\b(blindfolded|blindfolds)\b/.test(stripped),
+    },
+  ];
+
+  for (const check of altChecks) {
+    if (check.regex.test(lower)) {
+      const stripped = lower.replace(check.regex, '');
+      if (check.guard && !check.guard(stripped)) continue;
+      for (const itemId of check.items) {
+        if (itemId === 'collar' && /\b(collar|collared|uncollar)\b/.test(stripped.replace(/\bshirt[- ]collar\b/g, ''))) {
+          continue;
+        }
+        if (itemId === 'silk_scarf' && /\b(silk[- ]scarf|soft[- ]scarf|scarves|satin[- ]ribbon|ribbon)\b/.test(stripped)) {
+          continue;
+        }
+        if (itemId === 'chair' && /\b(chair|chair-bound|chair tie)\b/.test(stripped)) continue;
+        if (itemId === 'headboard' && /\b(headboard|bedpost)\b/.test(stripped)) continue;
+        if (itemId === 'massage_oil' && /\b(massage[- ]oil|body[- ]oil|warm[- ]oil|oiled)\b/.test(stripped)) continue;
+        if (itemId === 'body_lotion' && /\b(lotion|soothing[- ]balm|body[- ]balm)\b/.test(stripped)) continue;
+        if (itemId === 'blindfold' && /\b(blindfolds?|blindfolded)\b/.test(stripped)) continue;
+        set.delete(itemId);
+      }
+    }
   }
 
   return Array.from(set);
@@ -881,36 +943,65 @@ export function inferRequiredItemAlternatives(
       (g) => g.length === ids.length && ids.every((id) => g.includes(id))
     );
 
-  if (
-    /\bwooden clothespins\s*(?:\(or|\bor\b)\s*(?:light )?padded (?:nipple )?clamps\)?|\bpadded nipple clamps\s+or\s+wooden clothespins\b|\bclothespins\s*\(or (?:light )?padded clamps\)|\bclamps or clothespins\b/.test(
-      lower
-    ) &&
-    !reqSet.has('clothespins') &&
-    !reqSet.has('nipple_clamps') &&
-    !hasGroup(['clothespins', 'nipple_clamps'])
-  ) {
-    alts.push(['clothespins', 'nipple_clamps']);
-  }
+  const maybeAddAlt = (regex: RegExp, pair: [EquipId, EquipId]) => {
+    if (
+      regex.test(lower) &&
+      !reqSet.has(pair[0]) &&
+      !reqSet.has(pair[1]) &&
+      !hasGroup(pair)
+    ) {
+      alts.push(pair);
+    }
+  };
 
-  if (
-    /\bmassage candle[^.]*\bor heats massage oil\b|\bbody-safe massage candle[^.]*\bor heats massage oil\b/.test(
-      lower
-    ) &&
-    !reqSet.has('massage_candle') &&
-    !reqSet.has('massage_oil') &&
-    !hasGroup(['massage_candle', 'massage_oil'])
-  ) {
-    alts.push(['massage_candle', 'massage_oil']);
-  }
-
-  if (
-    /\b(?:warms? )?(?:massage|body)[- ]oil or (?:slick |personal )?lube\b/.test(lower) &&
-    !reqSet.has('massage_oil') &&
-    !reqSet.has('personal_lube') &&
-    !hasGroup(['massage_oil', 'personal_lube'])
-  ) {
-    alts.push(['massage_oil', 'personal_lube']);
-  }
+  maybeAddAlt(
+    /\bwooden clothespins\s*(?:\(or|\bor\b)\s*(?:light )?padded (?:nipple )?clamps\)?|\bpadded nipple clamps\s+or\s+wooden clothespins\b|\bclothespins?\s*\(or (?:light )?padded clamps?\)|\b(?:wooden )?clothespins?\s+or\s+(?:(?:padded|light padded)\s+)?(?:nipple\s+)?clamps?\b|\b(?:padded\s+)?(?:nipple\s+)?clamps?\s+or\s+(?:wooden\s+)?clothespins?\b/,
+    ['clothespins', 'nipple_clamps']
+  );
+  maybeAddAlt(
+    /\bmassage candle[^.]*\bor heats massage oil\b|\bbody-safe massage candle[^.]*\bor heats massage oil\b/,
+    ['massage_candle', 'massage_oil']
+  );
+  maybeAddAlt(
+    /\b(?:warms? )?(?:massage|body)[- ]oil or (?:slick |personal )?lube\b/,
+    ['massage_oil', 'personal_lube']
+  );
+  maybeAddAlt(
+    /\bmassage oil or body lotion\b|\blotion or body-safe oil\b|\bunscented lotion or oil\b/,
+    ['massage_oil', 'body_lotion']
+  );
+  maybeAddAlt(
+    /\b(?:soft |silk )?scarf or (?:comfortable |soft )?collar\b|\b(?:comfortable |soft )?collar or (?:silk |soft )?scarf\b/,
+    ['silk_scarf', 'collar']
+  );
+  maybeAddAlt(
+    /\bsilk scarf,\s*satin tie,\s*or (?:clean )?makeup brush\b/,
+    ['silk_scarf', 'soft_brush']
+  );
+  maybeAddAlt(
+    /\b(?:soft )?feather or (?:smooth )?ribbon tail\b/,
+    ['feather', 'silk_scarf']
+  );
+  maybeAddAlt(
+    /\bin a chair or against the headboard\b/,
+    ['chair', 'headboard']
+  );
+  maybeAddAlt(
+    /\bagainst the headboard or wall\b/,
+    ['headboard', 'open_wall']
+  );
+  maybeAddAlt(
+    /\ba sip of water or a piece of fruit\b/,
+    ['water_drink', 'finger_food']
+  );
+  maybeAddAlt(
+    /\ba glass of water or warm towel\b/,
+    ['water_drink', 'bath_towel']
+  );
+  maybeAddAlt(
+    /\bblindfold or collar ready\b/,
+    ['blindfold', 'collar']
+  );
 
   return alts.length > 0 ? alts : undefined;
 }
@@ -936,48 +1027,63 @@ export function inferSceneEffects(params: {
     .replace(/\bsay(?:ing)?\s+['"“]?(?:yellow|green|red)(?: or (?:yellow|green|red))?['"”]?(?: anytime)?\b/g, 'color check')
     .replace(/\b(?:green|yellow|red)\s+or\s+(?:green|yellow|red)(?:\s+anytime)?\b/g, 'color check');
 
-  // Detect UNBINDING / RELEASE first so we don't mark release cards as binding
+  // Strip quoted dialogue before release/clearance checks so dialogue never marks a card as releasing restraints
+  const lowerNoQuotes = lower
+    .replace(/"[^"]*"/g, ' ')
+    .replace(/“[^”]*”/g, ' ')
+    .replace(/'[^']*'/g, ' ');
+
+  // Detect UNBINDING / RELEASE accurately (separating ankle-only release from wrist release)
+  const isUnclipAnklesOnly =
+    /\b(?:unclips|unclip)\s+(?:the\s+|both\s+|each\s+|one\s+)?(?:ankle|ankle[- ]?cuffs?|spreader[- ]?bar)\b/.test(
+      lowerNoQuotes
+    ) && !/\b(?:wrist|wrist[- ]?cuffs?)\b/.test(lowerNoQuotes);
   const isReleaseWrists =
-    /\b(unties|untie|unbinding|unbind|frees|freed wrist|removes multiple layers of restraint|sets every|clears all toys or restraints|releases any ties|releases any restraint)\b|\b(?:unclips|unclip)\s+(?:the\s+|both\s+|each\s+|one\s+)?(?:wrist|ankle|cuff|cuffs|leash|lead|restraint|tether|strap|straps)\b/.test(
-      lower
+    /\b(unties|untie|unbinding|unbind|frees|freed wrist|removes multiple layers of restraint|sets every|clears all toys or restraints|releases any ties|releases any restraint)\b/.test(
+      lowerNoQuotes
+    ) ||
+    (/\b(?:unclips|unclip)\s+(?:the\s+|both\s+|each\s+|one\s+)?(?:wrist|wrist[- ]?cuff|wrist[- ]?cuffs|cuff|cuffs|leash|lead|restraint|tether|strap|straps)\b/.test(
+      lowerNoQuotes
+    ) &&
+      !isUnclipAnklesOnly);
+  const isReleaseAnkles =
+    isUnclipAnklesOnly ||
+    /\b(unties|untie|unbinding|unbind|removes multiple layers of restraint|sets every|clears all toys or restraints|releases any ties|releases any restraint)\b/.test(
+      lowerNoQuotes
     );
   const isReleaseBlindfold =
     /\b(removes?(?: the)? blindfold|slides?(?: the)? blindfold off|takes?(?: the)? blindfold off|removes any collar|clears all toys or restraints|ceremonial uncollaring)\b/.test(
-      lower
+      lowerNoQuotes
     );
   const isReleaseCollar =
     /\b(unfastens .* collar|removes the symbolic collar|removes collars|clears all toys or restraints)\b/.test(
-      lower
+      lowerNoQuotes
     );
   const hasClampProp =
     /\b(clothespins?|pins?|nipple[- ]?clamps?|clamps?|suction[- ]?cups?|cups?)\b/.test(
-      lower
+      lowerNoQuotes
     );
   const isReleaseClamps =
-    /\b(removes? them(?: cleanly| slowly)?|releases? them(?: slowly)?|unclips? slowly|unclips? them(?: slowly)?|pops? them (?:slowly )?(?:free|off)|pops? them (?:free|off) slowly|pulls? them off|unclips? (?:each |both |the |every |chest |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?)|removes? (?:each |both |the |every |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|removing (?:each |both |the |every |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|removing them cleanly|pulls? off (?:the |both |every |each |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|pulling off (?:the |both |every |each |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|pops? (?:both |each |every |the |all )?(?:wooden |silicone |padded )?(?:clothespins?|suction[- ]?cups?|cups?) (?:slowly )?(?:free|off)|popping (?:both |each |every |the |all )?(?:wooden |silicone |padded )?(?:clothespins?|suction[- ]?cups?|cups?) (?:free|off)|unseals? (?:both |each |every |the |all )?(?:silicone )?(?:suction[- ]?cups?|cups?)|unsealing (?:them|both|each|every)|releases? (?:the |both |each |every |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|releasing (?:the |each |both |every |all )?(?:wooden |silicone |padded |nipple )?(?:pins?|clamps?|clothespins?|suction[- ]?cups?|cups?|them)|releases? slowly|upon release|times? the release|comes? off|clothespins? release|clears all toys or restraints)\b/.test(
-      lower
-    ) &&
-    (hasClampProp ||
-      /\b(removes them(?: cleanly| slowly)?|releases them(?: slowly)?|unclips slowly|unclips them(?: slowly)?|pops them (?:slowly )?(?:free|off)|pops them (?:free|off) slowly|pulls them off|releases slowly|unsealing them|upon release|times? the release|clears all toys or restraints)\b/.test(
-        lower
+    /\bclears all toys or restraints\b/.test(lowerNoQuotes) ||
+    (hasClampProp &&
+      /\b(removes? them(?: cleanly| slowly)?|releases? them(?: slowly)?|unclips? slowly|unclips? them(?: slowly)?|pops? them (?:slowly )?(?:free|off)|pops? them (?:free|off) slowly|pulls? them off|unclips? (?:each |both |the |every |chest |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?)|removes? (?:each |both |the |every |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|removing (?:each |both |the |every |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|removing them cleanly|pulls? off (?:the |both |every |each |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|pulling off (?:the |both |every |each |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|pops? (?:both |each |every |the |all )?(?:wooden |silicone |padded )?(?:clothespins?|suction[- ]?cups?|cups?) (?:slowly )?(?:free|off)|popping (?:both |each |every |the |all )?(?:wooden |silicone |padded )?(?:clothespins?|suction[- ]?cups?|cups?) (?:free|off)|unseals? (?:both |each |every |the |all )?(?:silicone )?(?:suction[- ]?cups?|cups?)|unsealing (?:them|both|each|every)|releases? (?:the |both |each |every |all )?(?:wooden |silicone |padded |nipple )?(?:clamps?|clothespins?|pins?|suction[- ]?cups?|cups?)|releasing (?:the |each |both |every |all )?(?:wooden |silicone |padded |nipple )?(?:pins?|clamps?|clothespins?|suction[- ]?cups?|cups?|them)|releases? slowly|upon release|times? the release|comes? off|clothespins? release)\b/.test(
+        lowerNoQuotes
       ));
   const isReleaseDiaper =
     /\b(unfastens and removes .* diaper|takes the diaper off|removes the wet diaper|removes the used|diaper off completely|strips away the diaper)\b/.test(
-      lower
+      lowerNoQuotes
     );
   const isReleaseChestHarness =
     /\b(unbuckles .* chest harness|removes .* chest harness|clears all toys or restraints)\b/.test(
-      lower
+      lowerNoQuotes
     );
   const isReleasePlasticPants =
     /\b(slips off .* plastic pants|pulls off .* plastic pants|removes .* plastic pants)\b/.test(
-      lower
+      lowerNoQuotes
     );
 
-  if (isReleaseWrists) {
-    eff.clearsWrists = true;
-    eff.clearsAnkles = true;
-  }
+  if (isReleaseWrists) eff.clearsWrists = true;
+  if (isReleaseAnkles) eff.clearsAnkles = true;
   if (isReleaseBlindfold) eff.clearsBlindfold = true;
   if (isReleaseCollar) eff.clearsCollar = true;
   if (isReleaseClamps) eff.clearsClamps = true;
@@ -988,8 +1094,8 @@ export function inferSceneEffects(params: {
   if (isReleaseChestHarness) eff.clearsChestHarness = true;
   if (isReleasePlasticPants) eff.clearsPlasticPants = true;
 
-  // Detect APPLYING RESTRAINTS (only if not purely releasing)
-  if (!isReleaseWrists && !eff.clearsWrists && !eff.setsWrists) {
+  // Detect APPLYING RESTRAINTS (even if the same prompt releases them at the end)
+  if (!eff.setsWrists) {
     if (
       /\b(wrists.*overhead|wrists.*headboard|spread-eagle|four-point|ties \{recpos\} wrists.*bedpost|wrists pinned overhead|wrists above \{pos\} head)\b/.test(
         lower
@@ -997,7 +1103,7 @@ export function inferSceneEffects(params: {
     ) {
       eff.setsWrists = 'overhead';
     } else if (
-      /\b(wrists.*behind \{pos\} (?:lower )?back|wrists softly behind|hands.*behind \{pos\} (?:lower )?back|elbows (?:tied |bound |pinned )?behind|behind the chair back|hogtie|hogtie-lite)\b/.test(
+      /\b(wrists.*behind \{pos\} (?:lower )?back|wrists softly behind|hands.*behind \{pos\} (?:lower )?back|elbows (?:tied |bound |pinned )?behind|behind the chair back|ties \{pos\} wrists (?:loosely )?behind|hogtie|hogtie-lite)\b/.test(
         lower
       )
     ) {
@@ -1011,7 +1117,7 @@ export function inferSceneEffects(params: {
     } else if (/\b(bondage[- ]mitts|soft[- ]mittens|baby[- ]mittens)\b/.test(lower)) {
       eff.setsWrists = 'mitts';
     } else if (
-      /\b(ties (?:a |two )?soft (?:silk |satin )?(?:scarf|scarves|ribbon)[^.]*\b(?:wrists|hands)|cuffs \{pos\} wrists|cuffs onto \{recpos\} wrists|cuffs (?:diapered |bare )?\{recpos\} wrists|binds \{recpos\} wrists|catches both of \{recpos\} wrists|restrains only \{recpos\} left wrist|secures \{recpos\} wrists)\b/.test(
+      /\b(ties (?:a |two )?soft (?:silk |satin )?(?:scarf|scarves|ribbon)[^.]*\b(?:wrists|hands)|cuffs \{pos\} wrists|cuffs onto \{recpos\} wrists|cuffs (?:diapered |bare )?\{recpos\} wrists|binds \{recpos\} wrists|catches both of \{recpos\} wrists|restrains only \{recpos\} left wrist|secures \{recpos\} wrists|fastens soft wrist cuffs)\b/.test(
         lower
       )
     ) {
@@ -1019,9 +1125,9 @@ export function inferSceneEffects(params: {
     }
   }
 
-  if (!eff.clearsAnkles && eff.setsAnkles === undefined) {
+  if (eff.setsAnkles === undefined) {
     if (
-      /\b(ankles loosely together|ankles.*tethered together|ankle[- ]cuffs|ties \{recpos\} ankles together|ties (?:a |two )?soft (?:silk |satin )?(?:scarf|scarves|ribbon)[^.]*\bankles|ankles lightly apart|spreader[- ]bar|spread-eagle|ankles apart|frog-tie|hogtie|ankles.*to the front legs)\b/.test(
+      /\b(ankles loosely together|ankles.*tethered together|fastens (?:soft )?(?:padded )?ankle[- ]cuffs|ties \{recpos\} ankles together|ties (?:a |two )?soft (?:silk |satin )?(?:scarf|scarves|ribbon)[^.]*\bankles|ankles lightly apart|spreader[- ]bar|spread-eagle|ankles apart|frog-tie|hogtie|ankles.*to the front legs)\b/.test(
         lower
       )
     ) {
@@ -1061,7 +1167,7 @@ export function inferSceneEffects(params: {
 
   if (
     !eff.setsClamps &&
-    /\b(places? .*clamps|attaches? .*clamps|clips? .*nipple clamps|places? .*clothespins|attaches? .*clothespins|clips? .*clothespins|clipping .*clothespins|fastening .*clothespins|attaching .*clothespins|clothespins? clipped|clothespins? attached|light padded clamps on \{recpos\} nipples|two wooden clothespins cleanly across \{pos\} nipples|places? .*suction[- ]?cups|attaches? .*suction[- ]?cups|fits? .*suction[- ]?cups|settles? .*suction[- ]?cups|sealing .*suction[- ]?cups|squeezes? .*suction[- ]?cups|presses? .*suction[- ]?cups)\b/.test(
+    /\b(plac(?:es?|ing) .*clamps|attach(?:es?|ing) .*clamps|clip(?:s|ping)? .*clamps|fasten(?:s|ing)? .*clamps|pair(?:s|ing)? .*clamps|secur(?:es?|ing) .*clamps|clamps sit (?:smoothly )?on|clips? them (?:gently )?onto|before attaching them|tests? [^.]*(?:clamps?|clothespins?)[^.]*before attaching|plac(?:es?|ing) .*clothespins|attach(?:es?|ing) .*clothespins|clip(?:s|ping)? .*clothespins|fasten(?:s|ing)? .*clothespins|pair(?:s|ing)? .*clothespins|clothespins? clipped|clothespins? attached|light padded clamps on \{recpos\} nipples|two wooden clothespins cleanly across \{pos\} nipples|places? .*suction[- ]?cups|attaches? .*suction[- ]?cups|fits? .*suction[- ]?cups|settles? .*suction[- ]?cups|sealing .*suction[- ]?cups|squeezes? .*suction[- ]?cups|presses? .*suction[- ]?cups)\b/.test(
       lower
     )
   ) {
@@ -1358,7 +1464,8 @@ export function inferSceneEffects(params: {
 
   if (
     !eff.adaptsOverDiaper &&
-    /\b(unbuttons?|slides? off one outer garment|removes? one outer layer|removes? one outer garment)\b/.test(
+    removesList.size === 0 &&
+    /\b(slides? off one outer garment|removes? one outer layer|removes? one outer garment)\b/.test(
       lower
     )
   ) {
@@ -1374,7 +1481,19 @@ export function inferSceneEffects(params: {
     ) &&
       /\b(chest|nipples?|ribs|torso|collarbones|spine|back|shoulders?)\b/.test(lower));
 
+  const hasMutualNude =
+    /\b(completely nude|without a stitch|naked from head to toe|both naked)\b|\{lead\}\s+and\s+\{rec\}[^.]{0,45}\bnude\b|\bboth[^.]{0,25}\bnude\b/.test(
+      lower
+    );
+  const hasReceiverNude =
+    !hasMutualNude &&
+    (/\bnude\s+\{rec(?:pos)?\}|\{rec\}\s+nude\b|\b(?:lie|kneel|sit|lying|kneeling|sitting|standing|arranges?)\s+(?:[^.]{0,15}\s+)?nude\b/.test(
+      lower
+    ));
+
   const hasExplicitBareUpperBody =
+    hasMutualNude ||
+    hasReceiverNude ||
     /\b(bare[- ]?chested|bare chests?|bare breasts?|bare nipples?|bare back|bare shoulders?|bare torso|bare waist|completely bare|chest[- ]harness|nipple[- ]clamps?|suction[- ]cups?|nipple play|wet skin against wet skin|chests? and pelvises flush|oiled torso|(?:standing|kneeling|sitting|lying) bare|chest,\s*nipples|expose chest and ribs)\b|\b(?:across|onto|on)\s+\{(?:rec)?pos\}\s+(?:bare |aroused )?nipples?\b|\bclothespins[^.]*\b(?:nipples?|chest)\b|\b(?:warm(?:s|ing)?|suck(?:s|ing)?|kiss(?:es|ing)?|lick(?:s|ing)?)\s+(?:\{(?:rec)?pos\}\s+(?:chest|nipples?)|[^.]{0,30}\bnipples?\b)|\bbare\s+\{rec(?:pos)?\}|\bbare[- ]?skinned\b(?! from (?:the )?waist down)/.test(
       lower
     );
@@ -1388,12 +1507,13 @@ export function inferSceneEffects(params: {
     eff.requiresTopOff = true;
   }
 
+  const lowerForImpact = lower.replace(/\bafter\s+spanking\b/g, 'after the session');
   const isImpactLike =
     params.category === 'impact' ||
     (params.category === 'power_commands' &&
       (params.tags.includes('Impact') ||
-        /\b(spank|spanks|spanking|open-palm|paddle|leather-paddle|flog|flogger|crop|cane|strikes?|swats?|smacks?)\b/.test(
-          lower
+        /\b(spank|spanks|spanked|spanking|open-palm|paddle|leather-paddle|flog|flogger|crop|cane|strikes?|swats?|smacks?)\b/.test(
+          lowerForImpact
         )));
 
   const targetsLowerBodyImpact =
@@ -1465,6 +1585,8 @@ export function inferSceneEffects(params: {
     !eff.adaptsOverDiaper &&
     (hasBareLowerBodyMention ||
       hasBareThighOrMidriffMention ||
+      hasMutualNude ||
+      hasReceiverNude ||
       hasLowerGenitalToken ||
       targetsLowerBodyImpact ||
       isHigherTierLowerToy ||
@@ -1484,6 +1606,8 @@ export function inferSceneEffects(params: {
     !eff.requiresOverClothes &&
     !eff.adaptsOverDiaper &&
     (hasBareLowerBodyMention ||
+      hasMutualNude ||
+      hasReceiverNude ||
       /\b(licks \{rec|mouth over \{rec|tongue against \{rec)\b/.test(lower) ||
       hasLowerGenitalToken ||
       targetsLowerBodyImpact ||
@@ -1523,7 +1647,8 @@ export function inferSceneEffects(params: {
     !eff.adaptsOverDiaper &&
     !eff.requiresOverClothes &&
     !eff.requiresNoDiaper &&
-    (params.category === 'penetrative' ||
+    (hasMutualNude ||
+      params.category === 'penetrative' ||
       (params.isFinale &&
         /(?:\{lead\}[^.]*\bclimax(?:es)?|(?:carry|bring|guide|guides) \{lead\} (?:all the way )?to (?:a full )?climax|\{lead\} (?:also )?finishes?)\b/.test(
           lower
@@ -1538,12 +1663,7 @@ export function inferSceneEffects(params: {
     eff.requiresExposedGenitalsLead = true;
   }
 
-  if (
-    !eff.requiresNude &&
-    /\b(completely nude|without a stitch|naked from head to toe|both naked)\b|\bnude\s+\{rec\}|\{rec\}\s+nude\b|\b(?:lie|kneel|sit|rests?|align)\s+nude\b|\b(?:sit|kneel|lie|lying|kneeling|sitting|align)[^.]{0,35}\bnude\b/.test(
-      lower
-    )
-  ) {
+  if (!eff.requiresNude && hasMutualNude) {
     eff.requiresNude = true;
   }
 
