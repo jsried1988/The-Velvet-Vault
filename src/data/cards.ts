@@ -8,7 +8,11 @@ import { BONDAGE_CARDS, SENSATION_CARDS } from './catalog/sensationAndBondage';
 import { TOYS_CARDS } from './catalog/toysCatalog';
 import { POWER_COMMANDS_CARDS, VERBAL_DIRTY_CARDS } from './catalog/verbalAndCommands';
 import { inferMutualComfort, inferSubThemesFromCard } from './comfort';
-import { inferRequiredItemsFromPrompt, inferSceneEffects } from './items';
+import {
+  inferRequiredItemAlternatives,
+  inferRequiredItemsFromPrompt,
+  inferSceneEffects,
+} from './items';
 
 export const CATEGORIES: CategoryMeta[] = [
   {
@@ -141,6 +145,7 @@ function enrichCard(card: ActionCard): ActionCard {
     category: card.category,
     tags: card.tags,
     intensity: card.intensity,
+    isFinale: card.isFinale,
     explicit: card.sceneEffects,
   });
   const reqSet = new Set(
@@ -167,9 +172,15 @@ function enrichCard(card: ActionCard): ActionCard {
     reqSet.add('butt_plug');
   }
   const reqItems = Array.from(reqSet);
+  const requiredItemAlternatives = inferRequiredItemAlternatives(
+    card.prompt,
+    reqItems,
+    card.requiredItemAlternatives
+  );
   return {
     ...card,
     requiredItems: reqItems,
+    ...(requiredItemAlternatives ? { requiredItemAlternatives } : {}),
     subThemes: inferSubThemesFromCard({
       category: card.category,
       prompt: card.prompt,
@@ -516,7 +527,7 @@ const RAW_FINALE_CARDS: ActionCard[] = [
     cost: 0,
     durationSec: 360,
     prompt:
-      'Climax Gauge Full. {lead} unfastens {recPos} diaper tabs halfway down to frame {recManualTarget} on plush padding, guiding {rec} to climax with praise and steady touch—then stays close as both ensure {lead} also finishes comfortably before cleansing with warm wipes and taping on a fresh dry diaper.',
+      'Climax Gauge Full. {lead} unfastens {recPos} diaper tabs halfway down to frame {recManualTarget} on plush padding, guiding {rec} to climax with praise and steady touch—then stays close as both ensure {lead} also finishes comfortably before resting close together and cleansing gently with warm wipes.',
     desireGain: 0,
     climaxGain: 0,
     coolDownDelta: 0,

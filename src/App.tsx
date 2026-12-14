@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FinaleView } from './components/FinaleView';
 import { LimitsView } from './components/LimitsView';
 import { RulesView } from './components/RulesView';
+import { SettingsView } from './components/SettingsView';
 import { SetupView } from './components/SetupView';
 import { TableView } from './components/TableView';
 import { TopBar } from './components/TopBar';
@@ -9,14 +10,18 @@ import { WagersView } from './components/WagersView';
 import { CATEGORIES } from './data/cards';
 import {
   createDefaultFinalePreference,
+  createDefaultRoomMatchPreferences,
   createDefaultScaleSettings,
   SUB_THEMES,
 } from './data/comfort';
 import { EQUIP_ITEMS } from './data/items';
 import {
   ActionCard,
+  CategoryId,
+  ColorThemeId,
   FinalePreference,
   GameSession,
+  IntensityTier,
   PartnerProfile,
   PartnerSceneState,
   ScaleLevel,
@@ -51,6 +56,12 @@ import {
 } from './utils/engine';
 import { SceneConditionKey } from './utils/personalize';
 import { soundEngine } from './utils/sound';
+import {
+  applyColorTheme,
+  loadUiSettings,
+  saveUiSettings,
+  UiSettings,
+} from './utils/theme';
 import {
   getChoiceDieFaces,
   getChoiceDieRangeLabel,
@@ -91,12 +102,15 @@ function migrateSavedLimits(raw: unknown): unknown {
   const defaultFinalePref = createDefaultFinalePreference();
 
   const migratedComfort = Array.isArray(obj.partnerComfort)
-    ? obj.partnerComfort.map((c) => {
+    ? obj.partnerComfort.map((c, idx) => {
         if (!c || typeof c !== 'object') return c;
         const comfortObj = c as {
           enabledCategories?: Record<string, unknown>;
           enabledSubThemes?: Record<string, unknown>;
           scales?: Partial<Record<keyof typeof defaultScales, unknown>>;
+          preferredMatchCategory?: unknown;
+          preferredSubThemeId?: unknown;
+          roomMatchPreferences?: Record<string, unknown>;
         };
 
         const rawScales = comfortObj.scales ?? {};
@@ -136,10 +150,68 @@ function migrateSavedLimits(raw: unknown): unknown {
           }
         }
 
+        const rawPrefCat = comfortObj.preferredMatchCategory;
+        const validPrefCat =
+          typeof rawPrefCat === 'string' &&
+          rawPrefCat !== 'aftercare' &&
+          CATEGORIES.some((cat) => cat.id === rawPrefCat)
+            ? (rawPrefCat as CategoryId)
+            : null;
+
+        const rawPrefSub = comfortObj.preferredSubThemeId;
+        const matchedPrefSub =
+          validPrefCat && typeof rawPrefSub === 'string'
+            ? SUB_THEMES.find(
+                (st) => st.id === rawPrefSub && st.category === validPrefCat
+              )
+            : undefined;
+        const validPrefSub = matchedPrefSub ? matchedPrefSub.id : null;
+
+        const enabledCatsBool = CATEGORIES.reduce(
+          (acc, cat) => {
+            acc[cat.id] = Boolean(comfortObj.enabledCategories?.[cat.id]);
+            return acc;
+          },
+          {} as Record<CategoryId, boolean>
+        );
+        const defaultRooms = createDefaultRoomMatchPreferences(
+          enabledCatsBool,
+          idx === 1 ? 1 : 0
+        );
+        const rawRooms = comfortObj.roomMatchPreferences;
+        const nextRooms: Record<IntensityTier, CategoryId | null> = {
+          1: null,
+          2: null,
+          3: null,
+          4: null,
+        };
+        for (const stage of [1, 2, 3, 4] as IntensityTier[]) {
+          if (
+            rawRooms &&
+            typeof rawRooms === 'object' &&
+            Object.prototype.hasOwnProperty.call(rawRooms, String(stage))
+          ) {
+            const rawVal = rawRooms[String(stage)];
+            nextRooms[stage] =
+              typeof rawVal === 'string' &&
+              rawVal !== 'aftercare' &&
+              CATEGORIES.some((cat) => cat.id === rawVal)
+                ? (rawVal as CategoryId)
+                : null;
+          } else if (validPrefCat) {
+            nextRooms[stage] = validPrefCat;
+          } else {
+            nextRooms[stage] = defaultRooms[stage];
+          }
+        }
+
         return {
           ...comfortObj,
           enabledSubThemes: nextSubs,
           scales: nextScales,
+          preferredMatchCategory: validPrefCat,
+          preferredSubThemeId: validPrefSub,
+          roomMatchPreferences: nextRooms,
         };
       })
     : obj.partnerComfort;
@@ -493,7 +565,17 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<TableTab>('table');
-  const [setupRulesOpen, setSetupRulesOpen] = useState(false);
+  const [setupSubView, setSetupSubView] = useState<
+    'setup' | 'rules' | 'settings'
+  >('setup');
+  const [uiSettings, setUiSettings] = useState<UiSettings>(() =>
+    loadUiSettings()
+  );
+
+  useEffect(() => {
+    applyColorTheme(uiSettings.colorTheme);
+    saveUiSettings(uiSettings);
+  }, [uiSettings]);
 
   const [initialPrefs] = useState<SavedPrefs>(() => loadSavedPrefs());
   const [savedPartners, setSavedPartners] = useState<
@@ -534,6 +616,11 @@ export default function App() {
     [persistPrefs]
   );
 
+  const handleSelectTheme = (colorTheme: ColorThemeId) => {
+    setUiSettings((prev) => ({ ...prev, colorTheme }));
+    soundEngine.playCardFlick(uiSettings.soundEnabled);
+  };
+
   const handleStartGame = (config: {
     partners: [PartnerProfile, PartnerProfile];
     pace: SessionPace;
@@ -549,12 +636,12 @@ export default function App() {
       partners: config.partners,
       pace: config.pace,
       limits: synced,
-      soundEnabled: true,
+      soundEnabled: uiSettings.soundEnabled,
     });
     setSession(created);
     setActiveTab('table');
-    setSetupRulesOpen(false);
-    soundEngine.playCardFlick(true);
+    setSetupSubView('setup');
+    soundEngine.playCardFlick(uiSettings.soundEnabled);
   };
 
   const handleResetToSetup = () => {
@@ -567,7 +654,7 @@ export default function App() {
     }
     setSession(null);
     setActiveTab('table');
-    setSetupRulesOpen(false);
+    setSetupSubView('setup');
   };
 
   const handleSelectChoice = (choiceUid: string) => {
@@ -667,11 +754,22 @@ export default function App() {
   };
 
   const handleToggleSound = () => {
-    if (!session) return;
-    setSession({
-      ...session,
-      soundEnabled: !session.soundEnabled,
-    });
+    const nextSound = !uiSettings.soundEnabled;
+    setUiSettings((prev) => ({
+      ...prev,
+      soundEnabled: nextSound,
+    }));
+    if (nextSound) {
+      soundEngine.playComboChime(true);
+    }
+    setSession((prev) =>
+      prev
+        ? {
+            ...prev,
+            soundEnabled: nextSound,
+          }
+        : prev
+    );
   };
 
   const handleClearSceneCondition = (
@@ -715,13 +813,16 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-transparent text-[#F5F0EB] flex flex-col">
+    <div className="min-h-screen w-full overflow-x-hidden bg-transparent text-[var(--theme-text)] flex flex-col">
       <TopBar
         phase={session ? session.phase : 'SETUP'}
         activeTab={activeTab}
+        setupSubView={setupSubView}
         onSelectTab={(tab) => {
           if (!session) {
-            if (tab === 'rules') setSetupRulesOpen((v) => !v);
+            if (tab === 'rules') setSetupSubView('rules');
+            else if (tab === 'settings') setSetupSubView('settings');
+            else setSetupSubView('setup');
             return;
           }
           setActiveTab(tab);
@@ -729,18 +830,30 @@ export default function App() {
         onStartNewSession={handleResetToSetup}
       />
 
-      {!session && setupRulesOpen && (
+      {!session && setupSubView === 'rules' && (
         <RulesView
-          onBack={() => setSetupRulesOpen(false)}
+          onBack={() => setSetupSubView('setup')}
           backLabel="Back to Setup"
         />
       )}
 
-      {!session && !setupRulesOpen && (
+      {!session && setupSubView === 'settings' && (
+        <SettingsView
+          colorTheme={uiSettings.colorTheme}
+          soundEnabled={uiSettings.soundEnabled}
+          onSelectTheme={handleSelectTheme}
+          onToggleSound={handleToggleSound}
+          onBack={() => setSetupSubView('setup')}
+          backLabel="Back to Setup"
+        />
+      )}
+
+      {!session && setupSubView === 'setup' && (
         <SetupView
           initialPartners={savedPartners}
           initialPace={savedPace}
           initialLimits={savedLimits}
+          colorTheme={uiSettings.colorTheme}
           onSavePrefs={handleSavePrefsFromSetup}
           onStartGame={handleStartGame}
         />
@@ -774,7 +887,7 @@ export default function App() {
 
       {session && session.phase === 'PLAYING' && activeTab === 'table' && (
         <TableView
-          session={session}
+          session={{ ...session, soundEnabled: uiSettings.soundEnabled }}
           onSelectChoice={handleSelectChoice}
           onSwapSingleChoice={handleSwapSingleChoice}
           onPassChoice={handlePassChoice}
@@ -805,6 +918,17 @@ export default function App() {
 
       {session && activeTab === 'rules' && (
         <RulesView
+          onBack={() => setActiveTab('table')}
+          backLabel="Back to Vault Table"
+        />
+      )}
+
+      {session && activeTab === 'settings' && (
+        <SettingsView
+          colorTheme={uiSettings.colorTheme}
+          soundEnabled={uiSettings.soundEnabled}
+          onSelectTheme={handleSelectTheme}
+          onToggleSound={handleToggleSound}
           onBack={() => setActiveTab('table')}
           backLabel="Back to Vault Table"
         />

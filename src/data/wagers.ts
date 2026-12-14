@@ -27,23 +27,23 @@ export const WAGER_CATEGORY_META: Record<
   sexual: {
     label: 'Sexual & Kink',
     shortLabel: 'Sexual',
-    badgeBg: 'bg-[#4C1024]',
-    badgeBorder: 'border-[#FB7185]/60',
-    badgeText: 'text-[#FDA4AF]',
+    badgeBg: 'bg-[#5E142C]',
+    badgeBorder: 'border-[#FB7185]/70',
+    badgeText: 'text-[#FFE4E6]',
   },
   chore: {
     label: 'Chores & Service',
     shortLabel: 'Chores',
-    badgeBg: 'bg-[#103B2E]',
-    badgeBorder: 'border-[#34D399]/60',
-    badgeText: 'text-[#6EE7B7]',
+    badgeBg: 'bg-[#4E2716]',
+    badgeBorder: 'border-[#FB923C]/70',
+    badgeText: 'text-[#FFEDD5]',
   },
   punishment: {
     label: 'Strict Punishments',
     shortLabel: 'Punishment',
-    badgeBg: 'bg-[#3D250D]',
-    badgeBorder: 'border-[#F59E0B]/60',
-    badgeText: 'text-[#FDE68A]',
+    badgeBg: 'bg-[#4F3010]',
+    badgeBorder: 'border-[#F59E0B]/70',
+    badgeText: 'text-[#FEF3C7]',
   },
 };
 

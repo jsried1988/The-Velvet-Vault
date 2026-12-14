@@ -1,21 +1,172 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  :root {
+  :root,
+  [data-theme="cocoa_apricot"] {
     --font-display: 'Fraunces', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* 3. Deep Cocoa + Warm Apricot (Dark) */
+    --theme-page-bg: #231418;
+    --theme-glow-1: rgba(255, 155, 113, 0.16);
+    --theme-glow-2: rgba(146, 56, 70, 0.34);
+    --theme-glow-3: rgba(244, 198, 83, 0.12);
+    --theme-header-bg: rgba(35, 20, 24, 0.95);
+    --theme-header-border: rgba(255, 155, 113, 0.38);
+
+    --theme-panel-from: #321d22;
+    --theme-panel-mid: #28161b;
+    --theme-panel-to: #1e1014;
+    --theme-panel-inset-highlight: rgba(255, 155, 113, 0.24);
+    --theme-panel-shadow: 0 22px 48px -20px rgba(10, 4, 6, 0.85);
+
+    --theme-tray-from: #361f25;
+    --theme-tray-to: #251419;
+    --theme-inset-from: #1b0f13;
+    --theme-inset-to: #27151a;
+    --theme-inset-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
+
+    --theme-card-bg: #26151a;
+    --theme-card-active-bg: #442329;
+    --theme-tab-bar-bg: #1e1014;
+    --theme-input-bg: #1b0f13;
+    --theme-surface-elevated: #2e1920;
+    --theme-btn-muted-bg: rgba(255, 255, 255, 0.1);
+    --theme-btn-muted-hover: rgba(255, 255, 255, 0.18);
+
+    --theme-heading: #ff9b71;
+    --theme-text: #fdf5ee;
+    --theme-text-muted: #ead4c6;
+    --theme-text-soft: #c9a798;
+    --theme-accent-text: #ff9b71;
+    --theme-gold-text: #f4c653;
+    --theme-copper-text: #fdba74;
+    --theme-rose-text: #fda4af;
+    --theme-sky-text: #93c5fd;
+    --theme-pink-text: #f9a8d4;
+    --theme-violet-text: #d8b4fe;
+
+    --theme-border: rgba(255, 255, 255, 0.15);
+    --theme-border-strong: rgba(255, 155, 113, 0.48);
+    --theme-divider: rgba(255, 255, 255, 0.12);
+
+    --theme-scroll-track: #231418;
+    --theme-scroll-thumb: #63343d;
+    --theme-scroll-hover: #834652;
+  }
+
+  /* 1. Warm Blush + Deep Plum (Light) */
+  [data-theme="blush_plum"] {
+    --theme-page-bg: #f6d6df;
+    --theme-glow-1: rgba(248, 225, 231, 0.95);
+    --theme-glow-2: rgba(226, 158, 182, 0.45);
+    --theme-glow-3: rgba(125, 42, 89, 0.1);
+    --theme-header-bg: rgba(248, 225, 231, 0.94);
+    --theme-header-border: rgba(59, 22, 50, 0.2);
+
+    --theme-panel-from: #fdf2f5;
+    --theme-panel-mid: #fae6ec;
+    --theme-panel-to: #f5d9e2;
+    --theme-panel-inset-highlight: rgba(255, 255, 255, 0.9);
+    --theme-panel-shadow: 0 20px 44px -22px rgba(59, 22, 50, 0.22);
+
+    --theme-tray-from: #fbf0f3;
+    --theme-tray-to: #f4d7e0;
+    --theme-inset-from: #f1c9d5;
+    --theme-inset-to: #f7dde5;
+    --theme-inset-shadow: inset 0 2px 8px rgba(59, 22, 50, 0.08);
+
+    --theme-card-bg: #fdf4f7;
+    --theme-card-active-bg: #f2c2d1;
+    --theme-tab-bar-bg: #f4d5df;
+    --theme-input-bg: #fff9fb;
+    --theme-surface-elevated: #fae6ec;
+    --theme-btn-muted-bg: rgba(59, 22, 50, 0.08);
+    --theme-btn-muted-hover: rgba(59, 22, 50, 0.15);
+
+    --theme-heading: #3b1632;
+    --theme-text: #3b1632;
+    --theme-text-muted: #5c284d;
+    --theme-text-soft: #733b62;
+    --theme-accent-text: #7d1847;
+    --theme-gold-text: #8a450a;
+    --theme-copper-text: #9a3412;
+    --theme-rose-text: #9f1239;
+    --theme-sky-text: #1d4ed8;
+    --theme-pink-text: #9d174d;
+    --theme-violet-text: #6d28d9;
+
+    --theme-border: rgba(59, 22, 50, 0.17);
+    --theme-border-strong: rgba(59, 22, 50, 0.36);
+    --theme-divider: rgba(59, 22, 50, 0.12);
+
+    --theme-scroll-track: #f6d6df;
+    --theme-scroll-thumb: #b97c95;
+    --theme-scroll-hover: #8f4e6b;
+  }
+
+  /* 2. Butter Cream + Berry Magenta (Light) */
+  [data-theme="cream_berry"] {
+    --theme-page-bg: #fbf3d5;
+    --theme-glow-1: rgba(250, 241, 218, 0.95);
+    --theme-glow-2: rgba(235, 194, 120, 0.25);
+    --theme-glow-3: rgba(158, 25, 70, 0.08);
+    --theme-header-bg: rgba(250, 241, 218, 0.94);
+    --theme-header-border: rgba(158, 25, 70, 0.22);
+
+    --theme-panel-from: #fffdf5;
+    --theme-panel-mid: #fdf6df;
+    --theme-panel-to: #f8ebca;
+    --theme-panel-inset-highlight: rgba(255, 255, 255, 0.95);
+    --theme-panel-shadow: 0 20px 44px -22px rgba(95, 38, 52, 0.18);
+
+    --theme-tray-from: #fef9e7;
+    --theme-tray-to: #f7eac4;
+    --theme-inset-from: #f3e3b6;
+    --theme-inset-to: #faf0d1;
+    --theme-inset-shadow: inset 0 2px 8px rgba(105, 62, 24, 0.08);
+
+    --theme-card-bg: #fffdf4;
+    --theme-card-active-bg: #fadbe4;
+    --theme-tab-bar-bg: #f7e8bf;
+    --theme-input-bg: #fffffa;
+    --theme-surface-elevated: #fdf6df;
+    --theme-btn-muted-bg: rgba(158, 25, 70, 0.08);
+    --theme-btn-muted-hover: rgba(158, 25, 70, 0.15);
+
+    --theme-heading: #9e1946;
+    --theme-text: #3d1622;
+    --theme-text-muted: #622639;
+    --theme-text-soft: #7a3a4f;
+    --theme-accent-text: #9e1946;
+    --theme-gold-text: #8a450a;
+    --theme-copper-text: #9a3412;
+    --theme-rose-text: #9e1946;
+    --theme-sky-text: #1d4ed8;
+    --theme-pink-text: #9e1946;
+    --theme-violet-text: #6d28d9;
+
+    --theme-border: rgba(158, 25, 70, 0.18);
+    --theme-border-strong: rgba(158, 25, 70, 0.42);
+    --theme-divider: rgba(158, 25, 70, 0.12);
+
+    --theme-scroll-track: #fbf3d5;
+    --theme-scroll-thumb: #c98d9d;
+    --theme-scroll-hover: #9e1946;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #0b2d23;
+    background-color: var(--theme-page-bg);
     background-image:
-      radial-gradient(ellipse 95% 65% at 50% 0%, rgba(28, 108, 84, 0.55), transparent 72%),
-      radial-gradient(ellipse 75% 55% at 85% 30%, rgba(244, 198, 83, 0.14), transparent 65%),
-      radial-gradient(ellipse 70% 60% at 15% 80%, rgba(168, 52, 74, 0.16), transparent 65%);
-    color: #fdf8f0;
+      radial-gradient(ellipse 95% 65% at 50% 0%, var(--theme-glow-1), transparent 72%),
+      radial-gradient(ellipse 75% 55% at 85% 30%, var(--theme-glow-2), transparent 65%),
+      radial-gradient(ellipse 70% 60% at 15% 80%, var(--theme-glow-3), transparent 65%);
+    color: var(--theme-text);
     overflow-x: hidden;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
   h1, h2, h3, .font-display {
@@ -28,24 +179,24 @@
   }
 }
 
-/* Warm Mahogany & Emerald Felt Tabletop Surfaces */
+/* Adaptive Tabletop Surfaces */
 .game-board-panel {
-  background: linear-gradient(165deg, #271816 0%, #172a24 55%, #11241e 100%);
+  background: linear-gradient(165deg, var(--theme-panel-from) 0%, var(--theme-panel-mid) 55%, var(--theme-panel-to) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(244, 198, 83, 0.28),
-    0 22px 48px -20px rgba(4, 16, 12, 0.85);
+    inset 0 1px 0 var(--theme-panel-inset-highlight),
+    var(--theme-panel-shadow);
 }
 
 .mahogany-tray {
-  background: linear-gradient(180deg, #2b1815 0%, #1f110f 100%);
+  background: linear-gradient(180deg, var(--theme-tray-from) 0%, var(--theme-tray-to) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(244, 198, 83, 0.22),
-    0 16px 36px -18px rgba(0, 0, 0, 0.8);
+    inset 0 1px 0 var(--theme-panel-inset-highlight),
+    var(--theme-panel-shadow);
 }
 
 .felt-inset {
-  background: linear-gradient(180deg, #0b2920 0%, #0e3429 100%);
-  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(180deg, var(--theme-inset-from) 0%, var(--theme-inset-to) 100%);
+  box-shadow: var(--theme-inset-shadow);
 }
 
 /* Crisp warm ivory game-card stock */
@@ -301,23 +452,23 @@
   animation: dieProgressFill 3000ms linear both;
 }
 
-/* Subtle emerald/mahogany scrollbars */
+/* Adaptive scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0d2b22;
+  background: var(--theme-scroll-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2e5c4c;
+  background: var(--theme-scroll-thumb);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f7a65;
+  background: var(--theme-scroll-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {

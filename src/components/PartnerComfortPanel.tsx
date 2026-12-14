@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import { KeyRound, RotateCcw } from 'lucide-react';
 import {
   INTENSITY_TIERS,
   MAIN_CATEGORIES,
   MARKET_CARDS,
 } from '../data/cards';
 import {
+  createDefaultRoomMatchPreferences,
   createDefaultScaleSettings,
   IMPACT_SCALE_LABELS,
   isPartnerComfortableWithCard,
@@ -21,9 +23,15 @@ import {
   SubThemeId,
 } from '../types/game';
 import { CATEGORY_VISUALS } from '../utils/cardArt';
+import {
+  getCategoryLabel,
+  getValidMatchCategoriesForPartner,
+  hasRequiredItemsAvailable,
+} from '../utils/engine';
 import { CategoryArtwork } from './CategoryArtwork';
 
 interface PartnerComfortPanelProps {
+  partnerIndex?: 0 | 1;
   partner: PartnerProfile;
   otherPartner: PartnerProfile;
   comfort: PartnerComfortProfile;
@@ -36,7 +44,19 @@ interface PartnerComfortPanelProps {
 
 const SCALE_LEVELS: ScaleLevel[] = [1, 2, 3, 4, 5];
 
+const ROOM_STAGES: Array<{
+  stage: IntensityTier;
+  label: string;
+  toll: number;
+}> = [
+  { stage: 1, label: 'Room 1 · Entrance', toll: 4 },
+  { stage: 2, label: 'Room 2 · Escalation', toll: 5 },
+  { stage: 3, label: 'Room 3 · Peak Desire', toll: 6 },
+  { stage: 4, label: 'Room 4 · Inner Vault', toll: 8 },
+];
+
 export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
+  partnerIndex = 0,
   partner,
   otherPartner,
   comfort,
@@ -60,7 +80,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
     for (const card of MARKET_CARDS) {
       if (card.category === 'aftercare') continue;
       if (blockedCardIds.includes(card.id)) continue;
-      if (card.requiredItems?.some((id) => availableItems[id] === false)) {
+      if (!hasRequiredItemsAvailable(card, availableItems)) {
         continue;
       }
       if (isPartnerComfortableWithCard(card, comfort)) {
@@ -70,11 +90,92 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
     return counts;
   }, [comfort, availableItems, blockedCardIds]);
 
+  const validMatchCategories = useMemo(
+    () =>
+      getValidMatchCategoriesForPartner(
+        comfort,
+        availableItems,
+        blockedCardIds
+      ),
+    [comfort, availableItems, blockedCardIds]
+  );
+
+  const autoFirstEnabledCategory: CategoryId | null =
+    validMatchCategories[0] ?? null;
+
+  const currentRoomMatchPreferences = useMemo(() => {
+    const fallback = createDefaultRoomMatchPreferences(
+      comfort.enabledCategories,
+      partnerIndex
+    );
+    const source = comfort.roomMatchPreferences;
+    const resolved: Record<IntensityTier, CategoryId | null> = {
+      1: null,
+      2: null,
+      3: null,
+      4: null,
+    };
+    for (const { stage } of ROOM_STAGES) {
+      const raw =
+        source && Object.prototype.hasOwnProperty.call(source, stage)
+          ? source[stage]
+          : fallback[stage];
+      resolved[stage] =
+        raw && validMatchCategories.includes(raw) ? raw : null;
+    }
+    return resolved;
+  }, [
+    comfort.roomMatchPreferences,
+    comfort.enabledCategories,
+    partnerIndex,
+    validMatchCategories,
+  ]);
+
   const setMaxIntensity = (tier: IntensityTier) => {
     onChange({
       ...comfort,
       maxIntensity: tier,
     });
+  };
+
+  const setRoomMatchCategory = (
+    stage: IntensityTier,
+    nextCat: CategoryId | null
+  ) => {
+    onChange({
+      ...comfort,
+      roomMatchPreferences: {
+        ...currentRoomMatchPreferences,
+        [stage]: nextCat,
+      },
+      preferredMatchCategory:
+        stage === 1 ? nextCat : comfort.preferredMatchCategory ?? null,
+    });
+  };
+
+  const resetRoomMatchDefaults = () => {
+    const defaults = createDefaultRoomMatchPreferences(
+      comfort.enabledCategories,
+      partnerIndex
+    );
+    onChange({
+      ...comfort,
+      roomMatchPreferences: defaults,
+      preferredMatchCategory: defaults[1],
+      preferredSubThemeId: null,
+    });
+  };
+
+  const clearCategoryFromRoomPrefs = (
+    catId: CategoryId
+  ): Record<IntensityTier, CategoryId | null> => {
+    const next = { ...currentRoomMatchPreferences };
+    for (const { stage } of ROOM_STAGES) {
+      if (next[stage] === catId) {
+        next[stage] = null;
+      }
+    }
+    return next;
   };
 
   const updateScale = (
@@ -106,6 +207,8 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
       }
     }
 
+    const clearingPref = !nextEnabled && comfort.preferredMatchCategory === catId;
+
     onChange({
       ...comfort,
       enabledCategories: {
@@ -113,6 +216,12 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
         [catId]: nextEnabled,
       },
       enabledSubThemes: nextSubThemes,
+      ...(!nextEnabled
+        ? { roomMatchPreferences: clearCategoryFromRoomPrefs(catId) }
+        : {}),
+      ...(clearingPref
+        ? { preferredMatchCategory: null, preferredSubThemeId: null }
+        : {}),
     });
   };
 
@@ -125,14 +234,26 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
 
     const catSubThemes = SUB_THEMES_BY_CATEGORY[catId];
     const anySubOn = catSubThemes.some((st) => nextSubThemes[st.id] !== false);
+    const nextCatOn = nextVal ? true : anySubOn;
+
+    const clearCatPref = !nextCatOn && comfort.preferredMatchCategory === catId;
+    const clearSubPref = !nextVal && comfort.preferredSubThemeId === subId;
 
     onChange({
       ...comfort,
       enabledCategories: {
         ...comfort.enabledCategories,
-        [catId]: nextVal ? true : anySubOn,
+        [catId]: nextCatOn,
       },
       enabledSubThemes: nextSubThemes,
+      ...(!nextCatOn
+        ? { roomMatchPreferences: clearCategoryFromRoomPrefs(catId) }
+        : {}),
+      ...(clearCatPref
+        ? { preferredMatchCategory: null, preferredSubThemeId: null }
+        : clearSubPref
+        ? { preferredSubThemeId: null }
+        : {}),
     });
   };
 
@@ -141,6 +262,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
     for (const st of SUB_THEMES_BY_CATEGORY[catId]) {
       nextSubThemes[st.id] = value;
     }
+    const clearingPref = !value && comfort.preferredMatchCategory === catId;
     onChange({
       ...comfort,
       enabledCategories: {
@@ -148,6 +270,12 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
         [catId]: value,
       },
       enabledSubThemes: nextSubThemes,
+      ...(!value
+        ? { roomMatchPreferences: clearCategoryFromRoomPrefs(catId) }
+        : {}),
+      ...(clearingPref
+        ? { preferredMatchCategory: null, preferredSubThemeId: null }
+        : {}),
     });
   };
 
@@ -171,10 +299,10 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
       {/* Header & Copy Button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-display text-xl font-semibold text-[#FDF8F0]">
+          <h2 className="font-display text-xl font-semibold text-[var(--theme-heading)]">
             {partnerName}&apos;s Comfort &amp; Boundaries
           </h2>
-          <p className="text-xs text-[#CFE2DA] mt-1">
+          <p className="text-xs text-[var(--theme-text-muted)] mt-1">
             Everything turned on here can be performed on {partnerName} (and
             mutual actions require both partners to allow them). Turn individual
             sub-themes on or off independently of {otherName}.
@@ -183,7 +311,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
         <button
           type="button"
           onClick={onCopyFromOther}
-          className="px-3.5 py-2 rounded-xl bg-[#0C2A21] border border-[#F4C653]/40 hover:border-[#F4C653] text-xs font-semibold text-[#F4C653] transition-colors max-w-full text-left sm:whitespace-nowrap"
+          className="px-3.5 py-2 rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] text-xs font-semibold text-[var(--theme-accent-text)] transition-colors max-w-full text-left sm:whitespace-nowrap"
         >
           Copy Settings from {otherName}
         </button>
@@ -192,10 +320,10 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
       {/* Intensity Ceiling */}
       <div>
         <div className="flex items-baseline justify-between gap-2 mb-2.5">
-          <span className="text-xs font-semibold text-[#F4C653]">
+          <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
             {partnerName}&apos;s Max Intensity Tier
           </span>
-          <span className="text-xs text-[#A8C4BA]">
+          <span className="text-xs text-[var(--theme-text-soft)]">
             Tier {comfort.maxIntensity} ceiling
           </span>
         </div>
@@ -210,10 +338,10 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                 onClick={() => setMaxIntensity(tierObj.tier)}
                 className={`text-left p-3.5 rounded-xl border-2 transition-all ${
                   selected
-                    ? 'bg-[#3B1822] border-[#FB7185] text-[#FDF8F0] shadow-md'
+                    ? 'bg-[var(--theme-card-active-bg)] border-[#FB7185] text-[var(--theme-text)] shadow-md'
                     : included
-                    ? 'bg-[#124234] border-[#34D399]/50 text-[#E5F6EE]'
-                    : 'bg-[#09211A] border-white/12 text-[#8FB0A3] hover:border-white/25'
+                    ? 'bg-[var(--theme-card-active-bg)]/60 border-[#FB923C]/65 text-[var(--theme-text)]'
+                    : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-soft)] hover:border-[var(--theme-border-strong)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-0.5">
@@ -221,10 +349,10 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                   <span
                     className={`text-[11px] font-mono-tabular font-semibold ${
                       selected
-                        ? 'text-[#FDA4AF]'
+                        ? 'text-[var(--theme-rose-text)]'
                         : included
-                        ? 'text-[#6EE7B7]'
-                        : 'text-[#8FB0A3]'
+                        ? 'text-[var(--theme-copper-text)]'
+                        : 'text-[var(--theme-text-soft)]'
                     }`}
                   >
                     {selected ? 'Max' : included ? 'On' : 'Off'}
@@ -242,10 +370,10 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
       {/* Granular Activity Intensity */}
       <div>
         <div className="flex items-baseline justify-between gap-2 mb-2.5">
-          <span className="text-xs font-semibold text-[#F4C653]">
+          <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
             Activity Intensity for {partnerName}
           </span>
-          <span className="text-xs text-[#A8C4BA]">
+          <span className="text-xs text-[var(--theme-text-soft)]">
             Dynamically adjusts impact strike counts
           </span>
         </div>
@@ -255,18 +383,18 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
             return (
               <div
                 key={ctrl.field}
-                className="rounded-xl felt-inset border border-white/15 p-3.5 flex flex-col gap-2.5"
+                className="rounded-xl felt-inset border border-[var(--theme-border)] p-3.5 flex flex-col gap-2.5"
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#FDF8F0]">
+                  <span className="text-xs font-semibold text-[var(--theme-text)]">
                     {ctrl.title}
                   </span>
-                  <span className="text-[11px] font-mono-tabular text-[#F4C653] whitespace-nowrap shrink-0">
+                  <span className="text-[11px] font-mono-tabular font-semibold text-[var(--theme-gold-text)] whitespace-nowrap shrink-0">
                     {ctrl.labels[currentLevel].short} (
                     {ctrl.labels[currentLevel].detail})
                   </span>
                 </div>
-                <p className="text-[11px] text-[#B9D1C7] leading-snug">
+                <p className="text-[11px] text-[var(--theme-text-muted)] leading-snug">
                   {ctrl.subtitle}
                 </p>
                 <div
@@ -284,8 +412,8 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                         onClick={() => updateScale(ctrl.field, lvl)}
                         className={`px-2 py-1.5 rounded-lg border text-center transition-colors min-w-0 ${
                           active
-                            ? 'bg-[#362717] border-[#F4C653] text-[#FDF8F0]'
-                            : 'bg-[#09211A] border-white/12 text-[#A8C4BA] hover:border-white/30 hover:text-[#FDF8F0]'
+                            ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653] text-[var(--theme-text)] ring-1 ring-[#F4C653]/50'
+                            : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-soft)] hover:border-[var(--theme-border-strong)] hover:text-[var(--theme-text)]'
                         }`}
                       >
                         <div className="text-[11px] font-semibold truncate">
@@ -304,9 +432,89 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
         </div>
       </div>
 
+      {/* Per-Player 4 Room Match Settings */}
+      <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
+              {partnerName}&apos;s 4 Room Match Settings (When {partnerName} Is Receiving)
+            </span>
+            <p className="text-[11px] text-[var(--theme-text-muted)] leading-snug mt-1">
+              Set {partnerName}&apos;s preferred Match category for each of the 4 rooms. When {otherName} deals cards for {partnerName} in that room, the Match slot (+2 Hold Keys &amp; +1 Streak) prioritizes {partnerName}&apos;s room pick below while respecting all boundaries, items, and scene constraints.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={resetRoomMatchDefaults}
+            className="px-2.5 py-1.5 rounded-lg bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] text-[11px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-heading)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+          >
+            <RotateCcw className="w-3 h-3" />
+            Reset Room Defaults
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {ROOM_STAGES.map((roomInfo) => {
+            const selectedCat = currentRoomMatchPreferences[roomInfo.stage];
+            const previewCat =
+              selectedCat ?? autoFirstEnabledCategory ?? 'connection';
+            return (
+              <div
+                key={roomInfo.stage}
+                className="rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-card-bg)] p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 min-w-0 shadow-sm"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-lg overflow-hidden border border-[var(--theme-border-strong)] bg-[#2E161C] shrink-0">
+                    <CategoryArtwork
+                      category={previewCat}
+                      compact
+                      className="w-full h-full"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-[var(--theme-accent-text)] truncate">
+                      {roomInfo.label}
+                    </div>
+                    <div className="font-mono-tabular text-[11px] text-[var(--theme-text-muted)] inline-flex items-center gap-1 mt-0.5">
+                      <KeyRound className="w-3 h-3 text-[var(--theme-gold-text)] shrink-0" />
+                      Gate Toll: {roomInfo.toll} Keys
+                    </div>
+                  </div>
+                </div>
+
+                <select
+                  aria-label={`${partnerName} ${roomInfo.label} match category`}
+                  value={selectedCat ?? ''}
+                  onChange={(e) =>
+                    setRoomMatchCategory(
+                      roomInfo.stage,
+                      e.target.value ? (e.target.value as CategoryId) : null
+                    )
+                  }
+                  className="w-full sm:w-auto sm:max-w-[190px] px-2.5 py-1.5 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border-strong)] text-xs font-semibold text-[var(--theme-text)] focus:outline-none focus:border-[#F4C653]"
+                >
+                  <option value="">
+                    Auto / First Enabled
+                    {autoFirstEnabledCategory
+                      ? ` (${getCategoryLabel(autoFirstEnabledCategory)})`
+                      : ''}
+                  </option>
+                  {validMatchCategories.map((catId) => (
+                    <option key={catId} value={catId}>
+                      {getCategoryLabel(catId)} (
+                      {cardCountsByCategory[catId] ?? 0} cards)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Granular Categories & Sub-Themes */}
       <div className="flex flex-col gap-3">
-        <div className="text-xs font-semibold text-[#F4C653]">
+        <div className="text-xs font-semibold text-[var(--theme-accent-text)]">
           Categories &amp; Specific Activities for {partnerName}
         </div>
         {MAIN_CATEGORIES.map((cat) => {
@@ -325,8 +533,8 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
               key={cat.id}
               className={`rounded-xl overflow-hidden border transition-colors ${
                 catEnabled
-                  ? 'bg-[#0F382C] border-[#34D399]/45'
-                  : 'bg-[#0A241C] border-white/12'
+                  ? 'bg-[var(--theme-card-active-bg)] border-[#FB923C]/55'
+                  : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)]'
               }`}
             >
               <div
@@ -343,7 +551,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                     category={cat.id}
                     dimmed={!catEnabled}
                     compact
-                    className="w-12 h-11 rounded-lg border border-white/20 shrink-0"
+                    className="w-12 h-12 rounded-lg border border-[var(--theme-border)] shrink-0"
                   />
                   <button
                     type="button"
@@ -355,14 +563,18 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                     <div className="flex flex-wrap items-center gap-2 mb-0.5">
                       <span
                         className={`text-sm font-semibold ${
-                          catEnabled ? 'text-[#FDF8F0]' : 'text-[#9AB5AA]'
+                          catEnabled
+                            ? 'text-[var(--theme-text)]'
+                            : 'text-[var(--theme-text-soft)]'
                         }`}
                       >
                         {cat.label}
                       </span>
                       <span
                         className={`text-xs font-semibold ${
-                          catEnabled ? 'text-[#6EE7B7]' : 'text-[#89A69B]'
+                          catEnabled
+                            ? 'text-[var(--theme-copper-text)]'
+                            : 'text-[var(--theme-text-soft)]'
                         }`}
                       >
                         {catEnabled
@@ -370,7 +582,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                           : 'Off'}
                       </span>
                     </div>
-                    <p className="text-xs text-[#B9D1C7] leading-snug">
+                    <p className="text-xs text-[var(--theme-text-muted)] leading-snug">
                       {cat.description}
                     </p>
                   </button>
@@ -386,7 +598,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                           [cat.id]: !prev[cat.id],
                         }))
                       }
-                      className="px-2.5 py-1.5 rounded-lg bg-white/8 hover:bg-white/15 text-[11px] font-medium text-[#CFE2DA] whitespace-nowrap"
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--theme-btn-muted-bg)] hover:bg-[var(--theme-btn-muted-hover)] text-[11px] font-medium text-[var(--theme-text)] whitespace-nowrap"
                     >
                       {showSubs ? 'Hide Specifics' : 'Pick Specifics'}
                     </button>
@@ -398,8 +610,8 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                     onClick={() => toggleCategory(cat.id)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                       catEnabled
-                        ? 'bg-[#10986E] text-white shadow-sm'
-                        : 'bg-white/10 text-[#A8C4BA] hover:text-[#FDF8F0]'
+                        ? 'bg-[#C86428] text-white shadow-sm'
+                        : 'bg-[var(--theme-btn-muted-bg)] text-[var(--theme-text-soft)] hover:text-[var(--theme-text)]'
                     }`}
                   >
                     {catEnabled ? 'Category On' : 'Category Off'}
@@ -409,26 +621,26 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
 
               {/* Nested Granular Sub-Themes */}
               {showSubs && subThemes.length > 0 && (
-                <div className="border-t border-white/10 px-3.5 py-3 bg-[#09211A]/80">
+                <div className="border-t border-[var(--theme-divider)] px-3.5 py-3 bg-[var(--theme-tab-bar-bg)]/65">
                   <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <span className="text-[11px] font-medium text-[#CFE2DA]">
+                    <span className="text-[11px] font-medium text-[var(--theme-text-muted)]">
                       Granular Activities inside {cat.label}
                     </span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setAllSubThemesForCategory(cat.id, true)}
-                        className="text-[11px] font-semibold text-[#F4C653] hover:underline whitespace-nowrap"
+                        className="text-[11px] font-semibold text-[var(--theme-accent-text)] hover:underline whitespace-nowrap"
                       >
                         All On
                       </button>
-                      <span className="text-white/25">·</span>
+                      <span className="text-[var(--theme-text-soft)]">·</span>
                       <button
                         type="button"
                         onClick={() =>
                           setAllSubThemesForCategory(cat.id, false)
                         }
-                        className="text-[11px] text-[#A8C4BA] hover:text-[#FDF8F0] whitespace-nowrap"
+                        className="text-[11px] text-[var(--theme-text-soft)] hover:text-[var(--theme-text)] whitespace-nowrap"
                       >
                         All Off
                       </button>
@@ -449,8 +661,8 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                           onClick={() => toggleSubTheme(cat.id, st.id)}
                           className={`text-left p-2.5 rounded-lg border transition-colors ${
                             stOn
-                              ? 'bg-[#124234] border-[#34D399]/50 text-[#FDF8F0]'
-                              : 'bg-[#081C16] border-white/10 text-[#89A69B] hover:border-white/25'
+                              ? 'bg-[var(--theme-card-active-bg)] border-[#FB923C]/65 text-[var(--theme-text)]'
+                              : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-soft)] hover:border-[var(--theme-border-strong)]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-0.5">
@@ -459,7 +671,9 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                             </span>
                             <span
                               className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${
-                                stOn ? 'text-[#6EE7B7]' : 'text-[#89A69B]'
+                                stOn
+                                  ? 'text-[var(--theme-copper-text)]'
+                                  : 'text-[var(--theme-text-soft)]'
                               }`}
                             >
                               {stOn ? 'Ok' : 'No'}
@@ -496,7 +710,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                       <div className="flex flex-col gap-3.5">
                         {groupOrder.map((gName) => (
                           <div key={gName}>
-                            <div className="text-[11px] font-semibold text-[#F4C653] mb-2 mt-1">
+                            <div className="text-[11px] font-semibold text-[var(--theme-accent-text)] mb-2 mt-1">
                               {gName}
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

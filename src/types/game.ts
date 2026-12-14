@@ -241,6 +241,9 @@ export interface PartnerComfortProfile {
   enabledCategories: Record<CategoryId, boolean>;
   enabledSubThemes: Record<SubThemeId, boolean>;
   scales: PartnerScaleSettings;
+  preferredMatchCategory?: CategoryId | null;
+  preferredSubThemeId?: SubThemeId | null;
+  roomMatchPreferences?: Record<IntensityTier, CategoryId | null>;
 }
 
 export type WristRestraintKind =
@@ -383,6 +386,7 @@ export interface ActionCard {
   coolDownDelta: number;
   comboRule?: ComboRule;
   requiredItems?: EquipId[];
+  requiredItemAlternatives?: EquipId[][];
   subThemes?: SubThemeId[];
   mutualComfort?: boolean;
   sceneEffects?: SceneEffects;
@@ -465,6 +469,11 @@ export interface VaultTurnChoice {
   holdKeys: number;
   safeDraw: boolean;
   streakStepsGain: number;
+  roomMatchFallbackReason?: string | null;
+  matchOwnerName?: string;
+  matchCategory?: CategoryId;
+  matchIsAuto?: boolean;
+  matchRoomStage?: IntensityTier;
 }
 
 export type VaultTurnStage =
@@ -499,7 +508,7 @@ export interface BoardRoomSlot {
   specialTiles: Record<number, BoardSpecialTileKind>;
 }
 
-export type WarmUpCurve = 'quicker' | 'longer';
+export type WarmUpCurve = 'quicker';
 
 export interface BoardConfig {
   layout: BoardLayoutStyle;
@@ -677,7 +686,9 @@ export interface SessionWagers {
   owedByPartnerB: PartnerWager | null;
 }
 
-export type TableTab = 'table' | 'limits' | 'rules';
+export type ColorThemeId = 'blush_plum' | 'cream_berry' | 'cocoa_apricot';
+
+export type TableTab = 'table' | 'limits' | 'rules' | 'settings';
 
 export interface PlayedRecord {
   uid: string;

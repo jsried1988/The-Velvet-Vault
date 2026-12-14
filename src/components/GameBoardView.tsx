@@ -15,7 +15,6 @@ import {
   PartnerProfile,
   SessionPace,
   VaultRoomNode,
-  WarmUpCurve,
 } from '../types/game';
 import { getCategoryLabel } from '../utils/engine';
 import {
@@ -36,11 +35,11 @@ interface GameBoardViewProps {
   previewNodes?: Record<string, VaultRoomNode>;
   previewPartners?: [PartnerProfile, PartnerProfile];
   pace?: SessionPace;
-  warmUpCurve?: WarmUpCurve;
   onEditSpace?: (roomId: string, localSpace: number) => void;
   onSelectRoom?: (roomId: string) => void;
   selectedRoomId?: string;
   compactHeader?: boolean;
+  expanded?: boolean;
   onOpenFullBoard?: () => void;
   deferMoveAnimation?: boolean;
 }
@@ -51,11 +50,11 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
   previewNodes,
   previewPartners,
   pace,
-  warmUpCurve,
   onEditSpace,
   onSelectRoom,
   selectedRoomId,
   compactHeader = false,
+  expanded = false,
   onOpenFullBoard,
   deferMoveAnimation = false,
 }) => {
@@ -65,13 +64,7 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
   const nodesMap = session ? session.vault.nodes : previewNodes!;
   const partners = session ? session.partners : previewPartners!;
   const activePace: SessionPace = pace ?? session?.pace ?? 'standard';
-  const activeCurve: WarmUpCurve =
-    warmUpCurve ??
-    (session
-      ? getWarmUpCurve(session.limits)
-      : board.warmUpCurve === 'longer'
-      ? 'longer'
-      : 'quicker');
+  const activeCurve = getWarmUpCurve(session?.limits);
 
   const spec = getBoardLayoutSpec(board.layout, activePace, activeCurve);
   const progA = session?.vault.partnerProgress[0];
@@ -197,6 +190,7 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
   const coordNodeA = nodeIdA ? nodeById.get(nodeIdA) ?? null : null;
   const coordNodeB = nodeIdB ? nodeById.get(nodeIdB) ?? null : null;
   const isDense = spec.totalBoardSpaces >= 40;
+  const isVeryDense = spec.totalBoardSpaces >= 50;
 
   const renderSpecialIcon = (kind: BoardSpecialTileKind) => {
     const meta = SPECIAL_TILE_META[kind];
@@ -244,15 +238,15 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="font-display text-sm sm:text-base font-semibold text-[#F4C653] truncate">
+            <span className="font-display text-sm sm:text-base font-semibold text-[var(--theme-heading)] truncate">
               {spec.label}
             </span>
-            <span className="font-mono-tabular text-[11px] font-semibold text-[#FDF8F0] px-1.5 py-0.5 rounded bg-[#2B171D] border border-[#F4C653]/40 whitespace-nowrap">
+            <span className="font-mono-tabular text-[11px] font-semibold text-[var(--theme-text)] px-1.5 py-0.5 rounded bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] whitespace-nowrap">
               {spec.spacesLabel}
             </span>
           </div>
           {!compactHeader && (
-            <p className="text-[11px] text-[#CFE2DA] truncate">
+            <p className="text-[11px] text-[var(--theme-text-muted)] truncate">
               {spec.subtitle}
             </p>
           )}
@@ -260,12 +254,12 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
 
         <div className="flex items-center gap-2 shrink-0">
           {session && progA && progB && (
-            <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono-tabular">
-              <span className="inline-flex items-center gap-1 text-[#93C5FD]">
+            <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono-tabular font-semibold">
+              <span className="inline-flex items-center gap-1 text-[var(--theme-sky-text)]">
                 {partners[0].name.split(' ')[0]} #{progA.position}/{spec.routeLength}
               </span>
-              <span className="text-white/30">·</span>
-              <span className="inline-flex items-center gap-1 text-[#F9A8D4]">
+              <span className="text-[var(--theme-text-soft)]">·</span>
+              <span className="inline-flex items-center gap-1 text-[var(--theme-pink-text)]">
                 {partners[1].name.split(' ')[0]} #{progB.position}/{spec.routeLength}
               </span>
             </div>
@@ -275,7 +269,7 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
             <button
               type="button"
               onClick={onOpenFullBoard}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#2A171C] border border-[#F4C653]/50 hover:border-[#F4C653] text-[11px] font-semibold text-[#F4C653] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] text-[11px] font-semibold text-[var(--theme-accent-text)] transition-colors whitespace-nowrap"
             >
               <Maximize2 className="w-3 h-3" />
               <span>Zoom</span>
@@ -286,7 +280,11 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
 
       {/* 2D Illustrated Sensual Board Canvas */}
       <div className="relative w-full flex-1 min-h-0 flex items-center justify-center">
-        <div className="relative w-full max-w-[490px] aspect-[3/4] max-h-full rounded-2xl overflow-hidden border-[3px] border-[#D9A74A]/90 bg-[#23140E] shadow-[0_22px_54px_-16px_rgba(0,0,0,0.85)] select-none">
+        <div
+          className={`relative w-full ${
+            expanded ? 'max-w-[660px]' : 'max-w-[540px]'
+          } aspect-[3/4] max-h-full rounded-2xl overflow-hidden border-[3px] border-[#D9A74A]/90 bg-[#23140E] shadow-[0_22px_54px_-16px_rgba(0,0,0,0.85)] select-none`}
+        >
           {/* Bright Full-Bleed Boudoir Board Artwork */}
           <img
             src={spec.mapImage}
@@ -310,10 +308,10 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
           {/* Twin-Wing subtle labels */}
           {board.layout === 'twin_wings' && (
             <>
-              <div className="absolute left-2.5 top-[18%] -translate-y-1/2 pointer-events-none px-2 py-0.5 rounded bg-[#4A0F1F]/85 border border-[#FB7185]/50 text-[9px] font-semibold text-[#FFE4E6] shadow">
+              <div className="absolute left-2 top-1.5 pointer-events-none px-2 py-0.5 rounded bg-[#4A0F1F]/90 border border-[#FB7185]/55 text-[9px] font-semibold text-[#FFE4E6] shadow">
                 Crimson Wing
               </div>
-              <div className="absolute right-2.5 top-[18%] -translate-y-1/2 pointer-events-none px-2 py-0.5 rounded bg-[#3B250A]/85 border border-[#FBBF24]/55 text-[9px] font-semibold text-[#FEF3C7] shadow">
+              <div className="absolute right-2 top-1.5 pointer-events-none px-2 py-0.5 rounded bg-[#3B250A]/90 border border-[#FBBF24]/55 text-[9px] font-semibold text-[#FEF3C7] shadow">
                 Golden Wing
               </div>
             </>
@@ -339,7 +337,7 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
                   x2={to.x}
                   y2={to.y}
                   stroke="rgba(16, 7, 11, 0.78)"
-                  strokeWidth={edge.dashed ? 0.9 : 1.75}
+                  strokeWidth={edge.dashed ? 0.8 : isVeryDense ? 1.45 : 1.75}
                   strokeLinecap="round"
                   strokeDasharray={edge.dashed ? '1.6 1.6' : undefined}
                 />
@@ -367,7 +365,7 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
                   x2={to.x}
                   y2={to.y}
                   stroke={stroke}
-                  strokeWidth={edge.dashed ? 0.45 : 0.7}
+                  strokeWidth={edge.dashed ? 0.4 : isVeryDense ? 0.55 : 0.7}
                   strokeLinecap="round"
                   strokeDasharray={edge.dashed ? '1.6 1.6' : undefined}
                 />
@@ -390,13 +388,19 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
               selectedRoomId && selectedRoomId === node.roomId;
 
             const sizeClass = node.isFinal
-              ? 'w-9 h-9 sm:w-10 sm:h-10'
+              ? expanded
+                ? 'w-10 h-10 sm:w-11 sm:h-11'
+                : 'w-8 h-8 sm:w-9 sm:h-9'
               : node.isGate
-              ? isDense
+              ? isVeryDense && !expanded
+                ? 'w-[26px] h-[26px] sm:w-[30px] sm:h-[30px]'
+                : isDense
                 ? 'w-7 h-7 sm:w-8 sm:h-8'
                 : 'w-8 h-8 sm:w-9 sm:h-9'
+              : isVeryDense && !expanded
+              ? 'w-[21px] h-[21px] sm:w-[23px] sm:h-[23px]'
               : isDense
-              ? 'w-[22px] h-[22px] sm:w-[25px] sm:h-[25px]'
+              ? 'w-[23px] h-[23px] sm:w-[26px] sm:h-[26px]'
               : 'w-6 h-6 sm:w-7 sm:h-7';
 
             return (
@@ -532,7 +536,7 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
                     </strong>{' '}
                     Reach here &amp; spend{' '}
                     <strong>{inspectedRoom.lockTarget} Personal Keys</strong> to
-                    unlock ({getCategoryLabel(inspectedRoom.themeCategory)}).
+                    unlock Stage {inspectedRoom.stage}.
                   </span>
                 ) : inspectedRoom ? (
                   <span>
@@ -544,9 +548,8 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
                       SPECIAL_TILE_META[inspectedTileKind ?? 'none']
                         .description
                     }{' '}
-                    <span className="text-[#CFE2DA]">
-                      ({inspectedRoom.name} ·{' '}
-                      {getCategoryLabel(inspectedRoom.themeCategory)})
+                    <span className="text-[#E6D3C5]">
+                      ({inspectedRoom.name} · Stage {inspectedRoom.stage})
                     </span>
                   </span>
                 ) : null}

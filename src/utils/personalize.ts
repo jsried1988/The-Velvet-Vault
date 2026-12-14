@@ -596,6 +596,15 @@ export function getImpactDiaperMode(
         )));
   if (!recState?.diapered || !isImpactPrompt) return null;
 
+  const targetsLowerBodyImpact =
+    Boolean(card.sceneEffects?.requiresBottomOff) ||
+    Boolean(card.sceneEffects?.requiresUnderwearOff) ||
+    Boolean(card.sceneEffects?.adaptsDiaperPullDown) ||
+    /\b(butt|buttcheek|buttcheeks|buttocks|cheeks|thigh|thighs|hamstring|hamstrings|spank|spanks|spanking|paddle|crop|cane|belt)\b/i.test(
+      card.prompt
+    );
+  if (!targetsLowerBodyImpact) return null;
+
   // Tier 3-4 high-intensity impact cards always require pulling the diaper down
   // so strikes/clips/intensity land on bare skin rather than cushioned padding.
   if (card.intensity >= 3) {
@@ -681,21 +690,39 @@ export function applySceneStateToPrompt(
   const recRestrained = Boolean(
     recState && (recState.wristsBound !== 'none' || recState.anklesBound)
   );
+  const recPreBlindfolded = Boolean(
+    recState?.blindfolded &&
+      !card.sceneEffects?.setsBlindfold &&
+      !card.sceneEffects?.clearsBlindfold
+  );
   const appendAutoUntieIfNeeded = (promptText: string): string => {
-    if (
-      !recRestrained ||
-      card.sceneEffects?.clearsWrists ||
-      card.sceneEffects?.clearsAnkles ||
-      /\b(untie|unties|unclip|unclips)\b/i.test(promptText)
-    ) {
+    const needUntie =
+      recRestrained &&
+      !card.sceneEffects?.clearsWrists &&
+      !card.sceneEffects?.clearsAnkles &&
+      !/\b(untie|unties|unclip|unclips)\b/i.test(promptText);
+    const needUnblind =
+      recPreBlindfolded &&
+      !/\b(removes?(?: the)? blindfold|takes?(?: the)? blindfold off|unblindfold)\b/i.test(
+        promptText
+      );
+    if (!needUntie && !needUnblind) {
       return promptText;
     }
-    return `${promptText} Keep ${recName} restrained for this prompt, then untie ${r.obj} once finished.`;
+    if (needUntie && needUnblind) {
+      return `${promptText} Keep ${recName} blindfolded and restrained for this prompt, then untie ${r.obj} and remove the blindfold once finished.`;
+    }
+    if (needUntie) {
+      return `${promptText} Keep ${recName} restrained for this prompt, then untie ${r.obj} once finished.`;
+    }
+    return `${promptText} Keep ${recName} blindfolded for this prompt, then remove the blindfold once finished.`;
   };
 
   let workingPrompt = renderedPrompt;
+  const earlyPrepSteps: string[] = [];
 
   // Dynamic diaper put-on in higher-tier ABDL cards when receiver isn't diapered yet
+  let diaperPutOnPrefix = '';
   if (
     !recState?.diapered &&
     card.sceneEffects?.allowsDynamicDiaperPutOn &&
@@ -704,11 +731,17 @@ export function applySceneStateToPrompt(
     const recClothes = recState?.clothesOn ?? [];
     const hasLowerClothes =
       recClothes.includes('cloth_bottom') || recClothes.includes('cloth_underwear');
-    const prepStep = hasLowerClothes
-      ? `slip off any remaining lower garments and tape a fresh adult diaper snugly onto ${recName}`
-      : `tape a fresh dry adult diaper snugly onto ${recName}`;
-    workingPrompt = `Since ${recName} isn’t diapered yet, ${prepStep} first—then proceed: ${workingPrompt}`;
+    if (hasLowerClothes) {
+      diaperPutOnPrefix = `Slip off ${recPossessive} lower garments and put a diaper on ${recName}.`;
+    } else if (recState?.onesieOn) {
+      diaperPutOnPrefix = `Unsnap ${recPossessive} onesie crotch and put a diaper on ${recName}.`;
+    } else {
+      diaperPutOnPrefix = `Put a diaper on ${recName}.`;
+    }
   }
+
+  const finalizePrompt = (body: string): string =>
+    appendAutoUntieIfNeeded(diaperPutOnPrefix ? `${diaperPutOnPrefix} ${body}` : body);
 
   // Seated butt plug removal before deep anal penetration / rimming
   if (
@@ -718,7 +751,21 @@ export function applySceneStateToPrompt(
       workingPrompt
     )
   ) {
-    workingPrompt = `Remove ${recPossessive} seated butt plug cleanly first, then ${workingPrompt}`;
+    earlyPrepSteps.push(`remove ${recPossessive} seated butt plug cleanly`);
+  }
+
+  // If a card unfastens an existing diaper while a onesie or plastic pants are worn over it, unsnap/slide those outer layers first
+  if (
+    card.sceneEffects?.requiresDiaper &&
+    card.sceneEffects?.setsDiaperOpen &&
+    recState?.diapered
+  ) {
+    const outerSteps: string[] = [];
+    if (recState.onesieOn) outerSteps.push(`unsnap ${recPossessive} onesie crotch`);
+    if (recState.plasticPantsOn) outerSteps.push(`slide down ${r.pos} plastic pants`);
+    if (outerSteps.length > 0) {
+      earlyPrepSteps.push(outerSteps.join(' and '));
+    }
   }
 
   const mode = getImpactDiaperMode(card, recState);
@@ -728,7 +775,7 @@ export function applySceneStateToPrompt(
     if (mode === 'over_diaper') {
       text = text
         .replace(
-          new RegExp(`\\b(bare|clothed)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
+          new RegExp(`\\b(?:completely\\s+)?(bare|clothed)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
           (_m, _adj: string, target: string) => `diapered ${target}`
         )
         .replace(/\bover clothes\b/gi, `right over ${recPossessive} diaper`)
@@ -737,25 +784,55 @@ export function applySceneStateToPrompt(
         .replace(/\b(?:blushing|flushed|bare) skin\b/gi, 'the padded diaper')
         .replace(/\bdiapered diapered\b/gi, 'diapered');
 
-      return appendAutoUntieIfNeeded(
-        `${text} Keep ${recPossessive} diaper fastened on—deliver every strike squarely over the diaper padding.`
+      const withEarly =
+        earlyPrepSteps.length > 0
+          ? `First, ${earlyPrepSteps.join('; and ')}—then proceed: ${text}`
+          : text;
+
+      return finalizePrompt(
+        `${withEarly} Keep ${recPossessive} diaper fastened on—deliver every strike squarely over the diaper padding.`
       );
     }
 
     text = text
       .replace(
-        new RegExp(`\\b(bare|clothed)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
+        new RegExp(`\\b(?:completely\\s+)?(bare|clothed)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
         (_m, _adj: string, target: string) => target
       )
       .replace(/\bover clothes\b/gi, 'onto bare skin')
       .replace(/\bclothed buttcheeks\b/gi, 'bare buttcheeks');
 
+    const withEarly =
+      earlyPrepSteps.length > 0
+        ? `First, ${earlyPrepSteps.join('; and ')}—then proceed: ${text}`
+        : text;
+
+    const leadAbdlForImpact = Boolean(
+      card.isFinale &&
+        card.sceneEffects?.requiresExposedGenitalsLead &&
+        leadState &&
+        (leadState.diapered || leadState.onesieOn || leadState.plasticPantsOn)
+    );
+    const leadNameImpact = lead?.name.trim() || 'Partner A';
+    const leadPossImpact = possessiveName(leadNameImpact);
+    const lImpact = lead ? getPronounForms(getPartnerPronouns(lead)) : getPronounForms('they');
+    const leadPullDownNote = leadAbdlForImpact && leadState
+      ? leadState.diaperOpen
+        ? ` ${leadNameImpact} should also slide ${lImpact.pos} ${buildAbdlLayerDescriptions(leadState, leadPossImpact).layerWithoutArticle} cleanly down when trading focus.`
+        : ` ${leadNameImpact} should also unfasten and slide ${lImpact.pos} ${buildAbdlLayerDescriptions(leadState, leadPossImpact).layerWithoutArticle} down out of the way before finishing.`
+      : '';
+
     if (recState?.diaperOpen) {
+      if (card.isFinale) {
+        return finalizePrompt(
+          `${withEarly} Since ${recPossessive} diaper is already unfastened/open, deliver strikes directly onto bare skin.${leadPullDownNote}`
+        );
+      }
       const refastenTail = recState?.onesieOn
         ? ' and snap the onesie back shut afterward.'
         : ' afterward.';
-      return appendAutoUntieIfNeeded(
-        `${text} Since ${recPossessive} diaper is already unfastened/open, deliver strikes directly onto bare skin, then pull it back up and refasten${refastenTail}`
+      return finalizePrompt(
+        `${withEarly} Since ${recPossessive} diaper is already unfastened/open, deliver strikes directly onto bare skin, then pull it back up and refasten${refastenTail}`
       );
     }
 
@@ -766,12 +843,17 @@ export function applySceneStateToPrompt(
       .filter(Boolean)
       .join(' and ');
     const prepLead = extraPrep ? `${extraPrep}, then ` : '';
+    if (card.isFinale) {
+      return finalizePrompt(
+        `${withEarly} Pull ${recPossessive} diaper down first (${prepLead}unfasten the front tabs and slide it below ${r.pos} hips) so strikes land on bare skin.${leadPullDownNote}`
+      );
+    }
     const refastenTail = recState?.onesieOn
       ? ' and snap the onesie back shut afterward.'
       : ' afterward.';
 
-    return appendAutoUntieIfNeeded(
-      `${text} Pull ${recPossessive} diaper down first (${prepLead}unfasten the front tabs and slide it below ${r.pos} hips) so strikes land on bare skin, then pull it back up and refasten${refastenTail}`
+    return finalizePrompt(
+      `${withEarly} Pull ${recPossessive} diaper down first (${prepLead}unfasten the front tabs and slide it below ${r.pos} hips) so strikes land on bare skin, then pull it back up and refasten${refastenTail}`
     );
   }
 
@@ -783,42 +865,61 @@ export function applySceneStateToPrompt(
       (leadState.diapered || leadState.onesieOn || leadState.plasticPantsOn)
   );
 
-  // If a Room Match fallback card requires bare skin while clothing is still worn, instruct removing those layers first
+  // If a card requires bare skin while clothing is still worn, instruct removing those layers cleanly
   if (
-    recState &&
-    card.category !== 'abdl' &&
     !card.sceneEffects?.adaptsOverDiaper &&
     !card.sceneEffects?.requiresOverClothes &&
     !card.sceneEffects?.removesClothes?.length
   ) {
-    const recClothes = recState.clothesOn ?? [];
-    const neededLabels: string[] = [];
-    if (card.sceneEffects?.requiresTopOff) {
-      if (recClothes.includes('cloth_top')) neededLabels.push('shirt/top');
-      if (recClothes.includes('cloth_bra')) neededLabels.push('bra');
-    }
-    if (!recAbdl) {
-      if (
-        (card.sceneEffects?.requiresBottomOff ||
-          card.sceneEffects?.requiresExposedGenitals) &&
-        recClothes.includes('cloth_bottom')
-      ) {
-        neededLabels.push('pants/skirt');
+    if (recState) {
+      const recClothes = recState.clothesOn ?? [];
+      const neededLabels: string[] = [];
+      if (card.sceneEffects?.requiresTopOff) {
+        if (recClothes.includes('cloth_top')) neededLabels.push('shirt/top');
+        if (recClothes.includes('cloth_bra')) neededLabels.push('bra');
       }
-      if (
-        (card.sceneEffects?.requiresUnderwearOff ||
-          card.sceneEffects?.requiresExposedGenitals) &&
-        recClothes.includes('cloth_underwear')
-      ) {
-        neededLabels.push('underwear');
+      if (card.category !== 'abdl') {
+        if (
+          (card.sceneEffects?.requiresBottomOff ||
+            card.sceneEffects?.requiresExposedGenitals) &&
+          recClothes.includes('cloth_bottom')
+        ) {
+          neededLabels.push('pants/skirt');
+        }
+        if (
+          !recAbdl &&
+          (card.sceneEffects?.requiresUnderwearOff ||
+            card.sceneEffects?.requiresExposedGenitals) &&
+          recClothes.includes('cloth_underwear')
+        ) {
+          neededLabels.push('underwear');
+        }
+      }
+      if (neededLabels.length > 0) {
+        const listJoined =
+          neededLabels.length === 1
+            ? neededLabels[0]
+            : `${neededLabels.slice(0, -1).join(', ')} and ${neededLabels[neededLabels.length - 1]}`;
+        earlyPrepSteps.push(`have ${recName} slip off ${r.pos} ${listJoined}`);
       }
     }
-    if (neededLabels.length > 0) {
-      const listJoined =
-        neededLabels.length === 1
-          ? neededLabels[0]
-          : `${neededLabels.slice(0, -1).join(', ')} and ${neededLabels[neededLabels.length - 1]}`;
-      workingPrompt = `First, have ${recName} slip off ${r.pos} ${listJoined}—then proceed: ${workingPrompt}`;
+
+    if (leadState && card.sceneEffects?.requiresExposedGenitalsLead) {
+      const leadNamePrep = lead?.name.trim() || 'Partner A';
+      const lPrep = lead ? getPronounForms(getPartnerPronouns(lead)) : getPronounForms('they');
+      const leadClothes = leadState.clothesOn ?? [];
+      const leadNeeded: string[] = [];
+      if (leadClothes.includes('cloth_bottom')) leadNeeded.push('pants/skirt');
+      if (!leadAbdl && leadClothes.includes('cloth_underwear')) {
+        leadNeeded.push('underwear');
+      }
+      if (leadNeeded.length > 0) {
+        const leadJoined =
+          leadNeeded.length === 1
+            ? leadNeeded[0]
+            : `${leadNeeded.slice(0, -1).join(', ')} and ${leadNeeded[leadNeeded.length - 1]}`;
+        earlyPrepSteps.push(`have ${leadNamePrep} slip off ${lPrep.pos} ${leadJoined}`);
+      }
     }
   }
 
@@ -883,7 +984,12 @@ export function applySceneStateToPrompt(
           );
       }
 
-      return appendAutoUntieIfNeeded(text);
+      const prependEarly = (body: string) =>
+        earlyPrepSteps.length > 0
+          ? `First, ${earlyPrepSteps.join('; and ')}—then proceed: ${body}`
+          : body;
+
+      return finalizePrompt(prependEarly(text));
     }
 
     if (recLowerClothed) {
@@ -955,17 +1061,22 @@ export function applySceneStateToPrompt(
           );
       }
 
-      return appendAutoUntieIfNeeded(text);
+      const prependEarly = (body: string) =>
+        earlyPrepSteps.length > 0
+          ? `First, ${earlyPrepSteps.join('; and ')}—then proceed: ${body}`
+          : body;
+
+      return finalizePrompt(prependEarly(text));
     }
 
     // Lower body is naked (not diapered, no pants/underwear): omit "through..." and use direct skin phrasing
     let text = workingPrompt
       .replace(/\bwith legs slightly parted over clothes\b/gi, 'with legs slightly parted')
-      .replace(/\bacross ([^.,;]+?) right through (?:clothes|clothing|soft underwear or trousers)\b/gi, 'directly across $1')
-      .replace(/\bdirectly over ([^.,;]+?) through (?:clothes|clothing|thin fabric|fabric)\b/gi, 'directly onto $1')
+      .replace(/\bacross ([^.;]+?) right through (?:clothes|clothing|soft underwear or trousers)\b/gi, 'directly across $1')
+      .replace(/\bdirectly over ([^.;]+?) through (?:clothes|clothing|thin fabric|fabric)\b/gi, 'directly onto $1')
       .replace(/\bbreathes hot open-mouthed air through thin fabric directly over\b/gi, 'breathes hot open-mouthed air directly onto')
       .replace(
-        new RegExp(`\\bover ([^.,;]+?) through (?:clothes|clothing|${escapedPoss} underwear or trousers)\\b`, 'gi'),
+        new RegExp(`\\bover ([^.;]+?) through (?:clothes|clothing|${escapedPoss} underwear or trousers)\\b`, 'gi'),
         'directly onto $1'
       )
       .replace(/\bfully or partially clothed /gi, '')
@@ -993,8 +1104,8 @@ export function applySceneStateToPrompt(
       )
       .replace(/\bspanks over clothes across\b/gi, 'spanks across')
       .replace(/\bclothed buttcheeks\b/gi, 'bare buttcheeks')
-      .replace(/\b(?:right )?through (?:clothes|clothing|thin fabric|soft fabric|fabric|thin underwear|soft underwear|soft layers)\b/gi, 'on bare skin')
-      .replace(/\bover (?:clothes|clothing|soft fabric|fabric)\b/gi, 'on bare skin');
+      .replace(/\b(?:right )?through (?:clothes|clothing|thin fabric|soft fabric|fabric|thin underwear|soft underwear|soft layers)\b/gi, '')
+      .replace(/\bover (?:clothes|clothing|soft fabric|fabric)\b/gi, '');
 
     if (!recUpperClothed) {
       text = text
@@ -1008,7 +1119,13 @@ export function applySceneStateToPrompt(
         );
     }
 
-    return appendAutoUntieIfNeeded(text.replace(/ {2,}/g, ' ').trim());
+    const cleanedNaked = text.replace(/\s+,/g, ',').replace(/\s+\./g, '.').replace(/ {2,}/g, ' ').trim();
+    const prependEarly = (body: string) =>
+      earlyPrepSteps.length > 0
+        ? `First, ${earlyPrepSteps.join('; and ')}—then proceed: ${body}`
+        : body;
+
+    return finalizePrompt(prependEarly(cleanedNaked));
   }
 
   // Direct genital / oral / manual / penetrative / anal / toy access with diaper or onesie worn
@@ -1027,7 +1144,7 @@ export function applySceneStateToPrompt(
     let text = workingPrompt;
     if (needsRecPullDown) {
       text = text.replace(
-        new RegExp(`\\b(bare|clothed)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
+        new RegExp(`\\b(?:completely\\s+)?(bare|clothed)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
         (_m, _adj: string, target: string) => target
       );
     }
@@ -1038,6 +1155,7 @@ export function applySceneStateToPrompt(
       card.intensity <= 2 &&
       !(
         card.tags.includes('Penetrative') ||
+        card.tags.includes('Massage') ||
         /\b(dildo|glass[- ]?wand|glass[- ]?toy|anal[- ]?beads|butt[- ]?plug|cock[- ]?ring|stroker[- ]?sleeve|stroker|massage[- ]?oil|body[- ]?oil|warm[- ]?oil|massage[- ]?candle|lotion|inside|insert(?:s|ed|ing)?|internal)\b/i.test(
           card.prompt
         )
@@ -1045,12 +1163,32 @@ export function applySceneStateToPrompt(
 
     if (recIsLowTierExternalToy && recState && !needsLeadPullDown) {
       const recDesc = buildAbdlLayerDescriptions(recState, recPossessive);
-      return appendAutoUntieIfNeeded(
-        `${text} Since ${recName} is wearing ${recDesc.layerWithArticle}, glide and press the toy directly through ${recDesc.layerWithArticle} without unfastening.`
+      const externalText = text
+        .replace(/\bpoised an inch from bare skin\b/gi, `hovering an inch above ${recDesc.layerWithArticle}`)
+        .replace(/\bbare inner thighs\b/gi, 'inner thighs')
+        .replace(/\bbare inner thigh\b/gi, 'inner thigh')
+        .replace(/\bbare hips\b/gi, 'padded hips')
+        .replace(
+          new RegExp(`\\bover ${escapedPoss} stomach and perineum\\b`, 'gi'),
+          `over ${recPossessive} stomach and the front of ${recDesc.layerWithArticle}`
+        )
+        .replace(
+          new RegExp(
+            `\\bright against (?:the underside head and shaft of |the sensitive head of )?${escapedPoss} (?:clitoris|penis)\\b`,
+            'gi'
+          ),
+          `right over ${recDesc.layerWithArticle}`
+        );
+      const baseWithEarly =
+        earlyPrepSteps.length > 0
+          ? `First, ${earlyPrepSteps.join('; and ')}—then proceed: ${externalText}`
+          : externalText;
+      return finalizePrompt(
+        `${baseWithEarly} Since ${recName} is wearing ${recDesc.layerWithArticle}, glide and press the toy directly through ${recDesc.layerWithArticle} without unfastening.`
       );
     }
 
-    const preClauses: string[] = [];
+    const preClauses: string[] = [...earlyPrepSteps];
     const postClauses: string[] = [];
 
     if (needsRecPullDown && needsLeadPullDown && recState && leadState) {
@@ -1072,16 +1210,20 @@ export function applySceneStateToPrompt(
         preClauses.push(
           `since both ${recName} and ${leadName} are wearing diapers, both need to pull their diapers down out of the way first`
         );
-        postClauses.push('Pull both diapers back up and refasten cleanly afterward.');
+        if (!card.isFinale) {
+          postClauses.push('Pull both diapers back up and refasten cleanly afterward.');
+        }
       } else {
         const recPrep = recDesc.prepSteps.join(', ');
         const leadPrep = leadDesc.prepSteps.join(', ');
         preClauses.push(
           `since both ${recName} and ${leadName} are wearing diapers/padding, both need to pull them down out of the way first (${recName}: ${recPrep}; ${leadName}: ${leadPrep})`
         );
-        postClauses.push(
-          `Pull both back up and refasten ${recPossessive} ${recDesc.restoreParts.join(' and ')} and ${leadPossessive} ${leadDesc.restoreParts.join(' and ')} cleanly afterward.`
-        );
+        if (!card.isFinale) {
+          postClauses.push(
+            `Pull both back up and refasten ${recPossessive} ${recDesc.restoreParts.join(' and ')} and ${leadPossessive} ${leadDesc.restoreParts.join(' and ')} cleanly afterward.`
+          );
+        }
       }
     } else {
       if (needsRecPullDown && recState) {
@@ -1093,16 +1235,20 @@ export function applySceneStateToPrompt(
           preClauses.push(
             `since ${recPossessive} ${recDesc.layerWithoutArticle} is already unfastened/open, pull it cleanly down out of the way first`
           );
-          postClauses.push(
-            `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
-          );
+          if (!card.isFinale) {
+            postClauses.push(
+              `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
+            );
+          }
         } else {
           preClauses.push(
             `since ${recName} is wearing ${recDesc.layerWithArticle}, ${prepJoined} cleanly out of the way first`
           );
-          postClauses.push(
-            `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
-          );
+          if (!card.isFinale) {
+            postClauses.push(
+              `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
+            );
+          }
         }
       }
 
@@ -1119,9 +1265,11 @@ export function applySceneStateToPrompt(
             `since ${leadName} is wearing ${leadDesc.layerWithArticle}, ${leadPrepJoined} cleanly out of the way first`
           );
         }
-        postClauses.push(
-          `Pull it back up and refasten ${leadPossessive} ${leadRestoreJoined} cleanly afterward.`
-        );
+        if (!card.isFinale) {
+          postClauses.push(
+            `Pull it back up and refasten ${leadPossessive} ${leadRestoreJoined} cleanly afterward.`
+          );
+        }
       }
     }
 
@@ -1133,8 +1281,13 @@ export function applySceneStateToPrompt(
       combined = `${combined} ${postClauses.join(' ')}`;
     }
 
-    return appendAutoUntieIfNeeded(combined);
+    return finalizePrompt(combined);
   }
+
+  const promptWithEarly =
+    earlyPrepSteps.length > 0
+      ? `First, ${earlyPrepSteps.join('; and ')}—then proceed: ${workingPrompt}`
+      : workingPrompt;
 
   if (
     !needsRecPullDown &&
@@ -1142,10 +1295,11 @@ export function applySceneStateToPrompt(
     card.sceneEffects?.requiresTopOff &&
     card.category !== 'abdl'
   ) {
-    return appendAutoUntieIfNeeded(
-      `${workingPrompt} Since ${recName} is wearing a onesie, unbutton or slip ${recPossessive} onesie shoulders down for bare-chest access (leave ${
+    const afterText = card.isFinale ? '.' : ', then pull the top back up afterward.';
+    return finalizePrompt(
+      `${promptWithEarly} Since ${recName} is wearing a onesie, unbutton or slip ${recPossessive} onesie shoulders down for bare-chest access (leave ${
         recState.diapered ? `${r.pos} diaper` : 'the bottom'
-      } fastened), then pull the top back up afterward.`
+      } fastened)${afterText}`
     );
   }
 
@@ -1154,16 +1308,16 @@ export function applySceneStateToPrompt(
     (recState.diaperWet || recState.diaperOpen) &&
     card.sceneEffects?.setsDiaper &&
     !card.sceneEffects?.clearsDiaper &&
-    !/\b(remove|unfasten|take off).{0,30}diaper\b/i.test(workingPrompt)
+    !/\b(remove|unfasten|take off).{0,30}diaper\b/i.test(promptWithEarly)
   ) {
-    return appendAutoUntieIfNeeded(
+    return finalizePrompt(
       `Remove ${recPossessive} current ${
         recState.diaperWet ? 'wet ' : ''
-      }diaper and wipe clean first, then ${workingPrompt}`
+      }diaper and wipe clean first, then ${promptWithEarly}`
     );
   }
 
-  return appendAutoUntieIfNeeded(workingPrompt);
+  return finalizePrompt(promptWithEarly);
 }
 
 export function getGenderShortLabel(gender: Gender): string {
@@ -1331,6 +1485,8 @@ export function getSceneContinuityNote(
 
   if (eff?.clearsBlindfold && recState.blindfolded) {
     notes.push(`Removes ${recName}’s blindfold`);
+  } else if (recState.blindfolded && !eff?.setsBlindfold) {
+    notes.push(`${recName} stays blindfolded during this prompt (auto-remove after)`);
   } else if (recState.blindfolded) {
     notes.push(`${recName} stays blindfolded`);
   }

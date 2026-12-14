@@ -23,6 +23,7 @@ import {
 import {
   computeVaultVictorySummary,
   FIRST_TO_FINISH_BONUS,
+  SECOND_TO_FINISH_BONUS,
 } from '../utils/vault';
 import { CategoryArtwork } from './CategoryArtwork';
 
@@ -80,26 +81,39 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
     if (victorySummary.firstToFinishIndex === null) return null;
     const winner = victorySummary.scores[victorySummary.winnerIndex];
     const loser = victorySummary.scores[victorySummary.loserIndex];
-    const upsetOnKeys = !winner.arrivedFirst && loser.arrivedFirst;
+    const upsetOnKeys =
+      !victorySummary.isTie && !winner.arrivedFirst && loser.arrivedFirst;
+    const firstFinisher = victorySummary.scores[victorySummary.firstToFinishIndex];
+    const secondFinisher =
+      victorySummary.secondToFinishIndex !== null
+        ? victorySummary.scores[victorySummary.secondToFinishIndex]
+        : null;
 
     return (
       <section
         aria-label="Combined Victory Scorecard"
-        className="w-full max-w-xl rounded-2xl felt-inset border border-[#F4C653]/50 p-3.5 sm:p-5 text-left flex flex-col gap-3 shadow-lg min-w-0"
+        className="w-full max-w-xl rounded-2xl felt-inset border border-[var(--theme-border-strong)] p-3.5 sm:p-5 text-left flex flex-col gap-3 shadow-lg min-w-0"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--theme-divider)] pb-2.5 min-w-0">
           <div className="min-w-0">
-            <div className="text-xs font-bold text-[#F4C653] flex items-start sm:items-center gap-1.5">
+            <div className="text-xs font-bold text-[var(--theme-gold-text)] flex items-start sm:items-center gap-1.5">
               <Trophy className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" />
               <span className="break-words">
-                Combined Victory Score · {winner.name} Wins{' '}
-                {winner.totalScore} to {loser.totalScore}
+                {victorySummary.isTie
+                  ? `Combined Victory Tie (${winner.totalScore}–${loser.totalScore}) · ${firstFinisher.name} Wins Tiebreak`
+                  : `Combined Victory Score · ${winner.name} Wins ${winner.totalScore} to ${loser.totalScore}`}
               </span>
             </div>
-            <p className="text-[11px] text-[#CFE2DA] mt-0.5 break-words">
-              {upsetOnKeys
+            <p className="text-[11px] text-[var(--theme-text-muted)] mt-0.5 break-words">
+              {victorySummary.isTie
+                ? `Both finished tied at ${winner.totalScore} pts—${firstFinisher.name} takes the tiebreak for unlocking the Inner Vault first!`
+                : upsetOnKeys
                 ? `${loser.name} reached the Inner Vault first (+${FIRST_TO_FINISH_BONUS} pts), but ${winner.name} claimed victory on total Keys!`
-                : `Finish First (+${FIRST_TO_FINISH_BONUS} pts) + Banked/Gate-Used Keys (+1 pt each) + Unbanked Hold Keys (if unbusted, +1 pt each).`}
+                : `1st to Vault (+${FIRST_TO_FINISH_BONUS} pts)${
+                    secondFinisher
+                      ? ` · 2nd at Final Gate (+${SECOND_TO_FINISH_BONUS} pts)`
+                      : ` · +${SECOND_TO_FINISH_BONUS} pts if rival reaches Final Gate`
+                  } + Keys Received (+1 pt each) + Unbanked Hold Keys (0 if busted).`}
             </p>
           </div>
         </div>
@@ -107,49 +121,58 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
           {victorySummary.scores.map((sc) => {
             const isWinner = sc.partnerIndex === victorySummary.winnerIndex;
+            const bonusLabel = sc.arrivedFirst
+              ? `1st to Inner Vault`
+              : sc.arrivedSecond
+              ? `Reached Final Gate`
+              : `Arrival Bonus`;
             return (
               <div
                 key={sc.partnerIndex}
                 className={`rounded-xl p-3 border min-w-0 ${
                   isWinner
-                    ? 'bg-[#174638]/90 border-[#F4C653]'
-                    : 'bg-[#0C241C]/85 border-white/15'
+                    ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653]'
+                    : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
-                  <span className="font-display text-base font-semibold text-[#FDF8F0] truncate">
+                  <span className="font-display text-base font-semibold text-[var(--theme-heading)] truncate">
                     {sc.name}
                   </span>
                   <span
                     className={`font-mono-tabular text-sm font-bold whitespace-nowrap shrink-0 ${
-                      isWinner ? 'text-[#F4C653]' : 'text-[#CFE2DA]'
+                      isWinner
+                        ? 'text-[var(--theme-gold-text)]'
+                        : 'text-[var(--theme-text-muted)]'
                     }`}
                   >
                     {sc.totalScore} pts
                   </span>
                 </div>
-                <div className="space-y-1 text-xs text-[#D6EBE3]">
+                <div className="space-y-1 text-xs text-[var(--theme-text-muted)]">
                   <div className="flex items-center justify-between gap-2">
-                    <span>Finish First Bonus</span>
-                    <span className="font-mono-tabular font-semibold text-[#FDE68A] whitespace-nowrap">
+                    <span>{bonusLabel}</span>
+                    <span className="font-mono-tabular font-semibold text-[var(--theme-gold-text)] whitespace-nowrap">
                       +{sc.finishBonus} pts
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span>Banked / Received Keys</span>
-                    <span className="font-mono-tabular font-semibold text-[#6EE7B7] whitespace-nowrap">
+                    <span className="font-mono-tabular font-semibold text-[var(--theme-copper-text)] whitespace-nowrap">
                       +{sc.keysReceived} pts
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#9CC0B3] flex items-center justify-between gap-2 pl-2">
+                  <div className="text-[11px] text-[var(--theme-text-soft)] flex items-center justify-between gap-2 pl-2">
                     <span>Spent at Gates · Purse Left</span>
                     <span className="font-mono-tabular whitespace-nowrap">
                       {sc.keysSpentOnGates}K · {sc.remainingPersonalKeys}K
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-white/10 text-xs text-[#D6EBE3]">
-                    <span>Unbanked Hold Keys</span>
-                    <span className="font-mono-tabular font-semibold text-[#FDE68A] whitespace-nowrap">
+                  <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-[var(--theme-divider)] text-xs text-[var(--theme-text-muted)]">
+                    <span>
+                      {sc.bustedAtEnd ? 'Unbanked Hold (Busted)' : 'Unbanked Hold Keys'}
+                    </span>
+                    <span className="font-mono-tabular font-semibold text-[var(--theme-gold-text)] whitespace-nowrap">
                       +{sc.unbankedHoldKeys} pts
                     </span>
                   </div>
@@ -168,10 +191,10 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
     return (
       <section
         aria-label="Race Wager Settlement"
-        className="w-full max-w-xl rounded-2xl felt-inset border-2 border-[#F4C653]/70 p-3.5 sm:p-5 text-left shadow-xl flex flex-col gap-3 min-w-0"
+        className="w-full max-w-xl rounded-2xl felt-inset border-2 border-[var(--theme-border-strong)] p-3.5 sm:p-5 text-left shadow-xl flex flex-col gap-3 min-w-0"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <span className="flex items-start sm:items-center gap-1.5 text-xs font-bold text-[#F4C653] min-w-0">
+          <span className="flex items-start sm:items-center gap-1.5 text-xs font-bold text-[var(--theme-gold-text)] min-w-0">
             <Trophy className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
             <span className="break-words">
               Wager Won by {wagerOutcome.winnerName} · Owed by{' '}
@@ -185,42 +208,44 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
           </span>
         </div>
 
-        <h3 className="font-display text-lg sm:text-xl font-semibold text-[#FDF8F0] break-words">
+        <h3 className="font-display text-lg sm:text-xl font-semibold text-[var(--theme-heading)] break-words">
           {wagerOutcome.owedWager.title}
         </h3>
-        <p className="text-xs sm:text-sm text-[#D6EBE3] leading-relaxed break-words">
+        <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] leading-relaxed break-words">
           {wagerOutcome.owedWager.description}
         </p>
 
         {/* Unambiguous Base + Penalty = Total Required Breakdown */}
-        <div className="rounded-xl bg-[#081F18]/90 border border-[#F4C653]/40 p-3.5 flex flex-col gap-2">
+        <div className="rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] p-3.5 flex flex-col gap-2">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
             <div className="flex flex-col">
-              <span className="text-[11px] text-[#A8C4BA]">Base Stake</span>
-              <span className="font-mono-tabular font-semibold text-[#E5F2EC]">
+              <span className="text-[11px] text-[var(--theme-text-soft)]">
+                Base Stake
+              </span>
+              <span className="font-mono-tabular font-semibold text-[var(--theme-text)]">
                 {wagerOutcome.baseRequiredText}
               </span>
             </div>
             <div className="flex flex-col">
-              <span className="text-[11px] text-[#A8C4BA]">
+              <span className="text-[11px] text-[var(--theme-text-soft)]">
                 Margin Penalty ({wagerOutcome.scoreMargin} pt lead)
               </span>
-              <span className="font-mono-tabular font-semibold text-[#FDA4AF]">
+              <span className="font-mono-tabular font-semibold text-[var(--theme-rose-text)]">
                 {wagerOutcome.penaltyAddedText}
               </span>
             </div>
             <div className="flex flex-col">
-              <span className="text-[11px] text-[#F4C653] font-semibold">
+              <span className="text-[11px] text-[var(--theme-gold-text)] font-semibold">
                 Total Required
               </span>
-              <span className="font-mono-tabular text-sm font-bold text-[#F4C653]">
+              <span className="font-mono-tabular text-sm font-bold text-[var(--theme-gold-text)]">
                 {wagerOutcome.finalRequiredText}
               </span>
             </div>
           </div>
-          <div className="pt-1.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#CFE2DA]">
+          <div className="pt-1.5 border-t border-[var(--theme-divider)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--theme-text-muted)]">
             <span className="inline-flex items-center gap-1">
-              <Flame className="w-3.5 h-3.5 text-[#FDA4AF] shrink-0" />
+              <Flame className="w-3.5 h-3.5 text-[var(--theme-rose-text)] shrink-0" />
               <span>{wagerOutcome.severityLabel}</span>
             </span>
             <span className="font-mono-tabular">
@@ -252,17 +277,17 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
 
     return (
       <main className="w-full max-w-[980px] mx-auto px-3 sm:px-6 py-4 sm:py-10 min-w-0">
-        <div className="relative w-full rounded-2xl overflow-hidden game-board-panel border-2 border-[#F4C653]/65 p-4 sm:p-10 text-center flex flex-col items-center gap-4 sm:gap-6 shadow-2xl min-w-0">
+        <div className="relative w-full rounded-2xl overflow-hidden game-board-panel border-2 border-[var(--theme-border-strong)] p-4 sm:p-10 text-center flex flex-col items-center gap-4 sm:gap-6 shadow-2xl min-w-0">
           <img
             src="/src/assets/images/card_art_passion_1795711603901.jpg"
             alt="Crossed golden keys before the ruby Inner Vault door and emerald drapes"
             referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none select-none"
+            className="absolute inset-0 w-full h-full object-cover opacity-15 pointer-events-none select-none"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0A261E]/70 via-[#152420]/82 to-[#1D1210]/94 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[var(--theme-panel-from)]/90 via-[var(--theme-panel-mid)]/86 to-[var(--theme-panel-to)]/94 pointer-events-none" />
 
           <div className="relative z-10 flex flex-col items-center gap-4 sm:gap-5 w-full min-w-0">
-            <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 border-[#F4C653] shadow-[0_12px_32px_-6px_rgba(244,198,83,0.65)] shrink-0">
+            <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 border-[#F4C653] shadow-[0_12px_32px_-6px_rgba(244,198,83,0.45)] shrink-0">
               <img
                 src="/src/assets/images/finale_objective_seal_1795551573103.jpg"
                 alt="Gold and crimson cooperative finale seal"
@@ -272,15 +297,17 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
             </div>
 
             <div className="w-full min-w-0">
-              <p className="inline-flex items-center justify-center flex-wrap gap-1.5 text-xs font-semibold text-[#F4C653] mb-1.5">
+              <p className="inline-flex items-center justify-center flex-wrap gap-1.5 text-xs font-semibold text-[var(--theme-gold-text)] mb-1.5">
                 <Trophy className="w-3.5 h-3.5 shrink-0" />
                 <span className="break-words">
                   {session.vault.winnerPartnerIndex !== null
-                    ? `${victorySummary.scores[victorySummary.winnerIndex].name} Won the Combined Vault Score (${victorySummary.scores[victorySummary.winnerIndex].totalScore}–${victorySummary.scores[victorySummary.loserIndex].totalScore})!`
+                    ? victorySummary.isTie
+                      ? `Tied at ${victorySummary.scores[victorySummary.winnerIndex].totalScore}–${victorySummary.scores[victorySummary.loserIndex].totalScore} · ${victorySummary.scores[victorySummary.winnerIndex].name} Won Tiebreak!`
+                      : `${victorySummary.scores[victorySummary.winnerIndex].name} Won the Combined Vault Score (${victorySummary.scores[victorySummary.winnerIndex].totalScore}–${victorySummary.scores[victorySummary.loserIndex].totalScore})!`
                     : `Inner Vault Cracked · ${roomsClearedCount} of 4 Rooms Breached`}
                 </span>
               </p>
-              <h1 className="font-display text-2xl sm:text-4xl font-semibold text-[#FDF8F0] text-balance drop-shadow">
+              <h1 className="font-display text-2xl sm:text-4xl font-semibold text-[var(--theme-heading)] text-balance">
                 Final Cooperative Objective Unlocked
               </h1>
             </div>
@@ -293,7 +320,7 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
 
             {/* Illustrated Ivory Card Stock for Finale */}
             <article className="w-full max-w-xl rounded-2xl overflow-hidden velvet-card-stock text-[#17131A] text-left ring-2 ring-[#F4C653] shadow-[0_26px_54px_-16px_rgba(0,0,0,0.85)] min-w-0">
-              <div className="relative h-32 sm:h-44 w-full overflow-hidden bg-[#1D2824]">
+              <div className="relative h-32 sm:h-44 w-full overflow-hidden bg-[#261318]">
                 <CategoryArtwork
                   category={finale.category}
                   className="w-full h-full"
@@ -355,13 +382,13 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
             {pickerOpen && allowedFinales.length > 1 && (
               <section
                 aria-label="Choose Finale Objective"
-                className="w-full max-w-2xl rounded-2xl felt-inset border border-[#F4C653]/35 p-3.5 sm:p-5 text-left min-w-0"
+                className="w-full max-w-2xl rounded-2xl felt-inset border border-[var(--theme-border-strong)] p-3.5 sm:p-5 text-left min-w-0"
               >
                 <div className="flex items-baseline justify-between gap-2 mb-3">
-                  <h2 className="font-display text-lg font-semibold text-[#FDF8F0]">
+                  <h2 className="font-display text-lg font-semibold text-[var(--theme-heading)]">
                     Choose Tonight&apos;s Finale Together
                   </h2>
-                  <span className="text-xs text-[#CFE2DA]">
+                  <span className="text-xs text-[var(--theme-text-muted)]">
                     {allowedFinales.length} matching options
                   </span>
                 </div>
@@ -376,8 +403,8 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
                         onClick={() => onSelectFinaleCard(cand)}
                         className={`text-left rounded-xl overflow-hidden border-2 transition-all ${
                           selected
-                            ? 'bg-[#174638] border-[#F4C653] text-[#FDF8F0] shadow-lg'
-                            : 'bg-[#0C2A21] border-white/15 text-[#CFE2DA] hover:border-white/35'
+                            ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653] text-[var(--theme-text)] shadow-lg'
+                            : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)]'
                         }`}
                       >
                         <div
@@ -386,16 +413,16 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
                         />
                         <div className="p-3.5">
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-xs font-semibold text-[#FDF8F0]">
+                            <span className="text-xs font-semibold text-[var(--theme-heading)]">
                               {cand.title}
                             </span>
-                            <span className="text-[11px] font-mono-tabular text-[#F4C653] whitespace-nowrap shrink-0">
+                            <span className="text-[11px] font-mono-tabular text-[var(--theme-gold-text)] whitespace-nowrap shrink-0">
                               {selected
                                 ? 'Active'
                                 : getCategoryLabel(cand.category)}
                             </span>
                           </div>
-                          <p className="text-[11px] leading-snug opacity-85 line-clamp-2">
+                          <p className="text-[11px] leading-snug opacity-90 line-clamp-2">
                             {personalizePrompt(
                               cand.prompt,
                               leadPartner,
@@ -430,19 +457,19 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-xs font-semibold text-[#F4C653]">
+                <div className="text-xs font-semibold text-[var(--theme-gold-text)]">
                   {session.vault.pendingGateUndress.roomName} Gate Unlocked
                 </div>
-                <h2 className="font-display text-2xl font-semibold text-[#FDF8F0] mt-0.5">
+                <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)] mt-0.5">
                   Gate Toll: Remove 1 Garment
                 </h2>
-                <p className="text-sm text-[#E4ECE8] mt-2 leading-relaxed">
+                <p className="text-sm text-[var(--theme-text-muted)] mt-2 leading-relaxed">
                   Before claiming the Finale,{' '}
-                  <strong className="text-[#FDE68A]">
+                  <strong className="text-[var(--theme-accent-text)]">
                     {session.vault.pendingGateUndress.partnerName}
                   </strong>{' '}
                   must remove their{' '}
-                  <strong className="text-[#F4C653]">
+                  <strong className="text-[var(--theme-gold-text)]">
                     {session.vault.pendingGateUndress.garmentLabel}
                   </strong>
                   .
@@ -464,16 +491,16 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
 
   return (
     <main className="w-full max-w-[960px] mx-auto px-3 sm:px-6 py-4 sm:py-10 flex flex-col gap-5 sm:gap-8 min-w-0">
-      <section className="w-full rounded-2xl overflow-hidden game-board-panel border-2 border-[#F4C653]/45 shadow-2xl min-w-0">
+      <section className="w-full rounded-2xl overflow-hidden game-board-panel border-2 border-[var(--theme-border-strong)] shadow-2xl min-w-0">
         {/* Warm Illustrated Header Banner */}
-        <div className="relative p-4 sm:p-10 border-b border-[#F4C653]/25">
+        <div className="relative p-4 sm:p-10 border-b border-[var(--theme-border)]">
           <img
             src="/src/assets/images/card_art_romance_1795711602758.jpg"
             alt="Candlelit emerald room with rose petals and warm lantern glow"
             referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover object-[78%_center] opacity-30 pointer-events-none select-none"
+            className="absolute inset-0 w-full h-full object-cover object-[78%_center] opacity-35 pointer-events-none select-none"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0A2920]/95 via-[#0E3126]/82 to-[#1D1210]/70 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#241016]/95 via-[#2C141A]/82 to-[#1D1210]/70 pointer-events-none" />
 
           <div className="relative z-10 min-w-0">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F4C653] mb-1.5 sm:mb-2">
@@ -483,7 +510,7 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
             <h1 className="font-display text-2xl sm:text-4xl font-semibold text-[#FDF8F0] mb-2 sm:mb-3 text-balance">
               Tonight&apos;s Shared Story
             </h1>
-            <p className="text-xs sm:text-sm text-[#E5F2EC] max-w-[58ch] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#F3E6DA] max-w-[58ch] leading-relaxed">
               Grab water, stay close, and take a slow minute to check in with
               each other. Here is the route {session.partners[0].name} and{' '}
               {session.partners[1].name} unlocked together tonight.
@@ -494,35 +521,35 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
         <div className="p-4 sm:p-10 flex flex-col gap-5 sm:gap-6 min-w-0">
           {/* Colorful Jewel-Toned Run Summary */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
-            <div className="rounded-xl felt-inset border border-[#34D399]/35 p-3 sm:p-4">
-              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[#6EE7B7]">
+            <div className="rounded-xl felt-inset border border-[var(--theme-border)] p-3 sm:p-4">
+              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[var(--theme-copper-text)]">
                 {session.playHistory.length}
               </div>
-              <div className="text-xs text-[#CFE2DA] mt-0.5">
+              <div className="text-xs text-[var(--theme-text-muted)] mt-0.5">
                 Cards completed
               </div>
             </div>
-            <div className="rounded-xl felt-inset border border-[#F4C653]/45 p-3 sm:p-4">
-              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[#F4C653]">
+            <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-3 sm:p-4">
+              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[var(--theme-gold-text)]">
                 {roomsClearedCount} / 4
               </div>
-              <div className="text-xs text-[#CFE2DA] mt-0.5">
+              <div className="text-xs text-[var(--theme-text-muted)] mt-0.5">
                 Rooms unlocked
               </div>
             </div>
-            <div className="rounded-xl felt-inset border border-[#38BDF8]/35 p-3 sm:p-4">
-              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[#7DD3FC]">
+            <div className="rounded-xl felt-inset border border-[var(--theme-border)] p-3 sm:p-4">
+              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[var(--theme-sky-text)]">
                 {totalKeysEarned}
               </div>
-              <div className="text-xs text-[#CFE2DA] mt-0.5">
+              <div className="text-xs text-[var(--theme-text-muted)] mt-0.5">
                 Base card Hold Keys
               </div>
             </div>
-            <div className="rounded-xl felt-inset border border-[#FB7185]/35 p-3 sm:p-4">
-              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[#FDA4AF]">
+            <div className="rounded-xl felt-inset border border-[var(--theme-border)] p-3 sm:p-4">
+              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[var(--theme-rose-text)]">
                 {session.vault.relics.length}
               </div>
-              <div className="text-xs text-[#CFE2DA] mt-0.5">
+              <div className="text-xs text-[var(--theme-text-muted)] mt-0.5">
                 Relics claimed
               </div>
             </div>
@@ -552,8 +579,8 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
               <div className="rounded-2xl velvet-card-stock text-[#17131A] border-2 border-[#F4C653]/65 p-4 sm:p-6 shadow-xl flex flex-col gap-3 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <HeartHandshake className="w-4 h-4 text-[#10986E] shrink-0" />
-                    <span className="text-xs font-bold text-[#10986E]">
+                    <HeartHandshake className="w-4 h-4 text-[#C2592B] shrink-0" />
+                    <span className="text-xs font-bold text-[#C2592B]">
                       Post-Game Aftercare Card · Tier {card.intensity}
                     </span>
                   </div>
@@ -574,7 +601,7 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
                             aftercareDeck.length
                         )
                       }
-                      className="flex-1 sm:flex-initial justify-center px-3 py-2 sm:py-1.5 rounded-lg bg-[#10986E] hover:bg-[#0D7D5A] text-[11px] font-semibold text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      className="flex-1 sm:flex-initial justify-center px-3 py-2 sm:py-1.5 rounded-lg bg-[#C2592B] hover:bg-[#A84A21] text-[11px] font-semibold text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                     >
                       <RefreshCw className="w-3 h-3 shrink-0" />
                       <span>Draw Another Card</span>
@@ -591,12 +618,12 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
             );
           })()}
 
-          <div className="rounded-xl felt-inset border border-[#34D399]/25 p-4 sm:p-5">
-            <h2 className="font-display text-base sm:text-lg font-semibold text-[#FDF8F0] mb-2.5 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#F4C653] shrink-0" />
+          <div className="rounded-xl felt-inset border border-[var(--theme-border)] p-4 sm:p-5">
+            <h2 className="font-display text-base sm:text-lg font-semibold text-[var(--theme-heading)] mb-2.5 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[var(--theme-gold-text)] shrink-0" />
               <span>Gentle Aftercare Check-In</span>
             </h2>
-            <ul className="text-xs sm:text-sm text-[#D6EBE3] space-y-2 list-disc list-inside">
+            <ul className="text-xs sm:text-sm text-[var(--theme-text-muted)] space-y-2 list-disc list-inside">
               <li>Bring water or a warm towel within reach.</li>
               <li>
                 Share one specific card or room from tonight you want to revisit
@@ -609,9 +636,9 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
             </ul>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pt-3 border-t border-white/12">
-            <span className="inline-flex items-center gap-2 text-xs text-[#CFE2DA] min-w-0">
-              <KeyRound className="w-3.5 h-3.5 text-[#F4C653] shrink-0" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pt-3 border-t border-[var(--theme-divider)]">
+            <span className="inline-flex items-center gap-2 text-xs text-[var(--theme-text-muted)] min-w-0">
+              <KeyRound className="w-3.5 h-3.5 text-[var(--theme-gold-text)] shrink-0" />
               <span className="truncate">
                 Finale: {session.finaleCard?.title ?? 'Completed'}
               </span>

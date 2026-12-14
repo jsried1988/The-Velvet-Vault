@@ -8,12 +8,10 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { MAIN_CATEGORIES } from '../data/cards';
 import {
   BoardConfig,
   BoardLayoutStyle,
   BoardSpecialTileKind,
-  CategoryId,
   PartnerProfile,
   SessionLimits,
   SessionPace,
@@ -27,12 +25,10 @@ import {
   PAWN_COLOR_OPTIONS,
   PAWN_ICON_OPTIONS,
   randomizeBoardSpecialTiles,
-  randomizeBoardThemes,
   sanitizeBoardConfig,
   SPECIAL_TILE_CYCLE,
   SPECIAL_TILE_META,
 } from '../utils/vault';
-import { CategoryArtwork } from './CategoryArtwork';
 import { GameBoardView } from './GameBoardView';
 import { PawnPiece } from './PawnPiece';
 
@@ -56,7 +52,6 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
   const board = sanitizeBoardConfig(limits.boardConfig, limits);
   const [brush, setBrush] = useState<BrushMode>('cycle');
 
-  const enabledCats = MAIN_CATEGORIES.filter((c) => limits.enabledCategories[c.id]);
   const lockTargets = PACE_LOCK_TARGETS[pace];
   const spec = getBoardLayoutSpec(board.layout, pace);
   const layoutOptions = getBoardLayoutOptions(pace);
@@ -71,21 +66,6 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
 
   const setLayout = (layout: BoardLayoutStyle) => {
     onChangeBoard({ ...board, layout });
-  };
-
-  const setRoomTheme = (roomId: string, themeCategory: CategoryId) => {
-    const slot = board.rooms[roomId];
-    if (!slot) return;
-    onChangeBoard({
-      ...board,
-      rooms: {
-        ...board.rooms,
-        [roomId]: {
-          ...slot,
-          themeCategory,
-        },
-      },
-    });
   };
 
   const handleSpaceClick = (roomId: string, space: number) => {
@@ -115,97 +95,39 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
     });
   };
 
-  const activeRoomList =
-    board.layout === 'twin_wings'
-      ? [
-          {
-            roomId: 's1_foyer',
-            label: 'Stage 1 · Grand Foyer',
-            toll: lockTargets[0],
-          },
-          {
-            roomId: 's2_left',
-            label: 'Stage 2 · Crimson Wing',
-            toll: lockTargets[1],
-          },
-          {
-            roomId: 's2_right',
-            label: 'Stage 2 · Golden Wing',
-            toll: lockTargets[1],
-          },
-          {
-            roomId: 's3_left',
-            label: 'Stage 3 · Crimson Suite',
-            toll: lockTargets[2],
-          },
-          {
-            roomId: 's3_right',
-            label: 'Stage 3 · Golden Suite',
-            toll: lockTargets[2],
-          },
-          {
-            roomId: 's4_vault',
-            label: 'Stage 4 · Inner Vault',
-            toll: lockTargets[3],
-          },
-        ]
-      : [
-          {
-            roomId: 's1_foyer',
-            label: 'Room 1 · Entrance',
-            toll: lockTargets[0],
-          },
-          {
-            roomId: 's2_left',
-            label: 'Room 2 · Escalation',
-            toll: lockTargets[1],
-          },
-          {
-            roomId: 's3_left',
-            label: 'Room 3 · Peak Desire',
-            toll: lockTargets[2],
-          },
-          {
-            roomId: 's4_vault',
-            label: 'Room 4 · Inner Vault',
-            toll: lockTargets[3],
-          },
-        ];
+  const gateStages = [
+    { stage: 1, label: 'Room 1 · Entrance', toll: lockTargets[0] },
+    { stage: 2, label: 'Room 2 · Escalation', toll: lockTargets[1] },
+    { stage: 3, label: 'Room 3 · Peak Desire', toll: lockTargets[2] },
+    { stage: 4, label: 'Room 4 · Inner Vault', toll: lockTargets[3] },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
       {/* Header + Quick Randomizers */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-[#FDF8F0]">
+          <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)]">
             Build Your Game Board &amp; Pawns
           </h2>
-          <p className="text-xs sm:text-sm text-[#CFE2DA] mt-1">
+          <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] mt-1">
             Pick between three distinct illustrated boards scaled by your Session Pace ({spec.spacesLabel} currently),
-            customize each partner&apos;s piece, set room themes, and stamp sensual tiles directly onto the map.
+            customize each partner&apos;s piece, and stamp sensual tiles directly onto the map.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onChangeBoard(randomizeBoardSpecialTiles(board))}
-            className="px-3 py-2 rounded-xl bg-[#124234] border border-[#34D399]/50 hover:bg-[#175442] text-xs font-semibold text-[#6EE7B7] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            className="px-3 py-2 rounded-xl bg-[var(--theme-card-active-bg)] border border-[#FB923C]/60 hover:border-[#FB923C] text-xs font-semibold text-[var(--theme-copper-text)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <Dices className="w-3.5 h-3.5" />
             Shuffle Tiles
           </button>
           <button
             type="button"
-            onClick={() => onChangeBoard(randomizeBoardThemes(board, limits))}
-            className="px-3 py-2 rounded-xl bg-[#362717] border border-[#F4C653]/50 hover:bg-[#47331E] text-xs font-semibold text-[#F4C653] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Shuffle Rooms
-          </button>
-          <button
-            type="button"
             onClick={() => onChangeBoard(createDefaultBoardConfig(limits))}
-            className="px-3 py-2 rounded-xl bg-[#0C2A21] border border-white/15 hover:border-white/35 text-xs font-medium text-[#CFE2DA] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            className="px-3 py-2 rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)] text-xs font-medium text-[var(--theme-text-muted)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset Board
@@ -215,7 +137,7 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
 
       {/* 1. Distinct Illustrated Board Layout Picker */}
       <div>
-        <div className="text-xs font-semibold text-[#F4C653] mb-2.5 flex items-center gap-1.5">
+        <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-2.5 flex items-center gap-1.5">
           <LayoutGrid className="w-3.5 h-3.5" />
           <span>1. Choose Board Map &amp; Space Count</span>
         </div>
@@ -230,7 +152,7 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
                 className={`group relative text-left rounded-2xl overflow-hidden border-2 transition-all flex items-stretch min-h-[112px] ${
                   active
                     ? 'border-[#F4C653] ring-2 ring-[#F4C653]/45 shadow-xl'
-                    : 'border-white/15 hover:border-white/40 opacity-85 hover:opacity-100'
+                    : 'border-[var(--theme-border)] hover:border-[var(--theme-border-strong)] opacity-90 hover:opacity-100'
                 }`}
               >
                 <div className="w-24 shrink-0 relative overflow-hidden bg-[#140A0E]">
@@ -240,23 +162,25 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[#0C241C]/80" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent to-black/35" />
                 </div>
                 <div
                   className={`flex-1 p-3.5 flex flex-col justify-between ${
-                    active ? 'bg-[#174234]' : 'bg-[#0C241C]'
+                    active
+                      ? 'bg-[var(--theme-card-active-bg)]'
+                      : 'bg-[var(--theme-card-bg)]'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="font-display text-sm font-semibold text-[#FDF8F0]">
+                      <span className="font-display text-sm font-semibold text-[var(--theme-heading)]">
                         {opt.label}
                       </span>
-                      <span className="font-mono-tabular text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#2B171D] border border-[#F4C653]/50 text-[#F4C653] whitespace-nowrap shrink-0">
+                      <span className="font-mono-tabular text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--theme-input-bg)] border border-[var(--theme-border-strong)] text-[var(--theme-gold-text)] whitespace-nowrap shrink-0">
                         {opt.spacesLabel}
                       </span>
                     </div>
-                    <p className="text-xs text-[#CFE2DA] leading-snug">
+                    <p className="text-xs text-[var(--theme-text-muted)] leading-snug">
                       {opt.subtitle}
                     </p>
                   </div>
@@ -269,108 +193,108 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
 
       {/* 2. Partner Pawn Customizer */}
       <div>
-        <div className="text-xs font-semibold text-[#F4C653] mb-2.5">
+        <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-2.5">
           2. Customize Partner Pawns
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {[
-          {
-            key: 'pawnA' as const,
-            name: nameA,
-            pawn: board.pawnA,
-            accent: 'border-[#60A5FA]/45',
-            labelColor: 'text-[#93C5FD]',
-          },
-          {
-            key: 'pawnB' as const,
-            name: nameB,
-            pawn: board.pawnB,
-            accent: 'border-[#F472B6]/45',
-            labelColor: 'text-[#F9A8D4]',
-          },
-        ].map((p) => (
-          <div
-            key={p.key}
-            className={`rounded-xl felt-inset border ${p.accent} p-4 flex flex-col gap-3`}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className={`text-xs font-semibold ${p.labelColor}`}>
-                  {p.name}&apos;s Board Piece
+          {[
+            {
+              key: 'pawnA' as const,
+              name: nameA,
+              pawn: board.pawnA,
+              accent: 'border-[#60A5FA]/55',
+              labelColor: 'text-[var(--theme-sky-text)]',
+            },
+            {
+              key: 'pawnB' as const,
+              name: nameB,
+              pawn: board.pawnB,
+              accent: 'border-[#F472B6]/55',
+              labelColor: 'text-[var(--theme-pink-text)]',
+            },
+          ].map((p) => (
+            <div
+              key={p.key}
+              className={`rounded-xl felt-inset border ${p.accent} p-4 flex flex-col gap-3`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className={`text-xs font-semibold ${p.labelColor}`}>
+                    {p.name}&apos;s Board Piece
+                  </div>
+                  <div className="text-[11px] text-[var(--theme-text-muted)]">
+                    Pick token icon and enamel color
+                  </div>
                 </div>
-                <div className="text-[11px] text-[#CFE2DA]">
-                  Pick token icon and enamel color
-                </div>
+                <PawnPiece
+                  icon={p.pawn.icon}
+                  color={p.pawn.color}
+                  size="lg"
+                  active
+                />
               </div>
-              <PawnPiece
-                icon={p.pawn.icon}
-                color={p.pawn.color}
-                size="lg"
-                active
-              />
-            </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {PAWN_ICON_OPTIONS.map((ic) => {
-                const active = p.pawn.icon === ic.id;
-                return (
-                  <button
-                    key={ic.id}
-                    type="button"
-                    onClick={() =>
-                      onChangeBoard({
-                        ...board,
-                        [p.key]: { ...p.pawn, icon: ic.id },
-                      })
-                    }
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                      active
-                        ? 'bg-[#362717] border-[#F4C653] text-[#F4C653]'
-                        : 'bg-[#081C16] border-white/12 text-[#CFE2DA] hover:border-white/30'
-                    }`}
-                  >
-                    {ic.label}
-                  </button>
-                );
-              })}
-            </div>
+              <div className="flex flex-wrap gap-1.5">
+                {PAWN_ICON_OPTIONS.map((ic) => {
+                  const active = p.pawn.icon === ic.id;
+                  return (
+                    <button
+                      key={ic.id}
+                      type="button"
+                      onClick={() =>
+                        onChangeBoard({
+                          ...board,
+                          [p.key]: { ...p.pawn, icon: ic.id },
+                        })
+                      }
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                        active
+                          ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653] text-[var(--theme-gold-text)]'
+                          : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)]'
+                      }`}
+                    >
+                      {ic.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {PAWN_COLOR_OPTIONS.map((col) => {
-                const active = p.pawn.color === col.id;
-                return (
-                  <button
-                    key={col.id}
-                    type="button"
-                    aria-label={`${p.name} ${col.label} pawn color`}
-                    title={col.label}
-                    onClick={() =>
-                      onChangeBoard({
-                        ...board,
-                        [p.key]: { ...p.pawn, color: col.id },
-                      })
-                    }
-                    className={`w-7 h-7 rounded-full ${col.bgClass} border-2 transition-transform ${
-                      active
-                        ? 'border-[#FDF8F0] scale-110 ring-2 ring-[#F4C653]'
-                        : 'border-white/30 opacity-80 hover:opacity-100'
-                    }`}
-                  />
-                );
-              })}
+              <div className="flex flex-wrap items-center gap-2">
+                {PAWN_COLOR_OPTIONS.map((col) => {
+                  const active = p.pawn.color === col.id;
+                  return (
+                    <button
+                      key={col.id}
+                      type="button"
+                      aria-label={`${p.name} ${col.label} pawn color`}
+                      title={col.label}
+                      onClick={() =>
+                        onChangeBoard({
+                          ...board,
+                          [p.key]: { ...p.pawn, color: col.id },
+                        })
+                      }
+                      className={`w-7 h-7 rounded-full ${col.bgClass} border-2 transition-transform ${
+                        active
+                          ? 'border-white scale-110 ring-2 ring-[#F4C653]'
+                          : 'border-white/40 opacity-85 hover:opacity-100'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
         </div>
       </div>
 
       {/* 3. Tile Brush Palette */}
-      <div className="rounded-xl felt-inset border border-[#F4C653]/30 p-4 flex flex-col gap-3">
+      <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-4 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#F4C653]">
+          <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
             3. Tile Painter — Pick a Sensual Tile &amp; Click Stepping Stones on the Map
           </span>
-          <span className="text-[11px] text-[#B9D1C7]">
+          <span className="text-[11px] text-[var(--theme-text-muted)]">
             {brush === 'cycle'
               ? 'Tap spaces on the map to cycle through tiles'
               : `Painting: ${SPECIAL_TILE_META[brush].label}`}
@@ -383,8 +307,8 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
             onClick={() => setBrush('cycle')}
             className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
               brush === 'cycle'
-                ? 'bg-[#362717] border-[#F4C653] text-[#F4C653]'
-                : 'bg-[#081C16] border-white/15 text-[#CFE2DA] hover:border-white/35'
+                ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653] text-[var(--theme-gold-text)]'
+                : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)]'
             }`}
           >
             Tap to Cycle
@@ -401,7 +325,7 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
                 className={`px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
                   active
                     ? `${meta.tileBg} border-[#F4C653] ring-1 ring-[#F4C653] text-[#FDF8F0]`
-                    : `${meta.tileBg} ${meta.tileBorder} text-[#E4ECE8] opacity-85 hover:opacity-100`
+                    : `${meta.tileBg} ${meta.tileBorder} text-[#EFE0D4] opacity-85 hover:opacity-100`
                 }`}
               >
                 {meta.imageSrc ? (
@@ -416,7 +340,7 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
                 ) : kind === 'spark' ? (
                   <Flame className="w-3.5 h-3.5 text-[#FDE68A] shrink-0" />
                 ) : (
-                  <Sparkles className="w-3.5 h-3.5 text-[#A8C4BA] shrink-0" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#C2A699] shrink-0" />
                 )}
                 <span>{meta.label}</span>
               </button>
@@ -425,73 +349,43 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
         </div>
       </div>
 
-      {/* 4. Live Interactive 2D Illustrated Board + Room Category Editor */}
+      {/* 4. Live Interactive 2D Illustrated Board Preview & Gate Tolls */}
       <div>
-        <div className="text-xs font-semibold text-[#F4C653] mb-2.5">
-          4. Board Preview, Room Themes &amp; Gate Tolls Across 4 Rooms
+        <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-1.5">
+          4. Live Board Preview &amp; Gate Tolls
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-6 rounded-2xl game-board-panel border-2 border-[#E5B85C]/55 p-3.5 sm:p-4">
-            <GameBoardView
-              previewBoard={board}
-              previewNodes={previewNodes}
-              previewPartners={[partnerA, partnerB]}
-              pace={pace}
-              onEditSpace={handleSpaceClick}
-            />
-            <p className="text-[11px] text-[#CFE2DA] text-center mt-2">
-              Click any numbered or illustrated stepping stone on the {spec.label} map to paint tiles.
-            </p>
-          </div>
+        <p className="text-[11px] text-[var(--theme-text-muted)] mb-3">
+          Room match categories are now configured per partner inside {nameA}&apos;s and {nameB}&apos;s Comfort &amp; Boundaries tabs so each player keeps their own room lineup.
+        </p>
 
-          <div className="lg:col-span-6 flex flex-col gap-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-              {activeRoomList.map((item) => {
-                const slot = board.rooms[item.roomId];
-                if (!slot) return null;
-                return (
-                  <div
-                    key={item.roomId}
-                    className="rounded-xl border border-[#F4C653]/40 bg-[#0A251D] p-3 flex flex-wrap items-center justify-between gap-3 min-w-0 shadow-md"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-12 h-12 rounded-lg overflow-hidden border border-[#F4C653]/55 bg-[#12382B] shrink-0">
-                        <CategoryArtwork
-                          category={slot.themeCategory}
-                          compact
-                          className="w-full h-full"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[#F4C653] truncate">
-                          {item.label}
-                        </div>
-                        <div className="font-mono-tabular text-[11px] text-[#FDF8F0] inline-flex items-center gap-1 mt-0.5">
-                          <KeyRound className="w-3 h-3 text-[#F4C653]" />
-                          Gate Toll: {item.toll} Keys
-                        </div>
-                      </div>
-                    </div>
-
-                    <select
-                      aria-label={`${item.label} theme category`}
-                      value={slot.themeCategory}
-                      onChange={(e) =>
-                        setRoomTheme(item.roomId, e.target.value as CategoryId)
-                      }
-                      className="max-w-full px-2.5 py-1.5 rounded-lg bg-[#081C15] border border-[#F4C653]/45 text-xs font-semibold text-[#FDF8F0] focus:outline-none focus:border-[#F4C653]"
-                    >
-                      {enabledCats.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                );
-              })}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+          {gateStages.map((item) => (
+            <div
+              key={item.stage}
+              className="rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-card-bg)] px-3 py-2.5 flex flex-col gap-0.5 shadow-sm"
+            >
+              <div className="text-xs font-semibold text-[var(--theme-accent-text)] truncate">
+                {item.label}
+              </div>
+              <div className="font-mono-tabular text-[11px] text-[var(--theme-text)] inline-flex items-center gap-1">
+                <KeyRound className="w-3 h-3 text-[var(--theme-gold-text)] shrink-0" />
+                Gate Toll: {item.toll} Keys
+              </div>
             </div>
-          </div>
+          ))}
+        </div>
+
+        <div className="max-w-3xl mx-auto rounded-2xl game-board-panel border-2 border-[var(--theme-border-strong)] p-3.5 sm:p-4">
+          <GameBoardView
+            previewBoard={board}
+            previewNodes={previewNodes}
+            previewPartners={[partnerA, partnerB]}
+            pace={pace}
+            onEditSpace={handleSpaceClick}
+          />
+          <p className="text-[11px] text-[var(--theme-text-muted)] text-center mt-2">
+            Click any numbered or illustrated stepping stone on the {spec.label} map to paint tiles.
+          </p>
         </div>
       </div>
     </div>

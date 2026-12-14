@@ -839,7 +839,7 @@ export const SENSATION_CARDS: ActionCard[] = [
           '{lead} lays bare-chested, blindfolded {rec} across the bed with legs draped over {leadPos} shoulders and clips two light padded nipple clamps gently onto {pos} chest.',
           '{lead} places light padded nipple clamps cleanly onto bare-chested {recPos} nipples while holding a chilled ice cube nearby.',
           '{lead} attaches two padded nipple clamps onto {recPos} bare nipples, then kisses deeply up {recPos} inner thighs, grazing teeth lightly along sensitive skin.',
-          '{lead} settles two gentle padded nipple clamps onto {recPos} chest beside an ice cube and holds {recPos} hips firmly pinned against the mattress.',
+          '{lead} settles two light padded nipple clamps onto {recPos} chest beside an ice cube and holds {recPos} hips firmly pinned against the mattress.',
           '{lead} clips two padded nipple clamps onto {recPos} bare nipples beside an ice cube and sets a clear two-minute timer for high-contrast sensory and oral play.',
         ],
         actions: [

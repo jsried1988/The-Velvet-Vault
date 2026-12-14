@@ -15,8 +15,24 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      try {
+        var raw = localStorage.getItem('velvet_vault_ui_settings_v1');
+        var theme = raw ? JSON.parse(raw).colorTheme : 'cocoa_apricot';
+        if (theme !== 'blush_plum' && theme !== 'cream_berry' && theme !== 'cocoa_apricot') {
+          theme = 'cocoa_apricot';
+        }
+        document.documentElement.dataset.theme = theme;
+        if (theme === 'cocoa_apricot') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {
+        document.documentElement.dataset.theme = 'cocoa_apricot';
+        document.documentElement.classList.add('dark');
+      }
+    </script>
   </head>
-  <body class="bg-[#0B2D23] text-[#FDF8F0] antialiased selection:bg-[#F4C653]/30 selection:text-[#FDF8F0]">
+  <body class="antialiased selection:bg-[#F4C653]/30">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

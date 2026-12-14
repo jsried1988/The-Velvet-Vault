@@ -48,7 +48,7 @@ export const VAULT_RELICS: VaultRelic[] = [
     id: 'double_lockpick',
     name: 'Master Lockpick',
     description:
-      'Room Match cards add +1 Personal Key straight to your Key purse (safe from Busts).',
+      'Player Match cards add +1 Personal Key straight to your Key purse (safe from Busts).',
   },
   {
     id: 'steady_pulse',
@@ -66,7 +66,7 @@ export const VAULT_RELICS: VaultRelic[] = [
     id: 'master_keychain',
     name: 'Master Keychain',
     description:
-      'Lowers the Big Haul threshold from 6 to 5 Keys (5+ grants +2 Bonus Keys cleanly).',
+      'Lowers the Big Haul threshold from 8 to 7 Keys (7+ grants +2 Bonus Keys cleanly).',
   },
 ];
 
@@ -157,8 +157,11 @@ const CATEGORY_ROOM_THEMES: Record<
 };
 
 export const BANK_MIN_KEYS = 1;
-export const BIG_HAUL_THRESHOLD = 6;
-export const FIRST_TO_FINISH_BONUS = 8;
+export const BIG_HAUL_THRESHOLD = 8;
+export const BIG_HAUL_BONUS_KEYS = 2;
+export const FIRST_TO_FINISH_BONUS = 4;
+export const SECOND_TO_FINISH_BONUS = 2;
+export const RESTRAINT_SKIP_PATIENCE_KEY = 1;
 
 export interface PartnerVictoryScore {
   partnerIndex: 0 | 1;
@@ -168,7 +171,9 @@ export interface PartnerVictoryScore {
   keysSpentOnGates: number;
   remainingPersonalKeys: number;
   unbankedHoldKeys: number;
+  bustedAtEnd: boolean;
   arrivedFirst: boolean;
+  arrivedSecond: boolean;
   finishBonus: number;
   totalScore: number;
   roomsCompleted: number;
@@ -176,8 +181,10 @@ export interface PartnerVictoryScore {
 
 export interface VaultVictorySummary {
   firstToFinishIndex: 0 | 1 | null;
+  secondToFinishIndex: 0 | 1 | null;
   winnerIndex: 0 | 1;
   loserIndex: 0 | 1;
+  isTie: boolean;
   scoreMargin: number;
   scores: [PartnerVictoryScore, PartnerVictoryScore];
 }
@@ -208,6 +215,12 @@ export function computeVaultVictorySummary(
         session.vault.winnerPartnerIndex ??
         null;
 
+  const finalGatePosition = getRoomGatePosition(
+    4,
+    session.pace,
+    getWarmUpCurve(session.limits)
+  );
+
   const makeScore = (idx: 0 | 1): PartnerVictoryScore => {
     const prog = session.vault.partnerProgress[idx];
     const keysReceived = getPartnerTotalKeysReceived(session, idx);
@@ -216,14 +229,27 @@ export function computeVaultVictorySummary(
       return sum + (node?.lockTarget ?? 0);
     }, 0);
     const remainingPersonalKeys = Math.max(0, prog.keys ?? 0);
+    const bustedAtEnd =
+      idx === session.activePartnerIndex && Boolean(session.vault.bustedThisTurn);
     const unbankedHoldKeys =
       idx === session.activePartnerIndex
-        ? session.vault.bustedThisTurn
+        ? bustedAtEnd
           ? 0
           : Math.max(0, session.vault.unbankedKeys ?? prog.unbankedKeys ?? 0)
         : Math.max(0, prog.unbankedKeys ?? 0);
     const arrivedFirst = firstToFinishIndex === idx;
-    const finishBonus = arrivedFirst ? FIRST_TO_FINISH_BONUS : 0;
+    const reachedFinalGate =
+      prog.position >= finalGatePosition ||
+      prog.completedRoomIds.some(
+        (roomId) => session.vault.nodes[roomId]?.stage === 4
+      );
+    const arrivedSecond =
+      firstToFinishIndex !== null && !arrivedFirst && reachedFinalGate;
+    const finishBonus = arrivedFirst
+      ? FIRST_TO_FINISH_BONUS
+      : arrivedSecond
+      ? SECOND_TO_FINISH_BONUS
+      : 0;
     return {
       partnerIndex: idx,
       name: session.partners[idx].name,
@@ -232,7 +258,9 @@ export function computeVaultVictorySummary(
       keysSpentOnGates,
       remainingPersonalKeys,
       unbankedHoldKeys,
+      bustedAtEnd,
       arrivedFirst,
+      arrivedSecond,
       finishBonus,
       totalScore: keysReceived + unbankedHoldKeys + finishBonus,
       roomsCompleted: prog.completedRoomIds.length,
@@ -241,6 +269,12 @@ export function computeVaultVictorySummary(
 
   const s0 = makeScore(0);
   const s1 = makeScore(1);
+  const isTie = s0.totalScore === s1.totalScore;
+  const secondToFinishIndex: 0 | 1 | null = s0.arrivedSecond
+    ? 0
+    : s1.arrivedSecond
+    ? 1
+    : null;
 
   let winnerIndex: 0 | 1;
   if (s0.totalScore > s1.totalScore) {
@@ -255,8 +289,10 @@ export function computeVaultVictorySummary(
 
   return {
     firstToFinishIndex,
+    secondToFinishIndex,
     winnerIndex,
     loserIndex,
+    isTie,
     scoreMargin,
     scores: [s0, s1],
   };
@@ -286,7 +322,7 @@ export function getTierDieFaces(
 
 export function getDieRangeLabel(tier: IntensityTier): string {
   const faces = getTierDieFaces(tier);
-  return `Roll ${faces[0]}–${faces[faces.length - 1]}`;
+  return `${faces[0]}–${faces[faces.length - 1]} Spaces`;
 }
 
 export function getChoiceDieFaces(
@@ -304,7 +340,7 @@ export function getChoiceDieRangeLabel(
   tier: IntensityTier
 ): string {
   const faces = getChoiceDieFaces(role, tier);
-  return `Roll ${faces[0]}–${faces[faces.length - 1]}`;
+  return `${faces[0]}–${faces[faces.length - 1]} Spaces`;
 }
 
 /**
@@ -379,15 +415,12 @@ export const WARMUP_ROOM_DISTRIBUTIONS: Record<
 > = {
   quick: {
     quicker: [3, 4, 4, 5],
-    longer: [5, 4, 4, 3],
   },
   standard: {
     quicker: [5, 6, 8, 9],
-    longer: [9, 8, 6, 5],
   },
   extended: {
-    quicker: [7, 9, 11, 13],
-    longer: [13, 11, 9, 7],
+    quicker: [9, 12, 14, 17],
   },
 };
 
@@ -397,11 +430,11 @@ export function getWarmUpCurve(_limits?: SessionLimits): WarmUpCurve {
 
 export function getRoomSpaceCounts(
   pace: SessionPace = 'standard',
-  warmUpCurve: WarmUpCurve = 'quicker'
+  _warmUpCurve: WarmUpCurve = 'quicker'
 ): [number, number, number, number] {
   const byPace =
     WARMUP_ROOM_DISTRIBUTIONS[pace] ?? WARMUP_ROOM_DISTRIBUTIONS.standard;
-  return byPace[warmUpCurve] ?? byPace.quicker;
+  return byPace.quicker;
 }
 
 export function getRoomStartPosition(
@@ -452,7 +485,7 @@ export function resolveStepLocation(
 export const PACE_SPACES_PER_ROOM: Record<SessionPace, number> = {
   quick: 4,
   standard: 7,
-  extended: 10,
+  extended: 13,
 };
 
 function shuffleLocal<T>(items: T[]): T[] {
@@ -695,10 +728,10 @@ export const JEWEL_TILE_PALETTE: JewelTilePalette[] = [
     textClass: 'text-[#FAF5FF]',
   },
   {
-    name: 'Emerald Silk',
-    bgClass: 'bg-gradient-to-br from-[#059669]/92 to-[#064E3B]/95',
-    borderClass: 'border-[#6EE7B7]/80',
-    textClass: 'text-[#ECFDF5]',
+    name: 'Copper Silk',
+    bgClass: 'bg-gradient-to-br from-[#C2592B]/92 to-[#6C2710]/95',
+    borderClass: 'border-[#FDBA74]/80',
+    textClass: 'text-[#FFF7ED]',
   },
   {
     name: 'Wine Satin',
@@ -721,89 +754,121 @@ export function getJewelTilePalette(spaceNumber: number): JewelTilePalette {
 }
 
 const WINDING_COORDS: Array<[number, number]> = [
-  // Row 1 (s1_foyer: 1..8)
-  [23, 91],
-  [33, 89],
-  [43, 91],
-  [53, 89],
-  [63, 91],
-  [73, 89],
-  [82, 85],
-  [86, 77],
-  // Row 2 (s2_left: 9..16)
-  [79, 69],
-  [69, 67],
-  [59, 69],
-  [49, 67],
-  [39, 69],
-  [29, 67],
-  [19, 64],
-  [14, 56],
-  // Row 3 (s3_left: 17..24)
-  [20, 47],
-  [30, 45],
-  [40, 47],
-  [50, 45],
-  [60, 47],
-  [70, 45],
-  [80, 41],
-  [85, 33],
-  // Row 4 (s4_vault: 25..32)
-  [78, 25],
-  [68, 22],
-  [58, 24],
-  [47, 22],
-  [36, 20],
-  [29, 13],
-  [39, 10],
-  [50, 12],
+  [21, 91],
+  [41, 89],
+  [61, 91],
+  [81, 88],
+  [91, 80],
+  [84, 70],
+  [65, 67],
+  [45, 70],
+  [25, 67],
+  [11, 61],
+  [12, 50],
+  [30, 46],
+  [51, 48],
+  [72, 45],
+  [89, 39],
+  [88, 28],
+  [71, 23],
+  [51, 25],
+  [31, 21],
+  [14, 15],
+  [27, 9],
+  [49, 11],
+];
+
+const WINDING_EXTENDED_COORDS: Array<[number, number]> = [
+  // Row 1 (bottom terrace -> sunlit parlor)
+  [16, 93],
+  [34, 91],
+  [54, 93],
+  [74, 91],
+  [90, 91],
+  [93, 83],
+  // Row 2 (right -> left across middle-lower halls)
+  [85, 76],
+  [66, 78],
+  [46, 75],
+  [26, 77],
+  [10, 75],
+  [7, 67],
+  // Row 3 (left -> right across rose courtyard)
+  [15, 59],
+  [34, 61],
+  [54, 58],
+  [74, 60],
+  [90, 58],
+  [93, 50],
+  // Row 4 (right -> left across upper bath & garden)
+  [85, 42],
+  [66, 44],
+  [46, 41],
+  [26, 43],
+  [10, 41],
+  [7, 33],
+  // Row 5 (left -> right across upper balconies)
+  [15, 25],
+  [34, 27],
+  [54, 24],
+  [74, 26],
+  [90, 24],
+  [93, 16],
+  // Row 6 (top velvet suites -> final alcove)
+  [85, 9],
+  [66, 8],
+  [47, 10],
+  [27, 8],
+  [10, 9],
 ];
 
 const SPIRAL_COORDS: Array<[number, number]> = [
-  // Outer Ring West (s1_foyer: 1..10)
-  [38, 91],
-  [27, 87],
-  [18, 80],
-  [12, 70],
-  [10, 59],
-  [10, 47],
-  [12, 35],
-  [17, 24],
-  [25, 16],
-  [36, 11],
-  // Outer Ring East (s2_left: 11..20)
-  [49, 9],
-  [62, 10],
-  [74, 14],
-  [83, 22],
-  [89, 32],
-  [91, 44],
-  [90, 56],
-  [86, 68],
-  [79, 78],
-  [69, 85],
-  // Middle Ring (s3_left: 21..30)
-  [57, 83],
-  [44, 80],
-  [33, 74],
-  [25, 65],
-  [22, 54],
-  [23, 42],
-  [28, 31],
-  [37, 23],
-  [49, 20],
-  [61, 22],
-  // Inner Ring into Glowing Center Vault (s4_vault: 31..40)
-  [71, 28],
-  [77, 38],
-  [77, 51],
-  [72, 62],
-  [62, 69],
-  [49, 70],
-  [38, 63],
-  [35, 51],
-  [40, 40],
-  [50, 49],
+  // Outer Ring hugging full perimeter (bottom -> west -> north -> east -> southeast)
+  [38, 93],
+  [24, 89],
+  [13, 80],
+  [7, 67],
+  [6, 51],
+  [7, 34],
+  [13, 20],
+  [23, 10],
+  [37, 6],
+  [52, 5],
+  [68, 7],
+  [81, 13],
+  [90, 24],
+  [94, 38],
+  [94, 54],
+  [91, 69],
+  [83, 81],
+  [71, 89],
+  // Middle Plush Ring
+  [57, 87],
+  [42, 84],
+  [29, 76],
+  [21, 64],
+  [18, 50],
+  [20, 35],
+  [27, 24],
+  [39, 17],
+  [53, 16],
+  [67, 20],
+  [77, 29],
+  [81, 42],
+  [80, 56],
+  [73, 68],
+  [61, 74],
+  // Inner Ring into Glowing Center Sanctum
+  [47, 72],
+  [36, 64],
+  [32, 51],
+  [35, 38],
+  [45, 31],
+  [58, 32],
+  [66, 41],
+  [65, 54],
+  [55, 59],
+  [50, 50],
 ];
 
 function buildLinearBoardSpec(params: {
@@ -903,7 +968,8 @@ function resamplePolyline(
 
   const cumDist: number[] = [0];
   for (let i = 1; i < coords.length; i++) {
-    const dx = coords[i][0] - coords[i - 1][0];
+    // Weight horizontal span by 0.75 to match the board's 3:4 aspect ratio in pixel space
+    const dx = (coords[i][0] - coords[i - 1][0]) * 0.75;
     const dy = coords[i][1] - coords[i - 1][1];
     cumDist.push(cumDist[i - 1] + Math.hypot(dx, dy));
   }
@@ -939,20 +1005,20 @@ function buildTwinWingsSpec(
       routeStep: 0,
       localSpace: 0,
       displayNumber: 0,
-      x: 50,
-      y: 93,
+      x: 37,
+      y: 94,
       isStart: true,
     },
   ];
   const edges: BoardPathEdge[] = [];
 
   const foyerBase: Array<[number, number]> = [
-    [43, 89],
-    [57, 85],
-    [43, 81],
-    [57, 77],
-    [45, 73],
-    [50, 68],
+    [46, 93],
+    [63, 91],
+    [62, 80],
+    [38, 80],
+    [39, 69],
+    [50, 65],
   ];
   const foyerCoords = resamplePolyline(foyerBase, n1);
   foyerCoords.forEach(([x, y], idx) => {
@@ -973,17 +1039,29 @@ function buildTwinWingsSpec(
     edges.push({ fromId: prevId, toId: nodeId });
   });
 
-  const leftS2Coords = resamplePolyline(
+  // Allocate full outer wing corridor (x: 6..34, y: 91..7.5) proportionally across Stage 2 & Stage 3
+  const leftWingFull = resamplePolyline(
     [
-      [35, 65],
-      [21, 62],
-      [12, 57],
-      [22, 53],
-      [13, 49],
-      [23, 45],
+      [30, 70],
+      [26, 86],
+      [13, 91],
+      [6, 81],
+      [9, 64],
+      [27, 58],
+      [28, 46],
+      [8, 42],
+      [7, 29],
+      [28, 25],
+      [27, 15],
+      [9, 13],
+      [19, 8.5],
+      [34, 7.5],
     ],
-    n2
+    n2 + n3
   );
+  const mirrorX = (x: number): number => Math.round((100 - x) * 10) / 10;
+
+  const leftS2Coords = leftWingFull.slice(0, n2);
   leftS2Coords.forEach(([x, y], idx) => {
     const localSpace = idx + 1;
     const routeStep = n1 + localSpace;
@@ -1004,17 +1082,10 @@ function buildTwinWingsSpec(
     edges.push({ fromId: prevId, toId: nodeId, wing: 'left' });
   });
 
-  const rightS2Coords = resamplePolyline(
-    [
-      [65, 65],
-      [79, 62],
-      [88, 57],
-      [78, 53],
-      [87, 49],
-      [77, 45],
-    ],
-    n2
-  );
+  const rightS2Coords: Array<[number, number]> = leftS2Coords.map(([x, y]) => [
+    mirrorX(x),
+    y,
+  ]);
   rightS2Coords.forEach(([x, y], idx) => {
     const localSpace = idx + 1;
     const routeStep = n1 + localSpace;
@@ -1035,17 +1106,7 @@ function buildTwinWingsSpec(
     edges.push({ fromId: prevId, toId: nodeId, wing: 'right' });
   });
 
-  const leftS3Coords = resamplePolyline(
-    [
-      [13, 41],
-      [24, 38],
-      [14, 34],
-      [23, 30],
-      [33, 28],
-      [41, 26],
-    ],
-    n3
-  );
+  const leftS3Coords = leftWingFull.slice(n2, n2 + n3);
   leftS3Coords.forEach(([x, y], idx) => {
     const localSpace = idx + 1;
     const routeStep = n1 + n2 + localSpace;
@@ -1066,17 +1127,10 @@ function buildTwinWingsSpec(
     edges.push({ fromId: prevId, toId: nodeId, wing: 'left' });
   });
 
-  const rightS3Coords = resamplePolyline(
-    [
-      [87, 41],
-      [76, 38],
-      [86, 34],
-      [77, 30],
-      [67, 28],
-      [59, 26],
-    ],
-    n3
-  );
+  const rightS3Coords: Array<[number, number]> = leftS3Coords.map(([x, y]) => [
+    mirrorX(x),
+    y,
+  ]);
   rightS3Coords.forEach(([x, y], idx) => {
     const localSpace = idx + 1;
     const routeStep = n1 + n2 + localSpace;
@@ -1099,12 +1153,17 @@ function buildTwinWingsSpec(
 
   const vaultCoords = resamplePolyline(
     [
-      [50, 22],
-      [42, 18.5],
-      [57, 16],
-      [43, 13],
-      [57, 10],
-      [50, 6.5],
+      [50, 5],
+      [38, 12],
+      [35, 26],
+      [37, 42],
+      [42, 53],
+      [50, 56],
+      [58, 53],
+      [63, 42],
+      [65, 26],
+      [62, 13],
+      [50, 14],
     ],
     n4
   );
@@ -1142,7 +1201,7 @@ function buildTwinWingsSpec(
     id: 'twin_wings',
     label: 'Twin-Wing Boudoir Manor',
     subtitle:
-      `${totalBoardSpaces} distinct spaces (${routeLength}-step route · ${roomSpaceCounts.join('·')}) splitting into Crimson & Golden Manor Wings`,
+      `${totalBoardSpaces} distinct spaces (${routeLength}-step route) splitting into Crimson & Golden Manor Wings`,
     spacesLabel: `${routeLength}-Step Route`,
     spacesPerRoom: Math.round(routeLength / 4),
     roomSpaceCounts,
@@ -1170,38 +1229,32 @@ function buildLayoutSpecForPace(
   }
 
   if (layout === 'spiral_vault') {
-    const coords = [
-      ...resamplePolyline(SPIRAL_COORDS.slice(0, 10), n1),
-      ...resamplePolyline(SPIRAL_COORDS.slice(10, 20), n2),
-      ...resamplePolyline(SPIRAL_COORDS.slice(20, 30), n3),
-      ...resamplePolyline(SPIRAL_COORDS.slice(30, 40), n4),
-    ];
+    const coords = resamplePolyline(SPIRAL_COORDS, routeLength);
     return buildLinearBoardSpec({
       id: 'spiral_vault',
       label: 'Grand Spiral Sanctum',
-      subtitle: `${routeLength}-space (${roomSpaceCounts.join('·')}) clockwise inward spiral closing into the center Sanctum bedchamber`,
+      subtitle: `${routeLength}-space clockwise inward spiral closing into the center Sanctum bedchamber`,
       spacesLabel: `${routeLength} Spaces`,
       roomSpaceCounts,
       mapImage: BOARD_MAP_SPIRAL_IMG,
-      startCoord: [50, 93],
+      startCoord: [50, 95],
       coords,
     });
   }
 
-  const windingCoords = [
-    ...resamplePolyline(WINDING_COORDS.slice(0, 8), n1),
-    ...resamplePolyline(WINDING_COORDS.slice(8, 16), n2),
-    ...resamplePolyline(WINDING_COORDS.slice(16, 24), n3),
-    ...resamplePolyline(WINDING_COORDS.slice(24, 32), n4),
-  ];
+  const useExtendedSerpentine = routeLength >= 44;
+  const windingCoords = resamplePolyline(
+    useExtendedSerpentine ? WINDING_EXTENDED_COORDS : WINDING_COORDS,
+    routeLength
+  );
   return buildLinearBoardSpec({
     id: 'winding_path',
     label: 'Velvet Serpentine Estate',
-    subtitle: `${routeLength}-space (${roomSpaceCounts.join('·')}) winding S-curve weaving from balcony terrace to canopy bed`,
+    subtitle: `${routeLength}-space winding S-curve weaving from balcony terrace to canopy bed`,
     spacesLabel: `${routeLength} Spaces`,
     roomSpaceCounts,
     mapImage: BOARD_MAP_SERPENTINE_IMG,
-    startCoord: [14, 92],
+    startCoord: useExtendedSerpentine ? [7, 94] : [11, 92],
     coords: windingCoords,
   });
 }
@@ -1209,11 +1262,11 @@ function buildLayoutSpecForPace(
 export function getBoardLayoutSpec(
   layout: BoardLayoutStyle,
   pace: SessionPace = 'standard',
-  warmUpCurve: WarmUpCurve = 'quicker'
+  _warmUpCurve: WarmUpCurve = 'quicker'
 ): BoardLayoutSpec {
   const safeLayout: BoardLayoutStyle =
     layout === 'twin_wings' || layout === 'spiral_vault' ? layout : 'winding_path';
-  const safeCurve: WarmUpCurve = warmUpCurve === 'longer' ? 'longer' : 'quicker';
+  const safeCurve: WarmUpCurve = 'quicker';
   const key = `${safeLayout}:${pace}:${safeCurve}`;
   let cached = LAYOUT_SPEC_CACHE.get(key);
   if (!cached) {

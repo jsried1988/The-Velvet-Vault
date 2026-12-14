@@ -75,7 +75,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
   const outerFrame = isRoomMatch
     ? 'ring-2 ring-[#F4C653] shadow-[0_14px_30px_-12px_rgba(244,198,83,0.45)]'
     : isSafeStep
-    ? 'ring-2 ring-[#34D399]/80 shadow-[0_14px_30px_-12px_rgba(16,185,129,0.32)]'
+    ? 'ring-2 ring-[#FB923C]/85 shadow-[0_14px_30px_-12px_rgba(234,88,12,0.34)]'
     : choiceMeta
     ? 'ring-2 ring-[#FB7185]/85 shadow-[0_14px_30px_-12px_rgba(225,29,72,0.35)]'
     : 'border border-[#E5D5BA] shadow-[0_18px_36px_-14px_rgba(0,0,0,0.65)]';
@@ -83,13 +83,13 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
   const roleTextColor = isRoomMatch
     ? 'text-[#FDE68A]'
     : isSafeStep
-    ? 'text-[#A7F3D0]'
+    ? 'text-[#FED7AA]'
     : 'text-[#FECDD3]';
 
   const rowRoleBadge = isRoomMatch
     ? 'bg-[#B47D1E]/15 text-[#85540A] border-[#D99B26]/50'
     : isSafeStep
-    ? 'bg-[#0E7454]/15 text-[#09593F] border-[#10986E]/45'
+    ? 'bg-[#C2592B]/15 text-[#9A3412] border-[#EA580C]/45'
     : 'bg-[#BE2542]/15 text-[#9F1239] border-[#E13B57]/45';
 
   const RoleIcon = isRoomMatch
@@ -107,7 +107,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
         }`}
       >
         {/* Left Category-Specific Artwork Thumbnail */}
-        <div className="relative w-20 sm:w-28 shrink-0 overflow-hidden bg-[#1D2824]">
+        <div className="relative w-20 sm:w-28 min-h-[92px] shrink-0 overflow-hidden bg-[#261318]">
           <CategoryArtwork
             category={card.category}
             compact
@@ -148,6 +148,12 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
             {renderedPrompt}
           </p>
 
+          {choiceMeta?.roleHint && !comfortConflictHint && !compatibilityHint && (
+            <p className="text-[11px] text-[#5B4F5E] leading-tight truncate">
+              {choiceMeta.roleHint}
+            </p>
+          )}
+
           {(comfortConflictHint || compatibilityHint) && (
             <div className="text-[10px] leading-tight truncate">
               {comfortConflictHint ? (
@@ -177,11 +183,11 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
                     : isRoomMatch
                     ? 'bg-gradient-to-r from-[#B47D1E] to-[#D99B26] hover:from-[#9A6814] hover:to-[#C08519] text-white'
                     : isSafeStep
-                    ? 'bg-gradient-to-r from-[#0E7454] to-[#10986E] hover:from-[#0A5C42] hover:to-[#0C7D5A] text-white'
+                    ? 'bg-gradient-to-r from-[#C2592B] to-[#DE743D] hover:from-[#A84A21] hover:to-[#C86428] text-white'
                     : 'bg-gradient-to-r from-[#BE2542] to-[#E13B57] hover:from-[#9E1C35] hover:to-[#C72B46] text-white'
                 }`}
               >
-                {primaryLabel || 'Play Card'}
+                {primaryLabel || 'Open Card'}
               </button>
             )}
             {onSecondaryAction && secondaryLabel && (
@@ -219,7 +225,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
     >
       {/* Top Illustrated Category Artwork Window */}
       <div
-        className={`relative w-full overflow-hidden bg-[#1D2824] shrink-0 ${
+        className={`relative w-full overflow-hidden bg-[#261318] shrink-0 ${
           variant === 'active'
             ? 'h-28 sm:h-32'
             : isCompact
@@ -326,7 +332,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
                       : isRoomMatch
                       ? 'bg-gradient-to-r from-[#B47D1E] to-[#D99B26] hover:from-[#9A6814] hover:to-[#C08519] text-white'
                       : isSafeStep
-                      ? 'bg-gradient-to-r from-[#0E7454] to-[#10986E] hover:from-[#0A5C42] hover:to-[#0C7D5A] text-white'
+                      ? 'bg-gradient-to-r from-[#C2592B] to-[#DE743D] hover:from-[#A84A21] hover:to-[#C86428] text-white'
                       : 'bg-gradient-to-r from-[#BE2542] to-[#E13B57] hover:from-[#9E1C35] hover:to-[#C72B46] text-white'
                   }`}
                 >

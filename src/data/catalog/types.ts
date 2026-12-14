@@ -10,6 +10,7 @@ import {
 } from '../../types/game';
 import { inferMutualComfort, inferSubThemesFromCard } from '../comfort';
 import {
+  inferRequiredItemAlternatives,
   inferRequiredItemsFromPrompt,
   inferSceneEffects,
 } from '../items';
@@ -89,6 +90,10 @@ export function buildCardsFromBlueprints(
       reqSet.add('butt_plug');
     }
     const reqItems = Array.from(reqSet);
+    const requiredItemAlternatives = inferRequiredItemAlternatives(
+      flag.prompt,
+      reqItems
+    );
     cards.push({
       id: `${category}_t${tier}_f${seq}`,
       title: flag.title,
@@ -103,6 +108,7 @@ export function buildCardsFromBlueprints(
       coolDownDelta: flag.coolDownDelta,
       comboRule: flag.comboRule,
       requiredItems: reqItems,
+      ...(requiredItemAlternatives ? { requiredItemAlternatives } : {}),
       subThemes: inferSubThemesFromCard({
         category,
         prompt: flag.prompt,
@@ -164,6 +170,10 @@ export function buildCardsFromBlueprints(
           reqSet.add('butt_plug');
         }
         const reqItems = Array.from(reqSet);
+        const requiredItemAlternatives = inferRequiredItemAlternatives(
+          prompt,
+          reqItems
+        );
 
         cards.push({
           id: `${category}_t${tier}_b${bIdx + 1}_${bpSeq}`,
@@ -179,6 +189,7 @@ export function buildCardsFromBlueprints(
           coolDownDelta: bp.coolDownDelta,
           comboRule: bp.comboRule,
           requiredItems: reqItems,
+          ...(requiredItemAlternatives ? { requiredItemAlternatives } : {}),
           subThemes: inferSubThemesFromCard({
             category,
             prompt,

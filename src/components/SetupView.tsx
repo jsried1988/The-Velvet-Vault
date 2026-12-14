@@ -13,6 +13,7 @@ import {
 import { EQUIP_ITEMS } from '../data/items';
 import {
   CategoryId,
+  ColorThemeId,
   Gender,
   IntensityTier,
   PartnerComfortProfile,
@@ -23,6 +24,7 @@ import {
 import {
   filterAllowedPlayableCards,
   getCategoryLabel,
+  hasRequiredItemsAvailable,
   PACE_TARGETS,
   syncLimitsSummary,
 } from '../utils/engine';
@@ -42,6 +44,7 @@ interface SetupViewProps {
   initialPartners: [PartnerProfile, PartnerProfile];
   initialPace: SessionPace;
   initialLimits: SessionLimits;
+  colorTheme?: ColorThemeId;
   onSavePrefs?: (config: {
     partners: [PartnerProfile, PartnerProfile];
     pace: SessionPace;
@@ -60,6 +63,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
   initialPartners,
   initialPace,
   initialLimits,
+  colorTheme = 'cocoa_apricot',
   onSavePrefs,
   onStartGame,
 }) => {
@@ -147,11 +151,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
       if (card.category === 'aftercare') return false;
       if (!syncedLimits.enabledCategories[card.category]) return false;
       if (card.intensity > syncedLimits.maxIntensity) return false;
-      if (
-        card.requiredItems?.some(
-          (id) => syncedLimits.availableItems[id] === false
-        )
-      ) {
+      if (!hasRequiredItemsAvailable(card, syncedLimits.availableItems)) {
         return false;
       }
       if (inspectorCat !== 'all' && card.category !== inspectorCat) return false;
@@ -198,58 +198,66 @@ export const SetupView: React.FC<SetupViewProps> = ({
     <main className="w-full max-w-[1320px] mx-auto px-3 sm:px-6 py-5 sm:py-8 flex flex-col gap-6 sm:gap-7 overflow-x-hidden">
       {/* Bright Inviting Board Game Cover Hero Split */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
-        {/* Left 7 cols: Full-Color Board Game Artwork + Title */}
-        <div className="lg:col-span-7 min-w-0 relative rounded-2xl overflow-hidden border-2 border-[#F4C653]/55 min-h-[300px] sm:min-h-[320px] flex flex-col justify-end p-5 sm:p-8 shadow-[0_24px_54px_-20px_rgba(0,0,0,0.85)]">
-          <img
-            src="/src/assets/images/game_board_hero_1795711601742.jpg"
-            alt="Colorful emerald felt Velvet Vault tabletop board game with golden keys, ruby gems, velvet pouch, and illustrated cards"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#08211A] via-[#0A2920]/70 to-black/20 pointer-events-none" />
-
-          <div className="relative z-10 max-w-xl">
-            <p className="text-xs font-semibold text-[#F4C653] tracking-wide mb-1.5 drop-shadow-sm">
-              4-Room Push-Your-Luck Game for Two
-            </p>
-            <h1 className="font-display text-2xl sm:text-4xl lg:text-[2.6rem] font-semibold text-[#FDF8F0] leading-[1.08] text-balance mb-3 drop-shadow">
-              Unlock four colorful rooms—and push your luck together.
-            </h1>
-            <p className="text-xs sm:text-sm text-[#E9F3EE] leading-relaxed max-w-[56ch] mb-5">
-              Pick illustrated tactical cards, shake the Velvet Pouch for keys
-              and surprises, wager playful favors, and crack the Inner Vault
-              tailored strictly to each partner&apos;s boundaries.
-            </p>
+        {/* Left 7 cols: Full-Color Framed Board Game Artwork + Session Stats */}
+        <div className="lg:col-span-7 min-w-0 rounded-2xl overflow-hidden game-board-panel border-2 border-[var(--theme-border-strong)] shadow-xl flex flex-col justify-between">
+          <h1 className="sr-only">
+            Unlock four colorful rooms—and push your luck together.
+          </h1>
+          <div
+            className={`w-full aspect-video overflow-hidden ${
+              colorTheme === 'blush_plum'
+                ? 'bg-[#F6D6DF]'
+                : colorTheme === 'cream_berry'
+                ? 'bg-[#FBF3D5]'
+                : 'bg-[#112319]'
+            }`}
+          >
+            <img
+              src={
+                colorTheme === 'blush_plum'
+                  ? '/assets/aistudio/Gemini_Generated_Image_4hg5cg4hg5cg4hg5_940e3c37.jpeg'
+                  : colorTheme === 'cream_berry'
+                  ? '/assets/aistudio/Gemini_Generated_Image_yymq7nyymq7nyymq_4296983d.jpeg'
+                  : '/assets/aistudio/Gemini_Generated_Image_3fwpu03fwpu03fwp_81d25aa2.jpeg'
+              }
+              alt="Unlock four colorful rooms—and push your luck together. Pick tactical cards, shake the velvet pouch for keys and surprises, wager playful favors, and crack the Inner Vault tailored strictly to each partner's boundaries."
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover block pointer-events-none select-none"
+            />
           </div>
 
-          <div className="relative z-10 border-t border-[#F4C653]/35 pt-4 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div className="border-t border-[var(--theme-border)] px-5 sm:px-6 py-3.5 sm:py-4 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
             <div className="min-w-0">
-              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[#F4C653]">
+              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[var(--theme-gold-text)]">
                 {allowedCardsCount}
               </div>
-              <div className="text-xs text-[#D6EBE3]">Deck cards ready</div>
+              <div className="text-xs text-[var(--theme-text-muted)]">
+                Deck cards ready
+              </div>
             </div>
             <div className="min-w-0">
-              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[#6EE7B7]">
+              <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[var(--theme-copper-text)]">
                 {activeItemsCount}/{EQUIP_ITEMS.length}
               </div>
-              <div className="text-xs text-[#D6EBE3]">Saved items</div>
+              <div className="text-xs text-[var(--theme-text-muted)]">
+                Saved items
+              </div>
             </div>
             <div className="col-span-2 sm:col-span-1 min-w-0">
-              <div className="font-mono-tabular text-lg sm:text-2xl font-bold text-[#FDA4AF] truncate">
+              <div className="font-mono-tabular text-lg sm:text-2xl font-bold text-[var(--theme-rose-text)] truncate">
                 {PACE_TARGETS[pace].label}
               </div>
-              <div className="text-xs text-[#D6EBE3] truncate">
+              <div className="text-xs text-[var(--theme-text-muted)] truncate">
                 {PACE_TARGETS[pace].summary}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Right 5 cols: Warm Player Crests & Quick Launch */}
-        <aside className="lg:col-span-5 min-w-0 rounded-2xl game-board-panel border-2 border-[#F4C653]/40 p-5 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5">
+        {/* Right 5 cols: Player Crests & Quick Launch */}
+        <aside className="lg:col-span-5 min-w-0 rounded-2xl game-board-panel border-2 border-[var(--theme-border-strong)] p-5 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5">
           <div className="flex items-start gap-4">
-            <div className="w-20 h-28 rounded-xl overflow-hidden shrink-0 border-2 border-[#F4C653]/60 bg-[#1B1312] shadow-lg">
+            <div className="w-20 h-28 rounded-xl overflow-hidden shrink-0 border-2 border-[#F4C653]/65 bg-[#1B1312] shadow-lg">
               <img
                 src="/src/assets/images/card_back_emblem_1795551572632.jpg"
                 alt="Embossed gold-foil Velvet Vault card back"
@@ -258,25 +266,25 @@ export const SetupView: React.FC<SetupViewProps> = ({
               />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-[#F4C653] mb-1">
+              <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-1">
                 Tonight&apos;s Players
               </div>
-              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#FDF8F0] leading-snug break-words">
+              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[var(--theme-heading)] leading-snug break-words">
                 {nameA} &amp; {nameB}
               </h2>
-              <p className="text-xs text-[#CFE2DA] mt-1 leading-relaxed">
+              <p className="text-xs text-[var(--theme-text-muted)] mt-1 leading-relaxed">
                 Themes enabled for only one partner appear strictly when that
                 partner is receiving.
               </p>
             </div>
           </div>
 
-          {/* Colorful Player Crests + Customized Pawns */}
+          {/* Player Crests + Customized Pawns */}
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setActiveTab('comfort_a')}
-              className="min-w-0 rounded-xl felt-inset border border-[#60A5FA]/45 hover:border-[#60A5FA] p-2.5 sm:p-3 text-left transition-colors"
+              className="min-w-0 rounded-xl felt-inset border border-[#60A5FA]/50 hover:border-[#3B82F6] p-2.5 sm:p-3 text-left transition-colors"
             >
               <div className="flex items-center gap-2 mb-1 min-w-0">
                 <PawnPiece
@@ -290,11 +298,11 @@ export const SetupView: React.FC<SetupViewProps> = ({
                   }
                   size="sm"
                 />
-                <span className="text-xs font-semibold text-[#FDF8F0] truncate">
+                <span className="text-xs font-semibold text-[var(--theme-text)] truncate">
                   {nameA}
                 </span>
               </div>
-              <div className="text-[11px] text-[#93C5FD] truncate">
+              <div className="text-[11px] font-semibold text-[var(--theme-sky-text)] truncate">
                 Max Tier {syncedLimits.partnerComfort[0].maxIntensity} · Edit
               </div>
             </button>
@@ -302,7 +310,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('comfort_b')}
-              className="min-w-0 rounded-xl felt-inset border border-[#F472B6]/45 hover:border-[#F472B6] p-2.5 sm:p-3 text-left transition-colors"
+              className="min-w-0 rounded-xl felt-inset border border-[#F472B6]/50 hover:border-[#EC4899] p-2.5 sm:p-3 text-left transition-colors"
             >
               <div className="flex items-center gap-2 mb-1 min-w-0">
                 <PawnPiece
@@ -316,11 +324,11 @@ export const SetupView: React.FC<SetupViewProps> = ({
                   }
                   size="sm"
                 />
-                <span className="text-xs font-semibold text-[#FDF8F0] truncate">
+                <span className="text-xs font-semibold text-[var(--theme-text)] truncate">
                   {nameB}
                 </span>
               </div>
-              <div className="text-[11px] text-[#F9A8D4] truncate">
+              <div className="text-[11px] font-semibold text-[var(--theme-pink-text)] truncate">
                 Max Tier {syncedLimits.partnerComfort[1].maxIntensity} · Edit
               </div>
             </button>
@@ -329,10 +337,12 @@ export const SetupView: React.FC<SetupViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('board')}
-            className="min-w-0 rounded-xl felt-inset border border-[#F4C653]/35 hover:border-[#F4C653] px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2 text-xs transition-colors"
+            className="min-w-0 rounded-xl felt-inset border border-[var(--theme-border-strong)] hover:border-[#F4C653] px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2 text-xs transition-colors"
           >
-            <span className="text-[#B9D1C7] shrink-0">Game Board</span>
-            <span className="font-semibold text-[#F4C653] truncate">
+            <span className="text-[var(--theme-text-muted)] shrink-0">
+              Game Board
+            </span>
+            <span className="font-semibold text-[var(--theme-accent-text)] truncate">
               {
                 getBoardLayoutOptions(pace).find(
                   (b) =>
@@ -349,7 +359,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
             type="button"
             disabled={allowedCardsCount === 0}
             onClick={handleLaunch}
-            className="w-full py-3.5 px-4 sm:px-5 rounded-xl bg-gradient-to-r from-[#D99B26] to-[#F4C653] hover:from-[#C08519] hover:to-[#E5B842] disabled:opacity-45 text-xs sm:text-sm font-bold text-[#231412] inline-flex items-center justify-center gap-2 transition-all shadow-[0_12px_28px_-10px_rgba(244,198,83,0.75)]"
+            className="w-full py-3.5 px-4 sm:px-5 rounded-xl bg-gradient-to-r from-[#D99B26] to-[#F4C653] hover:from-[#C08519] hover:to-[#E5B842] disabled:opacity-45 text-xs sm:text-sm font-bold text-[#231412] inline-flex items-center justify-center gap-2 transition-all shadow-[0_12px_28px_-10px_rgba(244,198,83,0.65)]"
           >
             <span>Set Wagers &amp; Start Game</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
@@ -357,15 +367,15 @@ export const SetupView: React.FC<SetupViewProps> = ({
         </aside>
       </section>
 
-      {/* Main Mahogany & Emerald Tabbed Ledger */}
+      {/* Main Adaptive Tabbed Ledger */}
       <form
         onSubmit={handleSubmit}
-        className="w-full min-w-0 rounded-2xl game-board-panel border-2 border-[#E5B85C]/35 flex flex-col overflow-hidden"
+        className="w-full min-w-0 rounded-2xl game-board-panel border-2 border-[var(--theme-border)] flex flex-col overflow-hidden"
       >
         <div
           role="tablist"
           aria-label="Session setup tabs"
-          className="flex flex-wrap items-center gap-1.5 sm:gap-1 border-b border-[#F4C653]/25 px-3 sm:px-7 py-2.5 sm:pt-3 sm:pb-0 bg-[#211311]"
+          className="flex flex-wrap items-center gap-1.5 sm:gap-1 border-b border-[var(--theme-border)] px-3 sm:px-7 py-2.5 sm:pt-3 sm:pb-0 bg-[var(--theme-tab-bar-bg)]"
         >
           {[
             { id: 'session' as const, label: 'Session & Partners' },
@@ -387,8 +397,8 @@ export const SetupView: React.FC<SetupViewProps> = ({
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-semibold rounded-lg sm:rounded-none sm:border-b-2 transition-colors ${
                   active
-                    ? 'bg-[#36221E] sm:bg-transparent sm:border-[#F4C653] text-[#FDF8F0] ring-1 ring-[#F4C653]/60 sm:ring-0'
-                    : 'border-transparent text-[#C7B6AC] hover:text-[#FDF8F0]'
+                    ? 'bg-[var(--theme-card-active-bg)] sm:bg-transparent sm:border-[#F4C653] text-[var(--theme-heading)] ring-1 ring-[#F4C653]/60 sm:ring-0'
+                    : 'border-transparent text-[var(--theme-text-muted)] hover:text-[var(--theme-heading)]'
                 }`}
               >
                 {tab.label}
@@ -401,19 +411,19 @@ export const SetupView: React.FC<SetupViewProps> = ({
           {activeTab === 'session' && (
             <>
               <div>
-                <h2 className="font-display text-2xl font-semibold text-[#FDF8F0] mb-1">
+                <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)] mb-1">
                   Partners
                 </h2>
-                <p className="text-xs sm:text-sm text-[#CFE2DA] mb-5">
+                <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] mb-5">
                   Personalize names and gender so every card addresses both of
                   you cleanly.
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Partner A */}
-                  <div className="rounded-xl felt-inset border border-[#60A5FA]/35 p-4 sm:p-5 flex flex-col gap-3.5">
+                  <div className="rounded-xl felt-inset border border-[#60A5FA]/45 p-4 sm:p-5 flex flex-col gap-3.5">
                     <label className="flex flex-col gap-1.5 text-sm">
-                      <span className="text-xs font-semibold text-[#93C5FD]">
+                      <span className="text-xs font-semibold text-[var(--theme-sky-text)]">
                         First Partner
                       </span>
                       <input
@@ -427,15 +437,17 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           }))
                         }
                         placeholder="Partner A"
-                        className="px-3.5 py-2.5 rounded-lg bg-[#09211A] border border-white/20 text-[#FDF8F0] text-sm focus:outline-none focus:border-[#F4C653]"
+                        className="px-3.5 py-2.5 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] text-[var(--theme-text)] text-sm focus:outline-none focus:border-[#F4C653]"
                       />
                     </label>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-[#B9D1C7]">Gender</span>
+                      <span className="text-xs text-[var(--theme-text-muted)]">
+                        Gender
+                      </span>
                       <div
                         role="group"
                         aria-label="First partner gender"
-                        className="inline-flex rounded-lg bg-[#09211A] border border-white/15 p-0.5"
+                        className="inline-flex rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5"
                       >
                         {GENDER_OPTIONS.map((g) => {
                           const active = partnerA.gender === g;
@@ -452,7 +464,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                               className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                                 active
                                   ? 'bg-[#3B82F6] text-white'
-                                  : 'text-[#B9D1C7] hover:text-[#FDF8F0]'
+                                  : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
                               }`}
                             >
                               {getGenderShortLabel(g)}
@@ -464,9 +476,9 @@ export const SetupView: React.FC<SetupViewProps> = ({
                   </div>
 
                   {/* Partner B */}
-                  <div className="rounded-xl felt-inset border border-[#F472B6]/35 p-4 sm:p-5 flex flex-col gap-3.5">
+                  <div className="rounded-xl felt-inset border border-[#F472B6]/45 p-4 sm:p-5 flex flex-col gap-3.5">
                     <label className="flex flex-col gap-1.5 text-sm">
-                      <span className="text-xs font-semibold text-[#F9A8D4]">
+                      <span className="text-xs font-semibold text-[var(--theme-pink-text)]">
                         Second Partner
                       </span>
                       <input
@@ -480,15 +492,17 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           }))
                         }
                         placeholder="Partner B"
-                        className="px-3.5 py-2.5 rounded-lg bg-[#09211A] border border-white/20 text-[#FDF8F0] text-sm focus:outline-none focus:border-[#F4C653]"
+                        className="px-3.5 py-2.5 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] text-[var(--theme-text)] text-sm focus:outline-none focus:border-[#F4C653]"
                       />
                     </label>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-[#B9D1C7]">Gender</span>
+                      <span className="text-xs text-[var(--theme-text-muted)]">
+                        Gender
+                      </span>
                       <div
                         role="group"
                         aria-label="Second partner gender"
-                        className="inline-flex rounded-lg bg-[#09211A] border border-white/15 p-0.5"
+                        className="inline-flex rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5"
                       >
                         {GENDER_OPTIONS.map((g) => {
                           const active = partnerB.gender === g;
@@ -505,7 +519,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                               className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                                 active
                                   ? 'bg-[#EC4899] text-white'
-                                  : 'text-[#B9D1C7] hover:text-[#FDF8F0]'
+                                  : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
                               }`}
                             >
                               {getGenderShortLabel(g)}
@@ -518,9 +532,9 @@ export const SetupView: React.FC<SetupViewProps> = ({
                 </div>
               </div>
 
-              {/* Colorful Pace Cards */}
-              <div className="border-t border-white/12 pt-6">
-                <h2 className="font-display text-2xl font-semibold text-[#FDF8F0] mb-3">
+              {/* Pace Cards */}
+              <div className="border-t border-[var(--theme-divider)] pt-6">
+                <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)] mb-3">
                   Session Pace
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
@@ -529,20 +543,20 @@ export const SetupView: React.FC<SetupViewProps> = ({
                       {
                         key: 'quick' as const,
                         icon: ShieldCheck,
-                        accent: 'border-[#34D399] bg-[#124234]',
-                        iconColor: 'text-[#6EE7B7]',
+                        accent: 'border-[#FB923C]',
+                        iconColor: 'text-[var(--theme-copper-text)]',
                       },
                       {
                         key: 'standard' as const,
                         icon: KeyRound,
-                        accent: 'border-[#F4C653] bg-[#362717]',
-                        iconColor: 'text-[#F4C653]',
+                        accent: 'border-[#F4C653]',
+                        iconColor: 'text-[var(--theme-gold-text)]',
                       },
                       {
                         key: 'extended' as const,
                         icon: Flame,
-                        accent: 'border-[#FB7185] bg-[#3B1822]',
-                        iconColor: 'text-[#FDA4AF]',
+                        accent: 'border-[#FB7185]',
+                        iconColor: 'text-[var(--theme-rose-text)]',
                       },
                     ] as const
                   ).map(({ key, icon: Icon, accent, iconColor }) => {
@@ -555,17 +569,17 @@ export const SetupView: React.FC<SetupViewProps> = ({
                         onClick={() => setPace(key)}
                         className={`text-left p-4 rounded-xl border-2 transition-all ${
                           active
-                            ? `${accent} text-[#FDF8F0] shadow-lg`
-                            : 'bg-[#0C2A21] border-white/15 text-[#CFE2DA] hover:border-white/35'
+                            ? `bg-[var(--theme-card-active-bg)] ${accent} text-[var(--theme-text)] shadow-md`
+                            : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="text-sm font-semibold whitespace-nowrap">
+                          <span className="text-sm font-semibold text-[var(--theme-heading)] whitespace-nowrap">
                             {item.label}
                           </span>
                           <Icon className={`w-4 h-4 shrink-0 ${iconColor}`} />
                         </div>
-                        <div className="text-xs font-semibold text-[#F4C653] mb-1.5">
+                        <div className="text-xs font-semibold text-[var(--theme-gold-text)] mb-1.5">
                           {item.summary}
                         </div>
                         <div className="text-xs leading-relaxed opacity-90">
@@ -578,12 +592,12 @@ export const SetupView: React.FC<SetupViewProps> = ({
               </div>
 
               {/* Final Cooperative Objective Style */}
-              <div className="border-t border-white/12 pt-6">
+              <div className="border-t border-[var(--theme-divider)] pt-6">
                 <div className="mb-3.5">
-                  <h2 className="font-display text-2xl font-semibold text-[#FDF8F0]">
+                  <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)]">
                     Final Cooperative Objective
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#CFE2DA] mt-1">
+                  <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] mt-1">
                     Choose how the Inner Vault finale guides both partners to
                     finish—you can also switch finale cards once unlocked.
                   </p>
@@ -606,11 +620,11 @@ export const SetupView: React.FC<SetupViewProps> = ({
                         }
                         className={`text-left p-4 rounded-xl border-2 transition-all ${
                           active
-                            ? 'bg-[#174638] border-[#F4C653] text-[#FDF8F0] shadow-md'
-                            : 'bg-[#0C2A21] border-white/15 text-[#CFE2DA] hover:border-white/35'
+                            ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653] text-[var(--theme-text)] shadow-md'
+                            : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)]'
                         }`}
                       >
-                        <div className="text-sm font-semibold mb-1">
+                        <div className="text-sm font-semibold text-[var(--theme-heading)] mb-1">
                           {opt.label}
                         </div>
                         <div className="text-xs leading-relaxed opacity-90">
@@ -623,29 +637,29 @@ export const SetupView: React.FC<SetupViewProps> = ({
               </div>
 
               {/* Quick Links to Board, Gear & Comfort */}
-              <div className="border-t border-white/12 pt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="border-t border-[var(--theme-divider)] pt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <button
                   type="button"
                   onClick={() => setActiveTab('board')}
-                  className="text-left p-4 rounded-xl bg-[#0C2A21] border border-[#34D399]/40 hover:border-[#34D399] transition-colors"
+                  className="text-left p-4 rounded-xl bg-[var(--theme-card-bg)] border border-[#FB923C]/50 hover:border-[#FB923C] transition-colors"
                 >
-                  <div className="text-xs font-semibold text-[#6EE7B7] mb-1">
+                  <div className="text-xs font-semibold text-[var(--theme-copper-text)] mb-1">
                     Game Board &amp; Pawns
                   </div>
-                  <p className="text-xs text-[#CFE2DA] leading-relaxed">
-                    Design the board layout, room themes, special tiles, and
-                    both partner pieces.
+                  <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
+                    Design the board layout, special tiles, and both partner
+                    pieces.
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('items')}
-                  className="text-left p-4 rounded-xl bg-[#0C2A21] border border-[#F4C653]/30 hover:border-[#F4C653] transition-colors"
+                  className="text-left p-4 rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] transition-colors"
                 >
-                  <div className="text-xs font-semibold text-[#F4C653] mb-1">
+                  <div className="text-xs font-semibold text-[var(--theme-gold-text)] mb-1">
                     Available Items ({activeItemsCount}/{EQUIP_ITEMS.length})
                   </div>
-                  <p className="text-xs text-[#CFE2DA] leading-relaxed">
+                  <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
                     Toggle every individual toy, restraint, and prop once
                     (auto-saved).
                   </p>
@@ -653,27 +667,27 @@ export const SetupView: React.FC<SetupViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('comfort_a')}
-                  className="text-left p-4 rounded-xl bg-[#0C2A21] border border-[#60A5FA]/35 hover:border-[#60A5FA] transition-colors"
+                  className="text-left p-4 rounded-xl bg-[var(--theme-card-bg)] border border-[#60A5FA]/45 hover:border-[#3B82F6] transition-colors"
                 >
-                  <div className="text-xs font-semibold text-[#93C5FD] mb-1">
+                  <div className="text-xs font-semibold text-[var(--theme-sky-text)] mb-1">
                     {nameA}&apos;s Comfort · Tier{' '}
                     {syncedLimits.partnerComfort[0].maxIntensity}
                   </div>
-                  <p className="text-xs text-[#CFE2DA] leading-relaxed">
-                    Customize themes and sub-activities {nameA} enjoys.
+                  <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
+                    Customize room match themes and activities {nameA} enjoys.
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('comfort_b')}
-                  className="text-left p-4 rounded-xl bg-[#0C2A21] border border-[#F472B6]/35 hover:border-[#F472B6] transition-colors"
+                  className="text-left p-4 rounded-xl bg-[var(--theme-card-bg)] border border-[#F472B6]/45 hover:border-[#EC4899] transition-colors"
                 >
-                  <div className="text-xs font-semibold text-[#F9A8D4] mb-1">
+                  <div className="text-xs font-semibold text-[var(--theme-pink-text)] mb-1">
                     {nameB}&apos;s Comfort · Tier{' '}
                     {syncedLimits.partnerComfort[1].maxIntensity}
                   </div>
-                  <p className="text-xs text-[#CFE2DA] leading-relaxed">
-                    Customize themes and sub-activities {nameB} enjoys.
+                  <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
+                    Customize room match themes and activities {nameB} enjoys.
                   </p>
                 </button>
               </div>
@@ -710,6 +724,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
 
           {activeTab === 'comfort_a' && (
             <PartnerComfortPanel
+              partnerIndex={0}
               partner={partnerA}
               otherPartner={partnerB}
               comfort={syncedLimits.partnerComfort[0]}
@@ -730,6 +745,15 @@ export const SetupView: React.FC<SetupViewProps> = ({
                     ...(syncedLimits.partnerComfort[1].scales ??
                       createDefaultScaleSettings()),
                   },
+                  preferredMatchCategory:
+                    syncedLimits.partnerComfort[1].preferredMatchCategory ??
+                    null,
+                  preferredSubThemeId:
+                    syncedLimits.partnerComfort[1].preferredSubThemeId ?? null,
+                  roomMatchPreferences: syncedLimits.partnerComfort[1]
+                    .roomMatchPreferences
+                    ? { ...syncedLimits.partnerComfort[1].roomMatchPreferences }
+                    : undefined,
                 })
               }
             />
@@ -737,6 +761,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
 
           {activeTab === 'comfort_b' && (
             <PartnerComfortPanel
+              partnerIndex={1}
               partner={partnerB}
               otherPartner={partnerA}
               comfort={syncedLimits.partnerComfort[1]}
@@ -757,21 +782,30 @@ export const SetupView: React.FC<SetupViewProps> = ({
                     ...(syncedLimits.partnerComfort[0].scales ??
                       createDefaultScaleSettings()),
                   },
+                  preferredMatchCategory:
+                    syncedLimits.partnerComfort[0].preferredMatchCategory ??
+                    null,
+                  preferredSubThemeId:
+                    syncedLimits.partnerComfort[0].preferredSubThemeId ?? null,
+                  roomMatchPreferences: syncedLimits.partnerComfort[0]
+                    .roomMatchPreferences
+                    ? { ...syncedLimits.partnerComfort[0].roomMatchPreferences }
+                    : undefined,
                 })
               }
             />
           )}
 
           {(activeTab === 'comfort_a' || activeTab === 'comfort_b') && (
-            <div className="border-t border-white/12 pt-5">
+            <div className="border-t border-[var(--theme-divider)] pt-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-[#CFE2DA]">
+                <span className="text-xs text-[var(--theme-text-muted)]">
                   Want to block or inspect specific individual cards?
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowCardInspector((v) => !v)}
-                  className="text-xs font-semibold text-[#F4C653] hover:underline text-left"
+                  className="text-xs font-semibold text-[var(--theme-accent-text)] hover:underline text-left"
                 >
                   {showCardInspector
                     ? 'Hide Card Inspector'
@@ -780,15 +814,15 @@ export const SetupView: React.FC<SetupViewProps> = ({
               </div>
 
               {showCardInspector && (
-                <div className="mt-4 p-4 rounded-xl felt-inset border border-white/15">
+                <div className="mt-4 p-4 rounded-xl felt-inset border border-[var(--theme-border)]">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <span className="text-xs font-medium text-[#E4ECE8]">
+                    <span className="text-xs font-medium text-[var(--theme-text-muted)]">
                       Showing{' '}
-                      <span className="font-mono-tabular text-[#FDF8F0]">
+                      <span className="font-mono-tabular text-[var(--theme-text)] font-semibold">
                         {Math.min(inspectorLimit, inspectableCards.length)}
                       </span>{' '}
                       of{' '}
-                      <span className="font-mono-tabular text-[#FDF8F0]">
+                      <span className="font-mono-tabular text-[var(--theme-text)] font-semibold">
                         {inspectableCards.length}
                       </span>{' '}
                       cards
@@ -802,7 +836,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           );
                           setInspectorLimit(30);
                         }}
-                        className="px-2.5 py-1.5 rounded-md bg-[#09211A] border border-white/20 text-xs text-[#FDF8F0]"
+                        className="px-2.5 py-1.5 rounded-md bg-[var(--theme-input-bg)] border border-[var(--theme-border)] text-xs text-[var(--theme-text)]"
                       >
                         <option value="all">All Categories</option>
                         {MAIN_CATEGORIES.filter(
@@ -824,7 +858,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           );
                           setInspectorLimit(30);
                         }}
-                        className="px-2.5 py-1.5 rounded-md bg-[#09211A] border border-white/20 text-xs text-[#FDF8F0]"
+                        className="px-2.5 py-1.5 rounded-md bg-[var(--theme-input-bg)] border border-[var(--theme-border)] text-xs text-[var(--theme-text)]"
                       >
                         <option value="all">All Allowed Tiers</option>
                         {INTENSITY_TIERS.filter(
@@ -843,12 +877,12 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           setInspectorLimit(30);
                         }}
                         placeholder="Search text..."
-                        className="px-3 py-1.5 rounded-md bg-[#09211A] border border-white/20 text-xs text-[#FDF8F0] focus:outline-none focus:border-[#F4C653]"
+                        className="px-3 py-1.5 rounded-md bg-[var(--theme-input-bg)] border border-[var(--theme-border)] text-xs text-[var(--theme-text)] focus:outline-none focus:border-[#F4C653]"
                       />
                     </div>
                   </div>
 
-                  <div className="max-h-72 overflow-y-auto divide-y divide-white/10 pr-1">
+                  <div className="max-h-72 overflow-y-auto divide-y divide-[var(--theme-divider)] pr-1">
                     {inspectableCards.slice(0, inspectorLimit).map((card) => {
                       const isBlocked = syncedLimits.blockedCardIds.includes(
                         card.id
@@ -859,14 +893,14 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           className="py-2.5 flex items-start justify-between gap-4"
                         >
                           <div className="min-w-0">
-                            <div className="text-sm font-medium text-[#FDF8F0]">
+                            <div className="text-sm font-medium text-[var(--theme-text)]">
                               {card.title}{' '}
-                              <span className="text-xs text-[#A8C4BA] font-normal">
+                              <span className="text-xs text-[var(--theme-text-soft)] font-normal">
                                 · {getCategoryLabel(card.category)} · Tier{' '}
                                 {card.intensity}
                               </span>
                             </div>
-                            <p className="text-xs text-[#CFE2DA] line-clamp-2 mt-0.5">
+                            <p className="text-xs text-[var(--theme-text-muted)] line-clamp-2 mt-0.5">
                               {personalizePrompt(
                                 card.prompt,
                                 activeTab === 'comfort_a' ? partnerB : partnerA,
@@ -880,8 +914,8 @@ export const SetupView: React.FC<SetupViewProps> = ({
                             onClick={() => toggleBlockedCard(card.id)}
                             className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                               isBlocked
-                                ? 'bg-[#E11D48]/25 text-[#FDA4AF] border border-[#FB7185]/50'
-                                : 'bg-white/12 text-[#FDF8F0] hover:bg-white/20'
+                                ? 'bg-[#E11D48]/20 text-[var(--theme-rose-text)] border border-[#FB7185]/60'
+                                : 'bg-[var(--theme-btn-muted-bg)] text-[var(--theme-text)] hover:bg-[var(--theme-btn-muted-hover)]'
                             }`}
                           >
                             {isBlocked ? 'Blocked' : 'Allowed'}
@@ -894,7 +928,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setInspectorLimit((n) => n + 30)}
-                          className="px-4 py-1.5 rounded-md bg-white/12 hover:bg-white/20 text-xs font-medium text-[#FDF8F0]"
+                          className="px-4 py-1.5 rounded-md bg-[var(--theme-btn-muted-bg)] hover:bg-[var(--theme-btn-muted-hover)] text-xs font-medium text-[var(--theme-text)]"
                         >
                           Show 30 More (
                           {inspectableCards.length - inspectorLimit} remaining)
@@ -909,10 +943,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
         </div>
 
         {/* Bottom Launch Bar */}
-        <div className="border-t border-[#F4C653]/25 px-5 sm:px-8 py-4 bg-[#211311] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="text-xs text-[#D6C7BD]">
+        <div className="border-t border-[var(--theme-border)] px-5 sm:px-8 py-4 bg-[var(--theme-tab-bar-bg)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="text-xs text-[var(--theme-text-muted)]">
             {allowedCardsCount < 5 ? (
-              <span className="text-[#FDBA74]">
+              <span className="text-[var(--theme-copper-text)] font-semibold">
                 Enable at least 5 cards for full room variety (currently{' '}
                 {allowedCardsCount}).
               </span>

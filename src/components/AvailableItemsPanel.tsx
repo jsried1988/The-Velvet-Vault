@@ -20,13 +20,13 @@ const EQUIP_GROUPS: EquipGroup[] = [
 ];
 
 const GROUP_ACCENTS: Record<EquipGroup, string> = {
-  'Clothing & Attire': 'text-[#FDE68A]',
-  'Room & Furniture': 'text-[#F4C653]',
-  'Restraints & Bondage': 'text-[#F0ABFC]',
-  'Sensory, Temperature & Kitchen': 'text-[#7DD3FC]',
-  'Impact & Clamps': 'text-[#FDA4AF]',
-  'Vibrators, Toys & Lubricants': 'text-[#6EE7B7]',
-  'Diapers & ABDL Gear': 'text-[#93C5FD]',
+  'Clothing & Attire': 'text-[var(--theme-gold-text)]',
+  'Room & Furniture': 'text-[var(--theme-accent-text)]',
+  'Restraints & Bondage': 'text-[var(--theme-violet-text)]',
+  'Sensory, Temperature & Kitchen': 'text-[var(--theme-sky-text)]',
+  'Impact & Clamps': 'text-[var(--theme-rose-text)]',
+  'Vibrators, Toys & Lubricants': 'text-[var(--theme-copper-text)]',
+  'Diapers & ABDL Gear': 'text-[var(--theme-sky-text)]',
 };
 
 export const AvailableItemsPanel: React.FC<AvailableItemsPanelProps> = ({
@@ -96,11 +96,11 @@ export const AvailableItemsPanel: React.FC<AvailableItemsPanelProps> = ({
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-semibold text-[#FDF8F0]">
+          <h2 className="font-display text-xl font-semibold text-[var(--theme-heading)]">
             Available Items &amp; Props ({enabledCount} / {EQUIP_ITEMS.length}{' '}
             active)
           </h2>
-          <p className="text-xs text-[#CFE2DA] mt-1">
+          <p className="text-xs text-[var(--theme-text-muted)] mt-1">
             {persistentHint
               ? 'Saved automatically to this device — set your available toys, restraints, kitchen items, and room props once and they stay saved every time you open the app.'
               : 'Every single item is toggled individually. Cards needing any unchecked item are excluded.'}
@@ -110,21 +110,21 @@ export const AvailableItemsPanel: React.FC<AvailableItemsPanelProps> = ({
           <button
             type="button"
             onClick={setHouseholdOnlyEquipment}
-            className="px-3 py-1.5 rounded-lg bg-[#0C2A21] border border-white/15 hover:border-[#F4C653]/50 text-xs font-medium text-[#FDF8F0] transition-colors whitespace-nowrap shrink-0"
+            className="px-3 py-1.5 rounded-lg bg-[var(--theme-card-bg)] border border-[var(--theme-border)] hover:border-[#F4C653] text-xs font-medium text-[var(--theme-text)] transition-colors whitespace-nowrap shrink-0"
           >
             Household Basics Only
           </button>
           <button
             type="button"
             onClick={enableAllEquipment}
-            className="px-3 py-1.5 rounded-lg bg-[#124234] border border-[#34D399]/50 hover:bg-[#165341] text-xs font-semibold text-[#6EE7B7] transition-colors whitespace-nowrap shrink-0"
+            className="px-3 py-1.5 rounded-lg bg-[var(--theme-card-active-bg)] border border-[#FB923C]/60 hover:border-[#FB923C] text-xs font-semibold text-[var(--theme-copper-text)] transition-colors whitespace-nowrap shrink-0"
           >
             Enable All
           </button>
           <button
             type="button"
             onClick={clearAllEquipment}
-            className="px-3 py-1.5 rounded-lg bg-[#0C2A21] border border-white/15 hover:border-white/30 text-xs font-medium text-[#A8C4BA] transition-colors whitespace-nowrap shrink-0"
+            className="px-3 py-1.5 rounded-lg bg-[var(--theme-card-bg)] border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)] text-xs font-medium text-[var(--theme-text-soft)] transition-colors whitespace-nowrap shrink-0"
           >
             Clear All
           </button>
@@ -142,19 +142,19 @@ export const AvailableItemsPanel: React.FC<AvailableItemsPanelProps> = ({
           return (
             <div
               key={group}
-              className="rounded-xl felt-inset border border-white/15 p-4"
+              className="rounded-xl felt-inset border border-[var(--theme-border)] p-4"
             >
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className={`text-xs font-semibold ${GROUP_ACCENTS[group]}`}>
                   {group}{' '}
-                  <span className="font-mono-tabular text-[#A8C4BA] font-normal">
+                  <span className="font-mono-tabular text-[var(--theme-text-soft)] font-normal">
                     ({groupOnCount}/{items.length})
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setGroupAll(group, !allGroupOn)}
-                  className="text-[11px] font-medium text-[#CFE2DA] hover:text-[#F4C653] underline underline-offset-2 whitespace-nowrap shrink-0"
+                  className="text-[11px] font-medium text-[var(--theme-text-muted)] hover:text-[var(--theme-accent-text)] underline underline-offset-2 whitespace-nowrap shrink-0"
                 >
                   {allGroupOn ? 'Turn Group Off' : 'Turn Group On'}
                 </button>
@@ -171,8 +171,8 @@ export const AvailableItemsPanel: React.FC<AvailableItemsPanelProps> = ({
                       onClick={() => toggleEquipItem(item.id)}
                       className={`text-left p-3 rounded-xl border transition-colors ${
                         on
-                          ? 'bg-[#124234] border-[#34D399]/55 text-[#FDF8F0]'
-                          : 'bg-[#081C16] border-white/10 text-[#89A69B] hover:border-white/25'
+                          ? 'bg-[var(--theme-card-active-bg)] border-[#FB923C]/70 text-[var(--theme-text)] shadow-sm'
+                          : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-soft)] hover:border-[var(--theme-border-strong)]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-0.5">
@@ -181,7 +181,9 @@ export const AvailableItemsPanel: React.FC<AvailableItemsPanelProps> = ({
                         </span>
                         <span
                           className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${
-                            on ? 'text-[#6EE7B7]' : 'text-[#89A69B]'
+                            on
+                              ? 'text-[var(--theme-copper-text)]'
+                              : 'text-[var(--theme-text-soft)]'
                           }`}
                         >
                           {on

@@ -596,15 +596,43 @@ export const IMPACT_SCALE_LABELS: Record<ScaleLevel, { short: string; detail: st
   5: { short: 'Intense', detail: '~30–35 strikes' },
 };
 
+export function createDefaultRoomMatchPreferences(
+  enabledCategories: Record<CategoryId, boolean>,
+  partnerIndex: 0 | 1 = 0
+): Record<IntensityTier, CategoryId | null> {
+  const orderedOrder: CategoryId[] =
+    partnerIndex === 0
+      ? ['connection', 'sensation', 'oral', 'penetrative', 'verbal_dirty', 'bondage', 'toys', 'roleplay', 'power_commands', 'impact', 'anal', 'abdl']
+      : ['sensation', 'verbal_dirty', 'connection', 'oral', 'penetrative', 'roleplay', 'bondage', 'toys', 'impact', 'power_commands', 'anal', 'abdl'];
+
+  const enabledList = orderedOrder.filter((id) => Boolean(enabledCategories[id]));
+  const pickAt = (idx: number): CategoryId | null =>
+    enabledList.length > 0 ? enabledList[idx % enabledList.length] : null;
+
+  return {
+    1: pickAt(0),
+    2: pickAt(1),
+    3: pickAt(2),
+    4: pickAt(3),
+  };
+}
+
 export function createDefaultPartnerComfort(
   defaultCategories: Record<CategoryId, boolean>,
-  maxIntensity: IntensityTier = 3
+  maxIntensity: IntensityTier = 3,
+  partnerIndex: 0 | 1 = 0
 ): PartnerComfortProfile {
   return {
     maxIntensity,
     enabledCategories: { ...defaultCategories },
     enabledSubThemes: createDefaultEnabledSubThemes(),
     scales: createDefaultScaleSettings(),
+    preferredMatchCategory: null,
+    preferredSubThemeId: null,
+    roomMatchPreferences: createDefaultRoomMatchPreferences(
+      defaultCategories,
+      partnerIndex
+    ),
   };
 }
 

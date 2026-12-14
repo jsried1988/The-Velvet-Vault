@@ -14,6 +14,7 @@ import {
 import {
   filterAllowedPlayableCards,
   getCategoryLabel,
+  hasRequiredItemsAvailable,
   syncLimitsSummary,
 } from '../utils/engine';
 import { personalizePrompt } from '../utils/personalize';
@@ -87,9 +88,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
       if (c.category === 'aftercare') return false;
       if (!syncedDraft.enabledCategories[c.category]) return false;
       if (c.intensity > syncedDraft.maxIntensity) return false;
-      if (
-        c.requiredItems?.some((id) => syncedDraft.availableItems[id] === false)
-      ) {
+      if (!hasRequiredItemsAvailable(c, syncedDraft.availableItems)) {
         return false;
       }
       if (filterCat !== 'all' && c.category !== filterCat) return false;
@@ -118,12 +117,12 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
 
   return (
     <main className="w-full max-w-[1180px] mx-auto px-3 sm:px-6 py-6 sm:py-8 flex flex-col gap-6 overflow-x-hidden">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F4C653]/25 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--theme-border)] pb-5">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#FDF8F0] mb-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--theme-heading)] mb-1">
             Mid-Session Limits &amp; Gear
           </h1>
-          <p className="text-xs sm:text-sm text-[#CFE2DA]">
+          <p className="text-xs sm:text-sm text-[var(--theme-text-muted)]">
             Adjust either partner&apos;s comfort boundaries or available gear at
             any moment. Disabling an activity or prop immediately removes
             matching cards.
@@ -148,24 +147,24 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
       </div>
 
       {savedNotice && (
-        <div className="rounded-xl bg-[#124234] border border-[#34D399]/60 px-4 py-3 text-sm text-[#D1FAE5]">
+        <div className="rounded-xl bg-[var(--theme-card-active-bg)] border border-[#FB923C]/65 px-4 py-3 text-sm text-[var(--theme-text)]">
           Limits updated. Upcoming card deals, future rooms, and saved gear are
           synchronized.
         </div>
       )}
 
-      {/* Mahogany & Emerald Tabbed Folio */}
-      <div className="w-full min-w-0 rounded-2xl game-board-panel border-2 border-[#F4C653]/35 flex flex-col overflow-hidden">
+      {/* Adaptive Tabbed Folio */}
+      <div className="w-full min-w-0 rounded-2xl game-board-panel border-2 border-[var(--theme-border)] flex flex-col overflow-hidden">
         <div
           role="tablist"
           aria-label="Mid-session limit tabs"
-          className="flex flex-wrap items-center gap-1.5 sm:gap-1 border-b border-[#F4C653]/25 px-3 sm:px-6 py-2.5 sm:pt-3 sm:pb-0 bg-[#211311]"
+          className="flex flex-wrap items-center gap-1.5 sm:gap-1 border-b border-[var(--theme-border)] px-3 sm:px-6 py-2.5 sm:pt-3 sm:pb-0 bg-[var(--theme-tab-bar-bg)]"
         >
           {[
             { id: 'comfort_a' as const, label: `${nameA}’s Comfort`, dot: 'bg-[#3B82F6]' },
             { id: 'comfort_b' as const, label: `${nameB}’s Comfort`, dot: 'bg-[#EC4899]' },
             { id: 'items' as const, label: 'Available Items', dot: 'bg-[#F4C653]' },
-            { id: 'finale' as const, label: 'Finale Objective', dot: 'bg-[#34D399]' },
+            { id: 'finale' as const, label: 'Finale Objective', dot: 'bg-[#FB923C]' },
             {
               id: 'cards' as const,
               label: `Individual Cards (${draft.blockedCardIds.length} blocked)`,
@@ -182,8 +181,8 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3 sm:px-3.5 py-2 sm:py-3 text-xs sm:text-sm font-semibold rounded-lg sm:rounded-none sm:border-b-2 transition-colors inline-flex items-center gap-2 ${
                   active
-                    ? 'bg-[#36221E] sm:bg-transparent sm:border-[#F4C653] text-[#FDF8F0] ring-1 ring-[#F4C653]/60 sm:ring-0'
-                    : 'border-transparent text-[#C7B6AC] hover:text-[#FDF8F0]'
+                    ? 'bg-[var(--theme-card-active-bg)] sm:bg-transparent sm:border-[#F4C653] text-[var(--theme-heading)] ring-1 ring-[#F4C653]/60 sm:ring-0'
+                    : 'border-transparent text-[var(--theme-text-muted)] hover:text-[var(--theme-heading)]'
                 }`}
               >
                 <span className={`w-2 h-2 rounded-full ${tab.dot} shrink-0`} />
@@ -196,6 +195,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
         <div className="p-4 sm:p-7 min-w-0">
           {activeTab === 'comfort_a' && (
             <PartnerComfortPanel
+              partnerIndex={0}
               partner={partners[0]}
               otherPartner={partners[1]}
               comfort={syncedDraft.partnerComfort[0]}
@@ -216,6 +216,15 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     ...(syncedDraft.partnerComfort[1].scales ??
                       createDefaultScaleSettings()),
                   },
+                  preferredMatchCategory:
+                    syncedDraft.partnerComfort[1].preferredMatchCategory ??
+                    null,
+                  preferredSubThemeId:
+                    syncedDraft.partnerComfort[1].preferredSubThemeId ?? null,
+                  roomMatchPreferences: syncedDraft.partnerComfort[1]
+                    .roomMatchPreferences
+                    ? { ...syncedDraft.partnerComfort[1].roomMatchPreferences }
+                    : undefined,
                 })
               }
             />
@@ -223,6 +232,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
 
           {activeTab === 'comfort_b' && (
             <PartnerComfortPanel
+              partnerIndex={1}
               partner={partners[1]}
               otherPartner={partners[0]}
               comfort={syncedDraft.partnerComfort[1]}
@@ -243,6 +253,15 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     ...(syncedDraft.partnerComfort[0].scales ??
                       createDefaultScaleSettings()),
                   },
+                  preferredMatchCategory:
+                    syncedDraft.partnerComfort[0].preferredMatchCategory ??
+                    null,
+                  preferredSubThemeId:
+                    syncedDraft.partnerComfort[0].preferredSubThemeId ?? null,
+                  roomMatchPreferences: syncedDraft.partnerComfort[0]
+                    .roomMatchPreferences
+                    ? { ...syncedDraft.partnerComfort[0].roomMatchPreferences }
+                    : undefined,
                 })
               }
             />
@@ -261,10 +280,10 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
           {activeTab === 'finale' && (
             <div className="flex flex-col gap-5">
               <div>
-                <h2 className="font-display text-xl font-semibold text-[#FDF8F0] mb-1">
+                <h2 className="font-display text-xl font-semibold text-[var(--theme-heading)] mb-1">
                   Final Cooperative Objective
                 </h2>
-                <p className="text-xs text-[#CFE2DA]">
+                <p className="text-xs text-[var(--theme-text-muted)]">
                   Choose how the finale is selected once you crack the Inner
                   Vault.
                 </p>
@@ -288,8 +307,8 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       }}
                       className={`text-left p-4 rounded-xl border-2 transition-all ${
                         active
-                          ? 'bg-[#174638] border-[#F4C653] text-[#FDF8F0] shadow-md'
-                          : 'bg-[#0C2A21] border-white/15 text-[#CFE2DA] hover:border-white/35'
+                          ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653] text-[var(--theme-text)] shadow-md'
+                          : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)]'
                       }`}
                     >
                       <div className="text-sm font-semibold mb-1">
@@ -309,10 +328,10 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
-                  <h2 className="font-display text-xl font-semibold text-[#FDF8F0]">
+                  <h2 className="font-display text-xl font-semibold text-[var(--theme-heading)]">
                     Individual Card Filter
                   </h2>
-                  <p className="text-xs text-[#CFE2DA]">
+                  <p className="text-xs text-[var(--theme-text-muted)]">
                     Showing {Math.min(visibleLimit, filteredCards.length)} of{' '}
                     {filteredCards.length} allowed cards (
                     {draft.blockedCardIds.length} blocked).
@@ -325,7 +344,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       setFilterCat(e.target.value as CategoryId | 'all');
                       setVisibleLimit(30);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-[#09211A] border border-white/20 text-xs text-[#FDF8F0]"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] text-xs text-[var(--theme-text)]"
                   >
                     <option value="all">All Allowed Categories</option>
                     {MAIN_CATEGORIES.filter(
@@ -344,11 +363,11 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       setVisibleLimit(30);
                     }}
                     placeholder="Search card titles..."
-                    className="px-3 py-1.5 rounded-lg bg-[#09211A] border border-white/20 text-xs text-[#FDF8F0] focus:outline-none focus:border-[#F4C653]"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] text-xs text-[var(--theme-text)] focus:outline-none focus:border-[#F4C653]"
                   />
                 </div>
               </div>
-              <div className="max-h-96 overflow-y-auto rounded-xl felt-inset border border-white/12 px-4 divide-y divide-white/10">
+              <div className="max-h-96 overflow-y-auto rounded-xl felt-inset border border-[var(--theme-border)] px-4 divide-y divide-[var(--theme-divider)]">
                 {filteredCards.slice(0, visibleLimit).map((c) => {
                   const blocked = draft.blockedCardIds.includes(c.id);
                   return (
@@ -357,14 +376,14 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                       className="py-3 flex items-start justify-between gap-4"
                     >
                       <div>
-                        <div className="text-sm font-semibold text-[#FDF8F0]">
+                        <div className="text-sm font-semibold text-[var(--theme-text)]">
                           {c.title}{' '}
-                          <span className="text-xs font-normal text-[#A8C4BA]">
+                          <span className="text-xs font-normal text-[var(--theme-text-soft)]">
                             · {getCategoryLabel(c.category)} · Tier{' '}
                             {c.intensity}
                           </span>
                         </div>
-                        <p className="text-xs text-[#CFE2DA] mt-0.5">
+                        <p className="text-xs text-[var(--theme-text-muted)] mt-0.5">
                           {personalizePrompt(
                             c.prompt,
                             partners[0],
@@ -378,8 +397,8 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                         onClick={() => toggleBlockCard(c.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                           blocked
-                            ? 'bg-[#E11D48]/25 text-[#FDA4AF] border border-[#FB7185]/50'
-                            : 'bg-white/12 text-[#FDF8F0] hover:bg-white/20'
+                            ? 'bg-[#E11D48]/20 text-[var(--theme-rose-text)] border border-[#FB7185]/60'
+                            : 'bg-[var(--theme-btn-muted-bg)] text-[var(--theme-text)] hover:bg-[var(--theme-btn-muted-hover)]'
                         }`}
                       >
                         {blocked ? 'Blocked' : 'Allowed'}
@@ -392,7 +411,7 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setVisibleLimit((n) => n + 30)}
-                      className="px-4 py-1.5 rounded-lg bg-white/12 hover:bg-white/20 text-xs font-medium text-[#FDF8F0]"
+                      className="px-4 py-1.5 rounded-lg bg-[var(--theme-btn-muted-bg)] hover:bg-[var(--theme-btn-muted-hover)] text-xs font-medium text-[var(--theme-text)]"
                     >
                       Show 30 More ({filteredCards.length - visibleLimit}{' '}
                       remaining)

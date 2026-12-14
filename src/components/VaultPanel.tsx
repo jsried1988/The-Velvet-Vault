@@ -9,6 +9,7 @@ import { GameSession } from '../types/game';
 import { CATEGORY_VISUALS } from '../utils/cardArt';
 import {
   BANK_MIN_KEYS,
+  BIG_HAUL_BONUS_KEYS,
   BIG_HAUL_THRESHOLD,
   getStreakBonusKeys,
   VAULT_RELIC_BY_ID,
@@ -49,7 +50,9 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
     : BIG_HAUL_THRESHOLD;
   const isBigHaul = potTotal >= bigHaulThreshold;
   const bankTotalWithBonus =
-    vault.unbankedKeys > 0 ? potTotal + (isBigHaul ? 2 : 0) : 0;
+    vault.unbankedKeys > 0
+      ? potTotal + (isBigHaul ? BIG_HAUL_BONUS_KEYS : 0)
+      : 0;
   const wouldCrackDoor =
     leadProg.keys + bankTotalWithBonus >= currentRoom.lockTarget;
   const canBank =
@@ -76,7 +79,7 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
   return (
     <section
       aria-label="Velvet Vault Game Board and Lock Status"
-      className="relative rounded-2xl game-board-panel border-2 border-[#E5B85C]/45 overflow-hidden"
+      className="relative rounded-2xl game-board-panel border-2 border-[var(--theme-border-strong)] overflow-hidden"
     >
       <div className="p-4 sm:p-6 flex flex-col gap-5">
         {/* Top Treasure Board: Room Artwork Card + Tumbler Pin Lock + Pouch Chips */}
@@ -89,36 +92,36 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
               referrerPolicy="no-referrer"
               className={`absolute inset-0 w-full h-full object-cover ${currentRoomTheme.objectPos}`}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#081F18] via-[#0B261E]/75 to-black/25 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#1A0D12] via-[#261218]/75 to-black/25 pointer-events-none" />
             <div className="relative z-10">
               <div className="text-xs font-semibold text-[#F4C653] mb-0.5">
-                Stage {currentRoom.stage} of 4 · Bonus Theme: {currentRoom.bonusTag}
+                Stage {currentRoom.stage} of 4 · Gate Toll: {currentRoom.lockTarget} Keys
               </div>
               <h2 className="font-display text-2xl font-semibold text-[#FDF8F0] leading-tight">
                 {currentRoom.name}
               </h2>
-              <p className="text-xs text-[#E4ECE8] mt-1 leading-snug">
+              <p className="text-xs text-[#F3E6DA] mt-1 leading-snug">
                 {currentRoom.flavor}
               </p>
             </div>
           </div>
 
           {/* Brass Tumbler Pin Array, Streak Ladder, & Colored Pouch Chips (5 cols) */}
-          <div className="lg:col-span-5 rounded-xl felt-inset border border-[#F4C653]/30 p-4 flex flex-col justify-between gap-3">
+          <div className="lg:col-span-5 rounded-xl felt-inset border border-[var(--theme-border-strong)] p-4 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[#FDF8F0] inline-flex items-center gap-1.5">
-                <KeyRound className="w-4 h-4 text-[#F4C653]" />
+              <span className="font-semibold text-[var(--theme-heading)] inline-flex items-center gap-1.5">
+                <KeyRound className="w-4 h-4 text-[var(--theme-gold-text)]" />
                 Vault Tumblers:{' '}
-                <span className="font-mono-tabular text-[#F4C653] text-sm">
+                <span className="font-mono-tabular text-[var(--theme-gold-text)] text-sm">
                   {leadProg.keys} / {currentRoom.lockTarget}
                 </span>
               </span>
               {bankTotalWithBonus > 0 ? (
-                <span className="font-mono-tabular text-[#5EEAD4] font-semibold">
+                <span className="font-mono-tabular text-[var(--theme-copper-text)] font-semibold">
                   +{bankTotalWithBonus} if banked
                 </span>
               ) : (
-                <span className="text-xs text-[#B9D1C7]">
+                <span className="text-xs text-[var(--theme-text-muted)]">
                   Hold Pot: {potTotal} Keys
                 </span>
               )}
@@ -141,8 +144,8 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
                       isLocked
                         ? 'bg-gradient-to-b from-[#FFE58F] to-[#D99B26] shadow-[0_0_10px_rgba(244,198,83,0.5)]'
                         : isPending
-                        ? 'bg-[#34D399]/35 border border-[#5EEAD4]'
-                        : 'bg-[#081F18] border border-white/15'
+                        ? 'bg-[#FB923C]/45 border border-[#EA580C]'
+                        : 'bg-[var(--theme-card-bg)] border border-[var(--theme-border)]'
                     }`}
                   />
                 );
@@ -150,9 +153,9 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
             </div>
 
             {/* Streak Bonus Ladder + Alarm Lamps */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/10 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--theme-divider)] text-[11px]">
               <div className="flex items-center gap-1.5">
-                <span className="text-[#B9D1C7]">Streak:</span>
+                <span className="text-[var(--theme-text-muted)]">Streak:</span>
                 {STREAK_LADDER.map((tier) => {
                   const reached = vault.streakSteps >= tier.step;
                   const isCurrent =
@@ -166,8 +169,8 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
                         isCurrent
                           ? 'bg-[#F4C653] text-[#231412] font-bold shadow-sm'
                           : reached
-                          ? 'bg-[#F4C653]/30 text-[#FDE68A]'
-                          : 'bg-white/8 text-[#8BA89E]'
+                          ? 'bg-[var(--theme-card-active-bg)] text-[var(--theme-gold-text)] border border-[var(--theme-border-strong)]'
+                          : 'bg-[var(--theme-btn-muted-bg)] text-[var(--theme-text-soft)]'
                       }`}
                     >
                       +{tier.bonus}
@@ -177,7 +180,7 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-[#B9D1C7]">Alarms:</span>
+                <span className="text-[var(--theme-text-muted)]">Alarms:</span>
                 <div className="flex items-center gap-1.5">
                   {Array.from({ length: currentRoom.alarmLimit }, (_, i) => {
                     const lit = i < vault.alarmsInStreak;
@@ -187,7 +190,7 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
                         className={`w-3.5 h-3.5 rounded-full border transition-all ${
                           lit
                             ? 'bg-[#F43F5E] border-[#FFE4E6] shadow-[0_0_12px_rgba(244,63,94,0.85)]'
-                            : 'bg-[#081F18] border-white/25'
+                            : 'bg-[var(--theme-card-bg)] border-[var(--theme-border-strong)]'
                         }`}
                       />
                     );
@@ -196,8 +199,8 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
                 <span
                   className={`font-mono-tabular font-semibold ${
                     vault.alarmsInStreak > 0
-                      ? 'text-[#FDA4AF]'
-                      : 'text-[#D1E5DD]'
+                      ? 'text-[var(--theme-rose-text)]'
+                      : 'text-[var(--theme-text-muted)]'
                   }`}
                 >
                   {vault.alarmsInStreak}/{currentRoom.alarmLimit}
@@ -206,14 +209,14 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
             </div>
 
             {/* Colorful Visual Pouch Token Tray */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-white/10">
-              <span className="text-[#D1E5DD]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-[var(--theme-divider)]">
+              <span className="text-[var(--theme-text-muted)]">
                 Pot:{' '}
-                <strong className="font-mono-tabular text-[#F4C653]">
+                <strong className="font-mono-tabular text-[var(--theme-gold-text)]">
                   {vault.unbankedKeys} + {streakBonus} = {potTotal}
                 </strong>
               </span>
-              <div className="flex items-center gap-2 font-mono-tabular text-[#FDF8F0]">
+              <div className="flex items-center gap-2 font-mono-tabular text-[var(--theme-text)]">
                 <span title="Key Surge tokens in pouch" className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#F4C653]" />
                   {keySurgeCount}
@@ -223,7 +226,7 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
                   {sparkCount}
                 </span>
                 <span title="Calm Breath tokens in pouch" className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#34D399]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#F472B6]" />
                   {breathCount}
                 </span>
                 <span title="Trap Wire tokens in pouch" className="inline-flex items-center gap-1">
@@ -245,9 +248,9 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
                 type="button"
                 disabled={leadProg.peekUsedInRoom}
                 onClick={onPeekToken}
-                className="px-4 py-2.5 rounded-xl bg-[#1A3B31] border border-[#F4C653]/45 hover:border-[#F4C653] disabled:opacity-45 text-xs font-semibold text-[#FDF8F0] inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                className="px-4 py-2.5 rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] disabled:opacity-45 text-xs font-semibold text-[var(--theme-text)] inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
               >
-                <Eye className="w-4 h-4 text-[#F4C653]" />
+                <Eye className="w-4 h-4 text-[var(--theme-gold-text)]" />
                 {leadProg.peekUsedInRoom ? 'Peeked This Room' : 'Peek Next Token'}
               </button>
             )}
@@ -260,8 +263,8 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
                   canBank
                     ? isBigHaul
                       ? 'bg-gradient-to-r from-[#E5A93B] to-[#F4C653] hover:from-[#D19528] hover:to-[#E5B842] text-[#231412] shadow-[0_10px_24px_-8px_rgba(244,198,83,0.7)]'
-                      : 'bg-[#1D473A] border border-[#F4C653]/70 hover:bg-[#255949] text-[#FDF8F0]'
-                    : 'bg-[#102B23] text-[#85A69A] border border-white/15 cursor-not-allowed'
+                      : 'bg-[var(--theme-card-active-bg)] border border-[#F4C653]/70 hover:border-[#F4C653] text-[var(--theme-text)]'
+                    : 'bg-[var(--theme-btn-muted-bg)] text-[var(--theme-text-soft)] border border-[var(--theme-border)] cursor-not-allowed'
                 }`}
               >
                 {canBank
@@ -271,12 +274,12 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
                   : `Need ${BANK_MIN_KEYS}+ Pot Keys to Bank`}
               </button>
             ) : (
-              <div className="rounded-xl felt-inset border border-white/10 px-4 py-3 text-center">
-                <div className="text-[11px] text-[#A8C4BA]">
+              <div className="rounded-xl felt-inset border border-[var(--theme-border)] px-4 py-3 text-center">
+                <div className="text-[11px] text-[var(--theme-text-muted)]">
                   Big Haul Bonus at {bigHaulThreshold}+ Pot Keys
                 </div>
-                <div className="text-xs font-semibold text-[#F4C653] mt-0.5">
-                  +2 Bonus Keys &amp; 0 Alarm Penalty
+                <div className="text-xs font-semibold text-[var(--theme-gold-text)] mt-0.5">
+                  +{BIG_HAUL_BONUS_KEYS} Bonus Keys &amp; 0 Alarm Penalty
                 </div>
               </div>
             )}
@@ -285,10 +288,12 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
 
         {/* Peeked Token Preview */}
         {vault.peekedToken && (
-          <div className="rounded-xl bg-[#271E17] border border-[#F4C653]/65 px-4 py-2.5 text-xs text-[#FDF8F0] flex items-center gap-2.5 shadow-md">
-            <Eye className="w-4 h-4 text-[#F4C653] shrink-0" />
+          <div className="rounded-xl bg-[var(--theme-card-active-bg)] border border-[var(--theme-border-strong)] px-4 py-2.5 text-xs text-[var(--theme-text)] flex items-center gap-2.5 shadow-md">
+            <Eye className="w-4 h-4 text-[var(--theme-gold-text)] shrink-0" />
             <span>
-              <strong className="text-[#F4C653]">Skeleton Key Peek:</strong>{' '}
+              <strong className="text-[var(--theme-gold-text)]">
+                Skeleton Key Peek:
+              </strong>{' '}
               Next token in pouch is{' '}
               <strong>{vault.peekedToken.label}</strong> —{' '}
               {vault.peekedToken.detail}
@@ -317,17 +322,23 @@ export const VaultPanel: React.FC<VaultPanelProps> = ({
 
         {/* Equipped Relics */}
         {leadProg.relics.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#CFE2DA] border-t border-white/12 pt-3">
-            <span className="font-semibold text-[#F4C653] inline-flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[var(--theme-text-muted)] border-t border-[var(--theme-divider)] pt-3">
+            <span className="font-semibold text-[var(--theme-gold-text)] inline-flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5" />
               Equipped Relics:
             </span>
             {leadProg.relics.map((id) => {
               const relic = VAULT_RELIC_BY_ID[id];
               return (
-                <span key={id} title={relic.description} className="text-[#FDF8F0]">
+                <span
+                  key={id}
+                  title={relic.description}
+                  className="text-[var(--theme-text)]"
+                >
                   {relic.name}{' '}
-                  <span className="text-[#A8C4BA]">— {relic.description}</span>
+                  <span className="text-[var(--theme-text-soft)]">
+                    — {relic.description}
+                  </span>
                 </span>
               );
             })}
