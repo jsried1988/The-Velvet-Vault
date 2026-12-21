@@ -211,10 +211,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
             <img
               src={
                 colorTheme === 'blush_plum'
-                  ? '/assets/aistudio/Gemini_Generated_Image_4hg5cg4hg5cg4hg5_940e3c37.jpeg'
+                  ? './assets/aistudio/Gemini_Generated_Image_4hg5cg4hg5cg4hg5_940e3c37.jpeg'
                   : colorTheme === 'cream_berry'
-                  ? '/assets/aistudio/Gemini_Generated_Image_yymq7nyymq7nyymq_4296983d.jpeg'
-                  : '/assets/aistudio/Gemini_Generated_Image_3fwpu03fwpu03fwp_81d25aa2.jpeg'
+                  ? './assets/aistudio/Gemini_Generated_Image_yymq7nyymq7nyymq_4296983d.jpeg'
+                  : './assets/aistudio/Gemini_Generated_Image_3fwpu03fwpu03fwp_81d25aa2.jpeg'
               }
               alt="Unlock four colorful rooms—and push your luck together. Pick tactical cards, shake the velvet pouch for keys and surprises, wager playful favors, and crack the Inner Vault tailored strictly to each partner's boundaries."
               referrerPolicy="no-referrer"

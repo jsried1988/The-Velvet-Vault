@@ -299,7 +299,7 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
       <main className="w-full max-w-[980px] mx-auto px-3 sm:px-6 py-4 sm:py-10 min-w-0">
         <div className="relative w-full rounded-2xl overflow-hidden game-board-panel border-2 border-[var(--theme-border-strong)] p-4 sm:p-10 text-center flex flex-col items-center gap-4 sm:gap-6 shadow-2xl min-w-0">
           <img
-            src="/src/assets/images/card_art_passion_1795711603901.jpg"
+            src="./src/assets/images/card_art_passion_1795711603901.jpg"
             alt="Crossed golden keys before the ruby Inner Vault door and emerald drapes"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover opacity-15 pointer-events-none select-none"
@@ -309,7 +309,7 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
           <div className="relative z-10 flex flex-col items-center gap-4 sm:gap-5 w-full min-w-0">
             <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 border-[#F4C653] shadow-[0_12px_32px_-6px_rgba(244,198,83,0.45)] shrink-0">
               <img
-                src="/src/assets/images/finale_objective_seal_1795551573103.jpg"
+                src="./src/assets/images/finale_objective_seal_1795551573103.jpg"
                 alt="Gold and crimson cooperative finale seal"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
@@ -515,7 +515,7 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
         {/* Warm Illustrated Header Banner */}
         <div className="relative p-4 sm:p-10 border-b border-[var(--theme-border)]">
           <img
-            src="/src/assets/images/card_art_romance_1795711602758.jpg"
+            src="./src/assets/images/card_art_romance_1795711602758.jpg"
             alt="Candlelit emerald room with rose petals and warm lantern glow"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover object-[78%_center] opacity-35 pointer-events-none select-none"

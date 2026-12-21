@@ -470,10 +470,10 @@ export const TableView: React.FC<TableViewProps> = ({
 
   const stageBgImage =
     vault.turnStage === 'RESOLVE_TOKEN'
-      ? '/src/assets/images/velvet_token_pouch_1795709234606.jpg'
+      ? './src/assets/images/velvet_token_pouch_1795709234606.jpg'
       : vault.turnStage === 'ROOM_BREACHED'
-      ? '/src/assets/images/card_art_passion_1795711603901.jpg'
-      : '/src/assets/images/tabletop_velvet_surface_1795551572498.jpg';
+      ? './src/assets/images/card_art_passion_1795711603901.jpg'
+      : './src/assets/images/tabletop_velvet_surface_1795551572498.jpg';
 
   return (
     <main className="max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-2.5 flex flex-col gap-2.5 lg:h-[calc(100dvh-64px)] lg:overflow-hidden">
@@ -1110,7 +1110,7 @@ export const TableView: React.FC<TableViewProps> = ({
                   <div className="relative w-40 h-40 flex items-center justify-center">
                     <div className="w-28 h-28 rounded-2xl overflow-hidden border-2 border-[#F4C653]/75 shadow-2xl pouch-shake">
                       <img
-                        src="/src/assets/images/velvet_token_pouch_1795709234606.jpg"
+                        src="./src/assets/images/velvet_token_pouch_1795709234606.jpg"
                         alt="Velvet token pouch"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"

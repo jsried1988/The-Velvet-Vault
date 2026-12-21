@@ -13,49 +13,49 @@ export interface CategoryVisualTheme {
 }
 
 const ROMANCE_ART =
-  '/assets/aistudio/Gemini_Generated_Image_27wk6b27wk6b27wk_04323173.jpeg';
+  './assets/aistudio/Gemini_Generated_Image_27wk6b27wk6b27wk_04323173.jpeg';
 const SENSATION_ICE_FIRE_ART =
-  '/assets/aistudio/Gemini_Generated_Image_theinptheinpthei_e05713d4.jpeg';
+  './assets/aistudio/Gemini_Generated_Image_theinptheinpthei_e05713d4.jpeg';
 const IMPACT_PADDLE_ART =
-  '/assets/aistudio/Gemini_Generated_Image_63ep4363ep4363ep_bd1db466.jpeg';
-const PASSION_ART = '/src/assets/images/card_art_passion_1795711603901.jpg';
-const POUCH_ART = '/src/assets/images/velvet_token_pouch_1795709234606.jpg';
-const ABDL_ART = '/assets/aistudio/ABDL_Image_b1358f96.jpeg';
-const ANAL_ART = '/assets/aistudio/pexels-cottonbro-6754656_038779dd.jpg';
-const TOYS_ART = '/assets/aistudio/toys_and_props_square.jpg';
+  './assets/aistudio/Gemini_Generated_Image_63ep4363ep4363ep_bd1db466.jpeg';
+const PASSION_ART = './src/assets/images/card_art_passion_1795711603901.jpg';
+const POUCH_ART = './src/assets/images/velvet_token_pouch_1795709234606.jpg';
+const ABDL_ART = './assets/aistudio/ABDL_Image_b1358f96.jpeg';
+const ANAL_ART = './assets/aistudio/pexels-cottonbro-6754656_038779dd.jpg';
+const TOYS_ART = './assets/aistudio/toys_and_props_square.jpg';
 const PENETRATIVE_ART =
-  '/assets/aistudio/si-v4-728px-Sex-Positions-Summary-Version-2.jpg_e9026477.webp';
+  './assets/aistudio/si-v4-728px-Sex-Positions-Summary-Version-2.jpg_e9026477.webp';
 const ORAL_ART =
-  '/assets/aistudio/Gemini_Generated_Image_4a4w514a4w514a4w_f5b241f7.jpeg';
+  './assets/aistudio/Gemini_Generated_Image_4a4w514a4w514a4w_f5b241f7.jpeg';
 const POWER_COMMANDS_ART =
-  '/assets/aistudio/Gemini_Generated_Image_njvjefnjvjefnjvj_0aa2ba47.jpeg';
+  './assets/aistudio/Gemini_Generated_Image_njvjefnjvjefnjvj_0aa2ba47.jpeg';
 const VERBAL_DIRTY_ART =
-  '/assets/aistudio/Gemini_Generated_Image_vjoaygvjoaygvjoa_fd246f08.jpeg';
-const BONDAGE_ART = '/assets/aistudio/mr10-medium_e368d318.webp';
+  './assets/aistudio/Gemini_Generated_Image_vjoaygvjoaygvjoa_fd246f08.jpeg';
+const BONDAGE_ART = './assets/aistudio/mr10-medium_e368d318.webp';
 
 export const BOARD_WOODEN_FRAME_IMG =
-  '/src/assets/images/board_wooden_frame_1795838321783.jpg';
+  './src/assets/images/board_wooden_frame_1795838321783.jpg';
 export const BOARD_CHEST_IMG =
-  '/src/assets/images/board_tile_chest_1795838321772.jpg';
+  './src/assets/images/board_tile_chest_1795838321772.jpg';
 export const BOARD_TRAP_IMG =
-  '/src/assets/images/board_tile_trap_1795838322763.jpg';
+  './src/assets/images/board_tile_trap_1795838322763.jpg';
 export const BOARD_SANCTUARY_IMG =
-  '/src/assets/images/board_tile_sanctuary_1795838323351.jpg';
+  './src/assets/images/board_tile_sanctuary_1795838323351.jpg';
 
 // Bright, vibrant jewel-toned tabletop board illustrations
 export const BOARD_MAP_SERPENTINE_IMG =
-  '/src/assets/images/board_bright_serpentine_1795883990130.jpg';
+  './src/assets/images/board_bright_serpentine_1795883990130.jpg';
 export const BOARD_MAP_TWIN_WINGS_IMG =
-  '/src/assets/images/board_bright_twin_wings_1795883991109.jpg';
+  './src/assets/images/board_bright_twin_wings_1795883991109.jpg';
 export const BOARD_MAP_SPIRAL_IMG =
-  '/src/assets/images/board_bright_spiral_1795883991279.jpg';
+  './src/assets/images/board_bright_spiral_1795883991279.jpg';
 
 export const TILE_SENSUAL_ROSE_IMG =
-  '/src/assets/images/tile_sensual_rose_1795840901647.jpg';
+  './src/assets/images/tile_sensual_rose_1795840901647.jpg';
 export const TILE_SENSUAL_CUFFS_IMG =
-  '/src/assets/images/tile_sensual_cuffs_1795840902501.jpg';
+  './src/assets/images/tile_sensual_cuffs_1795840902501.jpg';
 export const TILE_SENSUAL_ELIXIR_IMG =
-  '/src/assets/images/tile_sensual_elixir_1795840902914.jpg';
+  './src/assets/images/tile_sensual_elixir_1795840902914.jpg';
 
 export const CATEGORY_VISUALS: Record<CategoryId, CategoryVisualTheme> = {
   connection: {

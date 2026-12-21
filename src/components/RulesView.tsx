@@ -23,7 +23,7 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
       {/* Header */}
       <section className="relative rounded-2xl overflow-hidden game-board-panel border-2 border-[var(--theme-border-strong)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-xl">
         <img
-          src="/src/assets/images/velvet_token_pouch_1795709234606.jpg"
+          src="./src/assets/images/velvet_token_pouch_1795709234606.jpg"
           alt="Velvet token pouch with gold coins and keys on a warm tabletop"
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none select-none"
