@@ -116,12 +116,6 @@ const CATEGORY_ROOM_THEMES: Record<
     flavor:
       'Clear commands, poised posture, and permission checks unlock the seal.',
   },
-  roleplay: {
-    name: 'Masquerade Lounge',
-    tag: 'Roleplay',
-    flavor:
-      'Step into character and play out the scenario to slip the latch.',
-  },
   oral: {
     name: 'Velvet Divan',
     tag: 'Oral',
@@ -262,7 +256,7 @@ export function computeVaultVictorySummary(
       arrivedFirst,
       arrivedSecond,
       finishBonus,
-      totalScore: keysReceived + unbankedHoldKeys + finishBonus,
+      totalScore: keysReceived + finishBonus,
       roomsCompleted: prog.completedRoomIds.length,
     };
   };

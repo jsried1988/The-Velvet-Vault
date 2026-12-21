@@ -241,11 +241,13 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
             <span className="font-display text-sm sm:text-base font-semibold text-[var(--theme-heading)] truncate">
               {spec.label}
             </span>
-            <span className="font-mono-tabular text-[11px] font-semibold text-[var(--theme-text)] px-1.5 py-0.5 rounded bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] whitespace-nowrap">
-              {spec.spacesLabel}
-            </span>
+            {session && (
+              <span className="font-mono-tabular text-[11px] font-semibold text-[var(--theme-text)] px-1.5 py-0.5 rounded bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] whitespace-nowrap">
+                {spec.spacesLabel}
+              </span>
+            )}
           </div>
-          {!compactHeader && (
+          {session && !compactHeader && (
             <p className="text-[11px] text-[var(--theme-text-muted)] truncate">
               {spec.subtitle}
             </p>

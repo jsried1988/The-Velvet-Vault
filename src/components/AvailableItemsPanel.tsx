@@ -1,12 +1,11 @@
 import React, { useMemo } from 'react';
 import { MARKET_CARDS } from '../data/cards';
-import { createHouseholdOnlyItems, EQUIP_ITEMS } from '../data/items';
+import { EQUIP_ITEMS } from '../data/items';
 import { EquipGroup, EquipId } from '../types/game';
 
 interface AvailableItemsPanelProps {
   availableItems: Record<EquipId, boolean>;
   onChange: (nextItems: Record<EquipId, boolean>) => void;
-  persistentHint?: boolean;
 }
 
 const EQUIP_GROUPS: EquipGroup[] = [
@@ -32,7 +31,6 @@ const GROUP_ACCENTS: Record<EquipGroup, string> = {
 export const AvailableItemsPanel: React.FC<AvailableItemsPanelProps> = ({
   availableItems,
   onChange,
-  persistentHint = false,
 }) => {
   const itemUsageCounts = useMemo(() => {
     const counts = {} as Record<EquipId, number>;
@@ -88,10 +86,6 @@ export const AvailableItemsPanel: React.FC<AvailableItemsPanelProps> = ({
     onChange(allOff);
   };
 
-  const setHouseholdOnlyEquipment = () => {
-    onChange(createHouseholdOnlyItems());
-  };
-
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -101,19 +95,10 @@ export const AvailableItemsPanel: React.FC<AvailableItemsPanelProps> = ({
             active)
           </h2>
           <p className="text-xs text-[var(--theme-text-muted)] mt-1">
-            {persistentHint
-              ? 'Saved automatically to this device — set your available toys, restraints, kitchen items, and room props once and they stay saved every time you open the app.'
-              : 'Every single item is toggled individually. Cards needing any unchecked item are excluded.'}
+            Every single item is toggled individually. Cards needing any unchecked item are excluded.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={setHouseholdOnlyEquipment}
-            className="px-3 py-1.5 rounded-lg bg-[var(--theme-card-bg)] border border-[var(--theme-border)] hover:border-[#F4C653] text-xs font-medium text-[var(--theme-text)] transition-colors whitespace-nowrap shrink-0"
-          >
-            Household Basics Only
-          </button>
           <button
             type="button"
             onClick={enableAllEquipment}

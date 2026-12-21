@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Dices,
   Flame,
-  KeyRound,
   LayoutGrid,
   RefreshCw,
   RotateCcw,
@@ -21,7 +20,6 @@ import {
   createDefaultBoardConfig,
   getBoardLayoutOptions,
   getBoardLayoutSpec,
-  PACE_LOCK_TARGETS,
   PAWN_COLOR_OPTIONS,
   PAWN_ICON_OPTIONS,
   randomizeBoardSpecialTiles,
@@ -52,7 +50,6 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
   const board = sanitizeBoardConfig(limits.boardConfig, limits);
   const [brush, setBrush] = useState<BrushMode>('cycle');
 
-  const lockTargets = PACE_LOCK_TARGETS[pace];
   const spec = getBoardLayoutSpec(board.layout, pace);
   const layoutOptions = getBoardLayoutOptions(pace);
 
@@ -94,13 +91,6 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
       },
     });
   };
-
-  const gateStages = [
-    { stage: 1, label: 'Room 1 · Entrance', toll: lockTargets[0] },
-    { stage: 2, label: 'Room 2 · Escalation', toll: lockTargets[1] },
-    { stage: 3, label: 'Room 3 · Peak Desire', toll: lockTargets[2] },
-    { stage: 4, label: 'Room 4 · Inner Vault', toll: lockTargets[3] },
-  ];
 
   return (
     <div className="flex flex-col gap-6">
@@ -165,25 +155,15 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent to-black/35" />
                 </div>
                 <div
-                  className={`flex-1 p-3.5 flex flex-col justify-between ${
+                  className={`flex-1 p-3.5 flex items-center ${
                     active
                       ? 'bg-[var(--theme-card-active-bg)]'
                       : 'bg-[var(--theme-card-bg)]'
                   }`}
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="font-display text-sm font-semibold text-[var(--theme-heading)]">
-                        {opt.label}
-                      </span>
-                      <span className="font-mono-tabular text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--theme-input-bg)] border border-[var(--theme-border-strong)] text-[var(--theme-gold-text)] whitespace-nowrap shrink-0">
-                        {opt.spacesLabel}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--theme-text-muted)] leading-snug">
-                      {opt.subtitle}
-                    </p>
-                  </div>
+                  <span className="font-display text-sm font-semibold text-[var(--theme-heading)]">
+                    {opt.label}
+                  </span>
                 </div>
               </button>
             );
@@ -349,31 +329,14 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
         </div>
       </div>
 
-      {/* 4. Live Interactive 2D Illustrated Board Preview & Gate Tolls */}
+      {/* 4. Live Interactive 2D Illustrated Board Preview */}
       <div>
         <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-1.5">
-          4. Live Board Preview &amp; Gate Tolls
+          4. Live Board Preview
         </div>
         <p className="text-[11px] text-[var(--theme-text-muted)] mb-3">
-          Room match categories are now configured per partner inside {nameA}&apos;s and {nameB}&apos;s Comfort &amp; Boundaries tabs so each player keeps their own room lineup.
+          Click any numbered or illustrated stepping stone on the {spec.label} map to paint tiles.
         </p>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
-          {gateStages.map((item) => (
-            <div
-              key={item.stage}
-              className="rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-card-bg)] px-3 py-2.5 flex flex-col gap-0.5 shadow-sm"
-            >
-              <div className="text-xs font-semibold text-[var(--theme-accent-text)] truncate">
-                {item.label}
-              </div>
-              <div className="font-mono-tabular text-[11px] text-[var(--theme-text)] inline-flex items-center gap-1">
-                <KeyRound className="w-3 h-3 text-[var(--theme-gold-text)] shrink-0" />
-                Gate Toll: {item.toll} Keys
-              </div>
-            </div>
-          ))}
-        </div>
 
         <div className="max-w-3xl mx-auto rounded-2xl game-board-panel border-2 border-[var(--theme-border-strong)] p-3.5 sm:p-4">
           <GameBoardView
@@ -383,9 +346,6 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
             pace={pace}
             onEditSpace={handleSpaceClick}
           />
-          <p className="text-[11px] text-[var(--theme-text-muted)] text-center mt-2">
-            Click any numbered or illustrated stepping stone on the {spec.label} map to paint tiles.
-          </p>
         </div>
       </div>
     </div>

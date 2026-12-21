@@ -9,9 +9,7 @@ import {
 import {
   BIG_HAUL_BONUS_KEYS,
   BIG_HAUL_THRESHOLD,
-  FIRST_TO_FINISH_BONUS,
   RESTRAINT_SKIP_PATIENCE_KEY,
-  SECOND_TO_FINISH_BONUS,
 } from '../utils/vault';
 
 interface RulesViewProps {
@@ -22,7 +20,7 @@ interface RulesViewProps {
 export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
   return (
     <main className="max-w-[960px] mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col gap-7">
-      {/* Illustrated Tabletop Header */}
+      {/* Header */}
       <section className="relative rounded-2xl overflow-hidden game-board-panel border-2 border-[var(--theme-border-strong)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-xl">
         <img
           src="/src/assets/images/velvet_token_pouch_1795709234606.jpg"
@@ -34,15 +32,14 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
 
         <div className="relative z-10">
           <p className="text-xs font-semibold text-[var(--theme-accent-text)] mb-1">
-            Tabletop Field Guide
+            Quick Guide
           </p>
           <h1 className="font-display text-3xl font-semibold text-[var(--theme-heading)] mb-1.5">
-            How The Velvet Vault Plays
+            How to Play
           </h1>
           <p className="text-sm text-[var(--theme-text-muted)] max-w-[54ch]">
-            A competitive race across 4 locked boudoir rooms on 16-, 28-, or
-            52-step routes scaled by Session Pace—take higher-tier cards to
-            move faster, bank Keys, and unlock the Finale first.
+            Take turns, play cards, collect Keys, and race through 4 rooms to
+            reach the Inner Vault first.
           </p>
         </div>
         <button
@@ -60,16 +57,19 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
           <div className="p-6">
             <h2 className="font-display text-xl font-semibold text-[var(--theme-heading)] mb-2 flex items-center gap-2">
               <Layers className="w-5 h-5 text-[var(--theme-gold-text)] shrink-0" />
-              <span>01. Higher-Tier Cards Advance Faster</span>
+              <span>1. Pick a Card on Your Turn</span>
             </h2>
             <p className="text-sm text-[var(--theme-text-muted)] leading-relaxed">
-              Each turn deals 3 cards trading difficulty for progress and Keys:
-              Steady Step (gentler tier, steady 1–2 Spaces, Alarm-free),
-              Player Match (matches the receiving partner&apos;s preferred category for 1–5 Spaces &amp; +2 Hold Keys), and{' '}
-              <strong className="text-[var(--theme-accent-text)]">Bold Challenge</strong>{' '}
-              (demanding higher-tier pace, up to 2–6 Spaces &amp; extra Hold Keys).
-              You get <strong className="text-[var(--theme-text)]">1 Free Card Swap</strong>{' '}
-              each turn; extra swaps cost Keys.
+              Each turn gives you 3 cards from the same room level.{' '}
+              <strong className="text-[var(--theme-text)]">Steady Step</strong>{' '}
+              moves fewer spaces and gives +1 Hold Key, but adds no Alarms.{' '}
+              <strong className="text-[var(--theme-text)]">Room Match</strong>{' '}
+              picks your partner&apos;s favorite type for that room.{' '}
+              <strong className="text-[var(--theme-accent-text)]">Bold</strong>{' '}
+              picks a different type, moves the farthest, and gives the most
+              Keys. You get{' '}
+              <strong className="text-[var(--theme-text)]">1 free swap</strong>{' '}
+              each turn.
             </p>
           </div>
         </section>
@@ -79,18 +79,17 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
           <div className="p-6">
             <h2 className="font-display text-xl font-semibold text-[var(--theme-heading)] mb-2 flex items-center gap-2">
               <KeyRound className="w-5 h-5 text-[var(--theme-copper-text)] shrink-0" />
-              <span>02. Bank Personal Keys &amp; Push Your Luck</span>
+              <span>2. Save Your Keys</span>
             </h2>
             <p className="text-sm text-[var(--theme-text-muted)] leading-relaxed">
-              Partners alternate turns back and forth. Each partner keeps their
-              own safe Key purse plus their live Hold Pot &amp; Streak across
-              turns—Bank to lock Keys in safely, or keep your Hold Pot &amp;
-              Streak warm to grow +1 / +1 / +2 / +3 bonuses on your next turn.
-              Banking a{' '}
+              After each card, you earn Hold Keys and draw from the bag. Keep
+              going to grow a bigger pile, or hit{' '}
+              <strong className="text-[var(--theme-text)]">Bank</strong> to lock
+              your Keys away so they are safe. Saving{' '}
               <strong className="text-[var(--theme-copper-text)]">
-                Big Haul ({BIG_HAUL_THRESHOLD}+ Pot Keys)
+                {BIG_HAUL_THRESHOLD} or more Keys at once
               </strong>{' '}
-              adds +{BIG_HAUL_BONUS_KEYS} Bonus Keys cleanly with zero Alarm added.
+              gives you +{BIG_HAUL_BONUS_KEYS} extra Keys!
             </p>
           </div>
         </section>
@@ -100,19 +99,16 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
           <div className="p-6">
             <h2 className="font-display text-xl font-semibold text-[var(--theme-heading)] mb-2 flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-[var(--theme-rose-text)] shrink-0" />
-              <span>03. Required Traps &amp; Room Gates</span>
+              <span>3. Watch Out for Alarms &amp; Traps</span>
             </h2>
             <p className="text-sm text-[var(--theme-text-muted)] leading-relaxed">
-              Traps drawn from the pouch or board tiles are{' '}
-              <strong className="text-[var(--theme-rose-text)]">required</strong> on your next
-              card and award Bonus Hold Keys when confirmed (vision prompts are
-              filtered out while blindfolded). Reach a Gate and{' '}
-              <strong className="text-[var(--theme-gold-text)]">
-                spend your Personal or Hold Keys
-              </strong>{' '}
-              to unlock the next room—remaining Hold Keys and your active Streak
-              carry safely across the gate until you choose to Bank or hit 2
-              Alarms and Bust!
+              If you pull{' '}
+              <strong className="text-[var(--theme-rose-text)]">2 Alarms</strong>{' '}
+              in a row, you bust and lose your Hold Keys. Your banked Keys stay
+              safe! If you get a{' '}
+              <strong className="text-[var(--theme-rose-text)]">Trap</strong>,
+              you must follow it on your next card—and you get bonus Keys when
+              you finish it.
             </p>
           </div>
         </section>
@@ -122,25 +118,14 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
           <div className="p-6">
             <h2 className="font-display text-xl font-semibold text-[var(--theme-heading)] mb-2 flex items-center gap-2">
               <Compass className="w-5 h-5 text-[var(--theme-sky-text)] shrink-0" />
-              <span>04. Sensual Board Tiles &amp; Combined Victory</span>
+              <span>4. Open Gates &amp; Win</span>
             </h2>
             <p className="text-sm text-[var(--theme-text-muted)] leading-relaxed">
-              Choose between the Serpentine Estate, Twin-Wing Manor, or Grand
-              Spiral Sanctum (16 steps on Quick, 28 on Standard, or 52 on
-              Extended). Stepping stones trigger Elixir Key Caches, Rose
-              Blindfold Havens, Silk Cuffs
-              Traps, Desire Fountains, and Passion Leaps. Unlocking the Final
-              Vault awards{' '}
-              <strong className="text-[var(--theme-gold-text)]">
-                +{FIRST_TO_FINISH_BONUS} Finish Bonus
-              </strong>{' '}
-              (plus +{SECOND_TO_FINISH_BONUS} if the second partner also reaches
-              the Final Gate)—added to each partner&apos;s{' '}
-              <strong className="text-[var(--theme-copper-text)]">
-                Banked &amp; Gate-Used Keys
-              </strong>{' '}
-              (+1 pt each, plus any unbanked Hold Keys if unbusted) to crown
-              the overall winner!
+              When you reach a Room Gate, spend Keys to open the next room.
+              Special spaces on the map give bonuses or surprises. Race to the
+              Inner Vault at the end! At the finish, only banked and spent Keys
+              count. Unbanked Keys are worth 0. The player with the highest
+              score wins their favor!
             </p>
           </div>
         </section>
@@ -149,18 +134,16 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
       <section className="rounded-2xl game-board-panel border-2 border-[var(--theme-border)] p-6">
         <h2 className="font-display text-lg font-semibold text-[var(--theme-heading)] mb-2 flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 text-[var(--theme-copper-text)] shrink-0" />
-          <span>Zero-Penalty Consent &amp; Scene Memory</span>
+          <span>Your Rules &amp; Comfort Come First</span>
         </h2>
         <p className="text-sm text-[var(--theme-text-muted)] leading-relaxed">
-          Every card honors each partner&apos;s individual comfort profile,
-          available items, clothing layers, and active Scene Memory
-          (restraints, blindfolds, diapers). When a partner has active limb
-          restraints, their Lead turn is skipped (+{RESTRAINT_SKIP_PATIENCE_KEY} Patience Key
-          awarded) so the other partner plays the next prompt—then restraints
-          automatically untie upon completion. Trailing partners also receive
-          modest catch-up boosts when falling behind on rooms, position, or
-          Keys. You can deal 3 fresh cards or pass an active card anytime with
-          zero penalty, or adjust Limits &amp; Gear mid-session.
+          Every card matches what both players say is okay, the items you have,
+          and what you are wearing right now. The game also remembers active
+          things like blindfolds, diapers, pacifiers, or ties. If a player is
+          tied up, they skip their next turn and earn +{RESTRAINT_SKIP_PATIENCE_KEY}{' '}
+          extra Key, then get untied after. If a pacifier is in, a pop-up lets
+          you know and the next card keeps that player quiet. You can swap or
+          pass any card with no penalty, and change your settings anytime.
         </p>
       </section>
     </main>

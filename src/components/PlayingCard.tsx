@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, KeyRound, ShieldCheck } from 'lucide-react';
+import { Flame, History, KeyRound, ShieldCheck } from 'lucide-react';
 import {
   ActionCard,
   PartnerProfile,
@@ -23,7 +23,7 @@ interface PlayingCardProps {
   variant?: 'hand' | 'active' | 'compact' | 'row';
   choiceMeta?: Pick<
     VaultTurnChoice,
-    'role' | 'roleLabel' | 'roleHint'
+    'role' | 'roleLabel' | 'roleHint' | 'previouslyShown'
   > | null;
   recSceneState?: PartnerSceneState;
   leadSceneState?: PartnerSceneState;
@@ -134,25 +134,30 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
             <h3 className="font-display text-sm sm:text-[15px] font-semibold text-[#17131A] leading-tight truncate">
               {card.title}
             </h3>
-            {choiceMeta && (
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold whitespace-nowrap shrink-0 ${rowRoleBadge}`}
-              >
-                <RoleIcon className="w-3 h-3 shrink-0" />
-                <span>{choiceMeta.roleLabel}</span>
-              </span>
-            )}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {choiceMeta?.previouslyShown && (
+                <span
+                  title="This prompt appeared earlier in this session"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#7C6F80]/40 bg-[#EFE8DC] text-[#5B4F5E] text-[10px] font-semibold whitespace-nowrap shrink-0"
+                >
+                  <History className="w-3 h-3 shrink-0" />
+                  <span>Previously Shown</span>
+                </span>
+              )}
+              {choiceMeta && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold whitespace-nowrap shrink-0 ${rowRoleBadge}`}
+                >
+                  <RoleIcon className="w-3 h-3 shrink-0" />
+                  <span>{choiceMeta.roleLabel}</span>
+                </span>
+              )}
+            </div>
           </div>
 
           <p className="text-xs text-[#2C242E] leading-snug line-clamp-2 sm:line-clamp-3">
             {renderedPrompt}
           </p>
-
-          {choiceMeta?.roleHint && !comfortConflictHint && !compatibilityHint && (
-            <p className="text-[11px] text-[#5B4F5E] leading-tight truncate">
-              {choiceMeta.roleHint}
-            </p>
-          )}
 
           {(comfortConflictHint || compatibilityHint) && (
             <div className="text-[10px] leading-tight truncate">
@@ -268,17 +273,28 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
         }`}
       >
         <div>
-          <h3
-            className={`font-display font-semibold text-[#17131A] leading-snug text-balance ${
-              variant === 'active'
-                ? 'text-xl sm:text-2xl mb-1'
-                : isCompact
-                ? 'text-base mb-1'
-                : 'text-lg mb-1'
-            }`}
-          >
-            {card.title}
-          </h3>
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
+            <h3
+              className={`font-display font-semibold text-[#17131A] leading-snug text-balance ${
+                variant === 'active'
+                  ? 'text-xl sm:text-2xl'
+                  : isCompact
+                  ? 'text-base'
+                  : 'text-lg'
+              }`}
+            >
+              {card.title}
+            </h3>
+            {choiceMeta?.previouslyShown && (
+              <span
+                title="This prompt appeared earlier in this session"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#7C6F80]/40 bg-[#EFE8DC] text-[#5B4F5E] text-[10px] font-semibold whitespace-nowrap shrink-0 mt-0.5"
+              >
+                <History className="w-3 h-3 shrink-0" />
+                <span>Previously Shown</span>
+              </span>
+            )}
+          </div>
 
           <p
             className={`text-[11px] font-semibold tracking-wide mb-2 ${catTheme.labelColor}`}
@@ -311,14 +327,8 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
           )}
         </div>
 
-        {/* Footer Tactical Hint + Action Buttons */}
+        {/* Footer Action Buttons */}
         <div className="pt-2.5 border-t border-[#E5D8C3] flex flex-col gap-2">
-          {choiceMeta && !isCompact && (
-            <p className="text-[11px] text-[#4F4552] leading-snug">
-              {choiceMeta.roleHint}
-            </p>
-          )}
-
           {(onSelect || onSecondaryAction) && (
             <div className="flex items-center gap-2 pt-0.5">
               {onSelect && (

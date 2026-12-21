@@ -2,7 +2,7 @@ import { ActionCard, CategoryMeta, IntensityMeta } from '../types/game';
 import { ABDL_CARDS } from './catalog/abdlCatalog';
 import { ANAL_CARDS } from './catalog/analCatalog';
 import { AFTERCARE_CARDS, CONNECTION_CARDS } from './catalog/connectionAndAftercare';
-import { IMPACT_CARDS, ROLEPLAY_CARDS } from './catalog/impactAndRoleplay';
+import { IMPACT_CARDS } from './catalog/impactAndRoleplay';
 import { ORAL_CARDS, PENETRATIVE_CARDS } from './catalog/oralAndPenetrative';
 import { BONDAGE_CARDS, SENSATION_CARDS } from './catalog/sensationAndBondage';
 import { TOYS_CARDS } from './catalog/toysCatalog';
@@ -55,13 +55,6 @@ export const CATEGORIES: CategoryMeta[] = [
     label: 'Commands & Protocol',
     description:
       'Verbatim spoken commands, kneeling postures, permission checks, three-rule contracts, and titles.',
-    defaultEnabled: false,
-  },
-  {
-    id: 'roleplay',
-    label: 'Roleplay & Scenarios',
-    description:
-      'Specific character dynamics, stranger-at-the-bar setups, tension scenes, and dramatic openers.',
     defaultEnabled: false,
   },
   {
@@ -123,7 +116,7 @@ export const INTENSITY_TIERS: IntensityMeta[] = [
     tier: 2,
     label: 'Tier 2 · Sensual',
     summary:
-      'Full undressing, sensual massage, blindfolds, explicit whispers, and heavy foreplay.',
+      'Waist-up undressing, sensual massage, blindfolds, explicit whispers, and heated foreplay.',
   },
   {
     tier: 3,
@@ -285,7 +278,7 @@ const RAW_STARTER_CARDS: ActionCard[] = [
     cost: 0,
     durationSec: 45,
     prompt:
-      '{lead} presses lips against {recPos} ear and whispers slowly: "Tonight I want my hands all over your hips while I take my time kissing down your chest—tell me yes if you want me to start there, {rec}."',
+      '{lead} presses {leadPosPron} lips against {recPos} ear and whispers slowly: "Tonight I want my hands all over your hips while I take my time kissing down your chest—tell me yes if you want me to start there, {rec}."',
     desireGain: 2,
     climaxGain: 1,
     coolDownDelta: 0,
@@ -321,7 +314,7 @@ const RAW_STARTER_CARDS: ActionCard[] = [
     cost: 0,
     durationSec: 60,
     prompt:
-      '{lead} places {recPos} palm flat against {leadPos} collarbone, covers {pos} hand, and slowly guides it down over chest, stomach, and hip bone at the exact pressure desired.',
+      '{lead} places {recPos} palm flat against {leadPosPron} collarbone, covers {pos} hand, and slowly guides it down over chest, stomach, and hip bone at the exact pressure desired.',
     desireGain: 2,
     climaxGain: 1,
     coolDownDelta: 0,
@@ -360,7 +353,6 @@ export const MARKET_CARDS: ActionCard[] = [
   ...IMPACT_CARDS,
   ...VERBAL_DIRTY_CARDS,
   ...POWER_COMMANDS_CARDS,
-  ...ROLEPLAY_CARDS,
   ...ORAL_CARDS,
   ...PENETRATIVE_CARDS,
   ...ANAL_CARDS,
@@ -496,22 +488,6 @@ const RAW_FINALE_CARDS: ActionCard[] = [
     durationSec: 360,
     prompt:
       'Climax Gauge Full. {lead} pins {recPos} wrists gently at the small of {pos} back and commands firmly: "Hold this exact angle and ask cleanly when you’re ready—don’t hold back a single sound, {rec}." Carry both through steady strokes on {recManualTarget}, {leadOralTarget}, or {penisIntoVagina} until both finish.',
-    desireGain: 0,
-    climaxGain: 0,
-    coolDownDelta: 0,
-    mutualComfort: true,
-    isFinale: true,
-  },
-  {
-    id: 'finale_roleplay_climax',
-    title: 'After-Hours Curtain Call',
-    category: 'roleplay',
-    intensity: 3,
-    tags: ['Roleplay', 'Verbal', 'Kissing'],
-    cost: 0,
-    durationSec: 360,
-    prompt:
-      'Climax Gauge Full. {lead} pulls {rec} flush against the headboard staying fully in tonight’s scenario—blending urgent whispered lines with intense stimulation across {recManualTarget}, {leadOralTarget}, or {penisIntoVagina} until both partners finish together or back-to-back in breathless closeness.',
     desireGain: 0,
     climaxGain: 0,
     coolDownDelta: 0,

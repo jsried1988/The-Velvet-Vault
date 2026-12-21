@@ -68,6 +68,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
   const [expandedDisabledCats, setExpandedDisabledCats] = useState<
     Record<string, boolean>
   >({});
+  const [confirmCopyOpen, setConfirmCopyOpen] = useState(false);
 
   const partnerName = partner.name.trim() || 'Partner';
   const otherName = otherPartner.name.trim() || 'Other Partner';
@@ -289,7 +290,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
       field: 'impactStrikes',
       title: 'Impact Strikes & Spanks',
       subtitle:
-        'Scales open-hand spanks, paddle strikes, flogger sweeps, and crop taps.',
+        'Prompts will use smaller or larger strike counts based on your preferences.',
       labels: IMPACT_SCALE_LABELS,
     },
   ];
@@ -310,7 +311,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
         </div>
         <button
           type="button"
-          onClick={onCopyFromOther}
+          onClick={() => setConfirmCopyOpen(true)}
           className="px-3.5 py-2 rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] text-xs font-semibold text-[var(--theme-accent-text)] transition-colors max-w-full text-left sm:whitespace-nowrap"
         >
           Copy Settings from {otherName}
@@ -373,9 +374,6 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
           <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
             Activity Intensity for {partnerName}
           </span>
-          <span className="text-xs text-[var(--theme-text-soft)]">
-            Dynamically adjusts impact strike counts
-          </span>
         </div>
         <div className="grid grid-cols-1 max-w-2xl gap-3">
           {scaleControls.map((ctrl) => {
@@ -426,86 +424,6 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
                     );
                   })}
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Per-Player 4 Room Match Settings */}
-      <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-4 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
-              {partnerName}&apos;s 4 Room Match Settings (When {partnerName} Is Receiving)
-            </span>
-            <p className="text-[11px] text-[var(--theme-text-muted)] leading-snug mt-1">
-              Set {partnerName}&apos;s preferred Match category for each of the 4 rooms. When {otherName} deals cards for {partnerName} in that room, the Match slot (+2 Hold Keys &amp; +1 Streak) prioritizes {partnerName}&apos;s room pick below while respecting all boundaries, items, and scene constraints.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={resetRoomMatchDefaults}
-            className="px-2.5 py-1.5 rounded-lg bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] text-[11px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-heading)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-          >
-            <RotateCcw className="w-3 h-3" />
-            Reset Room Defaults
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {ROOM_STAGES.map((roomInfo) => {
-            const selectedCat = currentRoomMatchPreferences[roomInfo.stage];
-            const previewCat =
-              selectedCat ?? autoFirstEnabledCategory ?? 'connection';
-            return (
-              <div
-                key={roomInfo.stage}
-                className="rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-card-bg)] p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 min-w-0 shadow-sm"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-lg overflow-hidden border border-[var(--theme-border-strong)] bg-[#2E161C] shrink-0">
-                    <CategoryArtwork
-                      category={previewCat}
-                      compact
-                      className="w-full h-full"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-[var(--theme-accent-text)] truncate">
-                      {roomInfo.label}
-                    </div>
-                    <div className="font-mono-tabular text-[11px] text-[var(--theme-text-muted)] inline-flex items-center gap-1 mt-0.5">
-                      <KeyRound className="w-3 h-3 text-[var(--theme-gold-text)] shrink-0" />
-                      Gate Toll: {roomInfo.toll} Keys
-                    </div>
-                  </div>
-                </div>
-
-                <select
-                  aria-label={`${partnerName} ${roomInfo.label} match category`}
-                  value={selectedCat ?? ''}
-                  onChange={(e) =>
-                    setRoomMatchCategory(
-                      roomInfo.stage,
-                      e.target.value ? (e.target.value as CategoryId) : null
-                    )
-                  }
-                  className="w-full sm:w-auto sm:max-w-[190px] px-2.5 py-1.5 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border-strong)] text-xs font-semibold text-[var(--theme-text)] focus:outline-none focus:border-[#F4C653]"
-                >
-                  <option value="">
-                    Auto / First Enabled
-                    {autoFirstEnabledCategory
-                      ? ` (${getCategoryLabel(autoFirstEnabledCategory)})`
-                      : ''}
-                  </option>
-                  {validMatchCategories.map((catId) => (
-                    <option key={catId} value={catId}>
-                      {getCategoryLabel(catId)} (
-                      {cardCountsByCategory[catId] ?? 0} cards)
-                    </option>
-                  ))}
-                </select>
               </div>
             );
           })}
@@ -729,6 +647,129 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
           );
         })}
       </div>
+
+      {/* Per-Player 4 Room Match Settings */}
+      <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
+              {partnerName}&apos;s 4 Room Match Settings (When {partnerName} Is Receiving)
+            </span>
+            <p className="text-[11px] text-[var(--theme-text-muted)] leading-snug mt-1">
+              Set {partnerName}&apos;s preferred Match category for each of the 4 rooms. When {otherName} deals cards for {partnerName} in that room, the Match slot (+2 Hold Keys &amp; +1 Streak) prioritizes {partnerName}&apos;s room pick below while respecting all boundaries, items, and scene constraints.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={resetRoomMatchDefaults}
+            className="px-2.5 py-1.5 rounded-lg bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] text-[11px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-heading)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+          >
+            <RotateCcw className="w-3 h-3" />
+            Reset Room Defaults
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {ROOM_STAGES.map((roomInfo) => {
+            const selectedCat = currentRoomMatchPreferences[roomInfo.stage];
+            const previewCat =
+              selectedCat ?? autoFirstEnabledCategory ?? 'connection';
+            return (
+              <div
+                key={roomInfo.stage}
+                className="rounded-xl border border-[var(--theme-border-strong)] bg-[var(--theme-card-bg)] p-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 min-w-0 shadow-sm"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-lg overflow-hidden border border-[var(--theme-border-strong)] bg-[#2E161C] shrink-0">
+                    <CategoryArtwork
+                      category={previewCat}
+                      compact
+                      className="w-full h-full"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-[var(--theme-accent-text)] truncate">
+                      {roomInfo.label}
+                    </div>
+                    <div className="font-mono-tabular text-[11px] text-[var(--theme-text-muted)] inline-flex items-center gap-1 mt-0.5">
+                      <KeyRound className="w-3 h-3 text-[var(--theme-gold-text)] shrink-0" />
+                      Gate Toll: {roomInfo.toll} Keys
+                    </div>
+                  </div>
+                </div>
+
+                <select
+                  aria-label={`${partnerName} ${roomInfo.label} match category`}
+                  value={selectedCat ?? ''}
+                  onChange={(e) =>
+                    setRoomMatchCategory(
+                      roomInfo.stage,
+                      e.target.value ? (e.target.value as CategoryId) : null
+                    )
+                  }
+                  className="w-full sm:w-auto sm:max-w-[190px] px-2.5 py-1.5 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border-strong)] text-xs font-semibold text-[var(--theme-text)] focus:outline-none focus:border-[#F4C653]"
+                >
+                  <option value="">
+                    Auto / First Enabled
+                    {autoFirstEnabledCategory
+                      ? ` (${getCategoryLabel(autoFirstEnabledCategory)})`
+                      : ''}
+                  </option>
+                  {validMatchCategories.map((catId) => (
+                    <option key={catId} value={catId}>
+                      {getCategoryLabel(catId)} (
+                      {cardCountsByCategory[catId] ?? 0} cards)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Confirmation Dialog for Copy Settings */}
+      {confirmCopyOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setConfirmCopyOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl game-board-panel border-2 border-[#F4C653] p-5 sm:p-6 shadow-2xl flex flex-col gap-4"
+          >
+            <div>
+              <h3 className="font-display text-xl font-semibold text-[var(--theme-heading)]">
+                Copy Settings from {otherName}?
+              </h3>
+              <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] mt-2 leading-relaxed">
+                Are you sure? This will replace {partnerName}&apos;s current intensity tier, activity preferences, categories, and room match settings with {otherName}&apos;s settings.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmCopyOpen(false)}
+                className="px-4 py-2 rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] text-xs font-semibold text-[var(--theme-text)] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmCopyOpen(false);
+                  onCopyFromOther();
+                }}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#D99B26] to-[#F4C653] hover:from-[#C08519] hover:to-[#E5B842] text-xs font-bold text-[#231412] transition-all shadow-md"
+              >
+                Yes, Copy Settings
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

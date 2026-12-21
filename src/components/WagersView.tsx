@@ -24,11 +24,7 @@ import {
   WagerDurationUnit,
 } from '../types/game';
 import { PawnPiece } from './PawnPiece';
-import {
-  FIRST_TO_FINISH_BONUS,
-  sanitizeBoardConfig,
-  SECOND_TO_FINISH_BONUS,
-} from '../utils/vault';
+import { sanitizeBoardConfig } from '../utils/vault';
 
 interface WagersViewProps {
   session: GameSession;
@@ -151,10 +147,8 @@ export const WagersView: React.FC<WagersViewProps> = ({
               Set the Stakes Before Opening the Board
             </h1>
             <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] mt-1.5 max-w-[66ch] leading-relaxed">
-              Victory combines arriving at the Inner Vault first (+{FIRST_TO_FINISH_BONUS} pts; +{SECOND_TO_FINISH_BONUS} pts if rival also reaches the Final Gate) with
-              Total Keys Received (+1 pt each)—and the winner collects their
-              prize! Choose a sexual favor, household chore, or strict
-              punishment each partner owes if they lose.
+              Choose a sexual favor, household chore, or strict punishment each
+              partner owes if they lose.
             </p>
           </div>
 

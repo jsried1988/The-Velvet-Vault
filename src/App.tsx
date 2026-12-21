@@ -41,6 +41,7 @@ import {
   createInitialSession,
   dealFreshVaultChoices,
   dismissGateUndressNotice,
+  dismissPacifierNotice,
   dismissRestraintSkipNotice,
   getInitialClothesOn,
   passVaultChoiceToSelect,
@@ -143,6 +144,12 @@ function migrateSavedLimits(raw: unknown): unknown {
             typeof rawSubs.biting_hair_pull === 'boolean'
           ) {
             nextSubs[st.id] = rawSubs.biting_hair_pull;
+          } else if (
+            (st.id === 'leather_paddle_impact' ||
+              st.id === 'padded_paddle_impact') &&
+            typeof rawSubs.paddle_impact === 'boolean'
+          ) {
+            nextSubs[st.id] = rawSubs.paddle_impact;
           } else if (st.id.startsWith('impact_pos_')) {
             nextSubs[st.id] = impactCatOn;
           } else {
@@ -553,6 +560,10 @@ export default function App() {
             : [],
           lastBoardEvent: parsed.vault.lastBoardEvent ?? null,
           pendingGateUndress: parsed.vault.pendingGateUndress ?? null,
+          pendingPacifierNotice: parsed.vault.pendingPacifierNotice ?? null,
+          shownCardIds: Array.isArray(parsed.vault.shownCardIds)
+            ? parsed.vault.shownCardIds
+            : undefined,
           lastMoveAnimation: null,
           lastDieRoll: null,
           lastRelicTriggers: [],
@@ -790,6 +801,11 @@ export default function App() {
     setSession(dismissRestraintSkipNotice(session));
   };
 
+  const handleDismissPacifierNotice = () => {
+    if (!session) return;
+    setSession(dismissPacifierNotice(session));
+  };
+
   const handleLockWagers = (wagers: SessionWagers) => {
     if (!session) return;
     soundEngine.playMarketBuy(session.soundEnabled);
@@ -797,6 +813,7 @@ export default function App() {
       ...session,
       phase: 'PLAYING',
       wagers,
+      startedAt: Date.now(),
     });
   };
 
@@ -809,6 +826,7 @@ export default function App() {
     setSession({
       ...session,
       phase: 'AFTERCARE_SUMMARY',
+      endedAt: Date.now(),
     });
   };
 
@@ -904,6 +922,7 @@ export default function App() {
           onClearSceneCondition={handleClearSceneCondition}
           onDismissGateUndress={handleDismissGateUndress}
           onDismissRestraintSkip={handleDismissRestraintSkip}
+          onDismissPacifierNotice={handleDismissPacifierNotice}
         />
       )}
 

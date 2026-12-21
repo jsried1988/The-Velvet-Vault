@@ -29,8 +29,6 @@ const ORAL_ART =
   '/assets/aistudio/Gemini_Generated_Image_4a4w514a4w514a4w_f5b241f7.jpeg';
 const POWER_COMMANDS_ART =
   '/assets/aistudio/Gemini_Generated_Image_njvjefnjvjefnjvj_0aa2ba47.jpeg';
-const ROLEPLAY_ART =
-  '/assets/aistudio/Gemini_Generated_Image_ufnyn4ufnyn4ufny_05875064.jpeg';
 const VERBAL_DIRTY_ART =
   '/assets/aistudio/Gemini_Generated_Image_vjoaygvjoaygvjoa_fd246f08.jpeg';
 const BONDAGE_ART = '/assets/aistudio/mr10-medium_e368d318.webp';
@@ -107,14 +105,6 @@ export const CATEGORY_VISUALS: Record<CategoryId, CategoryVisualTheme> = {
     accentHex: '#FBBF24',
     labelColor: 'text-[#7C2D12]',
     backdropGradient: 'from-[#5C220F] via-[#8F4711] to-[#3B1508]',
-  },
-  roleplay: {
-    imageSrc: ROLEPLAY_ART,
-    objectPos: 'object-[center_25%]',
-    ribbonBg: 'from-[#4338CA] to-[#7C3AED]',
-    accentHex: '#818CF8',
-    labelColor: 'text-[#4338CA]',
-    backdropGradient: 'from-[#31288F] via-[#532E9E] to-[#1D164F]',
   },
   oral: {
     imageSrc: ORAL_ART,

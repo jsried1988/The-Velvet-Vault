@@ -5,7 +5,6 @@ export type CategoryId =
   | 'impact'
   | 'verbal_dirty'
   | 'power_commands'
-  | 'roleplay'
   | 'oral'
   | 'penetrative'
   | 'anal'
@@ -41,7 +40,6 @@ export type CardTag =
   | 'Toys'
   | 'Impact'
   | 'Power'
-  | 'Roleplay'
   | 'ABDL'
   | 'Aftercare'
   | 'Breath';
@@ -163,7 +161,8 @@ export type SubThemeId =
   | 'stillness_pos_hold'
   // Impact Play
   | 'hand_spanking'
-  | 'paddle_impact'
+  | 'leather_paddle_impact'
+  | 'padded_paddle_impact'
   | 'flogger_impact'
   | 'riding_crop_impact'
   | 'belt_impact'
@@ -189,10 +188,6 @@ export type SubThemeId =
   | 'kneeling_posture'
   | 'permission_asking'
   | 'silence_control'
-  // Roleplay & Scenarios
-  | 'stranger_fantasy'
-  | 'service_keeper'
-  | 'public_risk_fantasy'
   // Oral & Manual
   | 'manual_genital'
   | 'oral_genital'
@@ -340,7 +335,9 @@ export interface SceneEffects {
   requiresUnderwearOn?: boolean;
   requiresBraOn?: boolean;
   requiresAnyClothesOn?: boolean;
+  requiresShirtOff?: boolean;
   requiresTopOff?: boolean;
+  requiresTopOffLead?: boolean;
   requiresBottomOff?: boolean;
   requiresUnderwearOff?: boolean;
   requiresNude?: boolean;
@@ -475,6 +472,7 @@ export interface VaultTurnChoice {
   matchIsAuto?: boolean;
   matchRoomStage?: IntensityTier;
   softClothingPrep?: boolean;
+  previouslyShown?: boolean;
 }
 
 export type VaultTurnStage =
@@ -573,6 +571,8 @@ export interface VaultState {
   bustedThisTurn: boolean;
   freeSwapsLeftInTurn: number;
   triggeredBoardSpaces: string[];
+  recentDealtCardIds?: string[];
+  shownCardIds?: string[];
   lastBoardEvent: string | null;
   lastMoveAnimation?: VaultMoveAnimation | null;
   lastDieRoll?: {
@@ -609,6 +609,11 @@ export interface VaultState {
     skippedPartnerName: string;
     actingPartnerName: string;
     restraintReason: string;
+  } | null;
+  pendingPacifierNotice?: {
+    partnerIndex: 0 | 1;
+    partnerName: string;
+    turnsRemaining: number;
   } | null;
 }
 
@@ -714,4 +719,6 @@ export interface GameSession {
   vault: VaultState;
   wagers?: SessionWagers;
   soundEnabled: boolean;
+  startedAt?: number;
+  endedAt?: number;
 }

@@ -1021,11 +1021,12 @@ export function inferSceneEffects(params: {
     .replace(/\bdiaper position\b/g, 'knees-to-chest position');
   const eff: SceneEffects = { ...(params.explicit ?? {}) };
 
-  // Strip safeword reminder phrases before evaluating verbal speech requirements
+  // Strip safeword & comfort check-in phrases before evaluating verbal speech requirements
   const lowerForSpeech = lower
     .replace(/\b(?:except for|use|using|with|or say)\s+(?:your|their|our|the)?\s*safeword\b/g, 'safeword check')
-    .replace(/\bsay(?:ing)?\s+['"“]?(?:yellow|green|red)(?: or (?:yellow|green|red))?['"”]?(?: anytime)?\b/g, 'color check')
-    .replace(/\b(?:green|yellow|red)\s+or\s+(?:green|yellow|red)(?:\s+anytime)?\b/g, 'color check');
+    .replace(/\bsay(?:ing)?\s+['"“]?(?:yellow|green|red|pause|slow down|hold right there)(?: or (?:yellow|green|red|pause))?['"”]?(?: anytime)?\b/g, 'comfort check')
+    .replace(/\b(?:green|yellow|red)\s+or\s+(?:green|yellow|red)(?:\s+anytime)?\b/g, 'comfort check')
+    .replace(/\b(?:tell me|ask(?: for a pause)?)\s+(?:anytime|immediately)\b[^."”]*/g, 'comfort check');
 
   // Strip quoted dialogue before release/clearance checks so dialogue never marks a card as releasing restraints
   const lowerNoQuotes = lower
@@ -1216,7 +1217,7 @@ export function inferSceneEffects(params: {
 
   // Diaper state transitions & prerequisites (ABDL)
   const isRefasteningDiaper =
-    /\b(pulls? (?:the |\{recpos\} )?(?:thick |crinkly |clean front )?(?:diaper|panel) back (?:up|shut|over)|back shut|refasten|refastens|re-tape|retape|seals? the top tab back shut)\b/.test(
+    /\b(pull(?:s|ing)? (?:the |\{recpos\} )?(?:thick |crinkly |clean front |dry front )?(?:diaper|panel|padding|flap) (?:straight )?back (?:up|shut|over)|folds? (?:the )?(?:front |padded )?(?:panel|flap) (?:straight )?back up|back shut|refasten|refastens|re-tape|retape|seals? the top tab back shut)\b/.test(
       lower
     );
 
@@ -1250,17 +1251,9 @@ export function inferSceneEffects(params: {
     eff.requiresDiaper = true;
   }
 
-  // Diaper open vs refastened transitions
+  // Diaper refastening clears any legacy/manual open state; temporary tab/flap access is not persisted across turns
   if (isRefasteningDiaper) {
     eff.clearsDiaperOpen = true;
-  } else if (
-    !eff.clearsDiaper &&
-    !eff.clearsDiaperOpen &&
-    /\b(unfastens? (?:both top diaper tabs|one side of \{recpos\} worn diaper|\{recpos\} diaper (?:tabs|flaps)|the front tabs)|folds? (?:the )?(?:front |padded )?(?:panel|flap) (?:neatly )?(?:down|aside)|(?:pulls?|slips?|tucks?|pushes?) (?:the |\{recpos\} )?(?:worn )?(?:diaper(?: front)?|padded (?:seat|front)|narrow front panel) (?:cleanly |gently |neatly )?(?:aside|open|down)|pulls? one diaper tab open|opens? the front panel of \{recpos\} diaper|peels? back one tape|unlocks? one side flap|over the opened diaper)\b/.test(
-      lower
-    )
-  ) {
-    eff.setsDiaperOpen = true;
   }
 
   // Wet diaper & Onesie state transitions / prerequisites
@@ -1363,30 +1356,40 @@ export function inferSceneEffects(params: {
     removesList.add('cloth_top');
     eff.requiresTopOn = true;
   }
-  if (/\bundress(?:es)? from the waist up\b/.test(lower)) {
-    removesList.add('cloth_top');
-    removesList.add('cloth_bra');
-    eff.requiresAnyClothesOn = true;
+  if (/\bundress(?:es)? from the waist up\b/.test(lowerNoQuotes)) {
+    eff.requiresTopOff = true;
+    if (
+      /\{lead\}\s+and\s+\{rec\}[^.]{0,80}\bundress(?:es)? from the waist up\b|\{lead\}\s+undress(?:es)? from the waist up\b/.test(
+        lowerNoQuotes
+      )
+    ) {
+      eff.requiresTopOffLead = true;
+    }
   }
   if (
     /\b(unhooks?|unsnaps?|removes?|slips? off|peels? off)[^.]*\b(bra|bralette)\b/.test(
-      lower
+      lowerNoQuotes
     )
   ) {
     removesList.add('cloth_bra');
     eff.requiresBraOn = true;
   }
   if (
+    !/\bwithout (?:removing|undressing)\b/.test(lowerNoQuotes) &&
     /\b(unzips?|unbuttons?|pulls? down|slides? off|peels? off|removes?|steps? out of)[^.]*\b(pants|jeans|shorts|skirt|leggings|trousers|slacks|bottoms)\b/.test(
-      lower
+      lowerNoQuotes
     )
   ) {
     removesList.add('cloth_bottom');
     eff.requiresBottomOn = true;
   }
   if (
+    !/\bwithout (?:removing|undressing)\b/.test(lowerNoQuotes) &&
+    !/\b(?:aside|partway)\b[^.]{0,40}\b(?:temporarily|for this turn|for the turn)\b/.test(
+      lowerNoQuotes
+    ) &&
     /\b(pulls? down|slides? off|peels? off|removes?|slips? down)[^.]*\b(underwear|panties|boxers|briefs|lingerie)\b/.test(
-      lower
+      lowerNoQuotes
     )
   ) {
     removesList.add('cloth_underwear');
@@ -1394,7 +1397,7 @@ export function inferSceneEffects(params: {
   }
   if (
     /\b(slides? off one outer garment|removes? one outer layer|removes? one outer garment|unbuttons? or slides? off one garment|steps? out of one garment|gentle undressing layer|strips? down|undresses? \{rec\} completely|removes? remaining clothes)\b/.test(
-      lower
+      lowerNoQuotes
     )
   ) {
     eff.requiresAnyClothesOn = true;
@@ -1408,7 +1411,7 @@ export function inferSceneEffects(params: {
     !eff.requiresTopOn &&
     !removesList.has('cloth_top') &&
     /\b((?:over|through|beneath|under) \{recpos\} (?:shirt|top|blouse|sweater)|unbuttons? \{recpos\} shirt|unbuttoning one button on \{recpos\} shirt|shirt unbuttoned|parts? \{recpos\} shirt collar|lifts? \{recpos\} shirt)\b/.test(
-      lower
+      lowerNoQuotes
     )
   ) {
     eff.requiresTopOn = true;
@@ -1416,7 +1419,9 @@ export function inferSceneEffects(params: {
   if (
     !eff.requiresBraOn &&
     !removesList.has('cloth_bra') &&
-    /\b((?:over|through|under) \{recpos\} bra|bra strap|bra cup)\b/.test(lower)
+    /\b((?:over|through|under) \{recpos\} bra|bra strap|bra cup)\b/.test(
+      lowerNoQuotes
+    )
   ) {
     eff.requiresBraOn = true;
   }
@@ -1424,15 +1429,20 @@ export function inferSceneEffects(params: {
     !eff.requiresBottomOn &&
     !removesList.has('cloth_bottom') &&
     /\b((?:over|through) \{recpos\} (?:pants|jeans|shorts|skirt|trousers)|lifts? \{recpos\} skirt|slides? a hand into \{recpos\} (?:pants|shorts))\b/.test(
-      lower
+      lowerNoQuotes
     )
   ) {
     eff.requiresBottomOn = true;
   }
 
   const overOrThroughFabric =
-    /\b(?:through|over)\s+(?:clothing|clothes|thin fabric|soft fabric|fabric|soft underwear(?:\s+or\s+trousers)?|thin underwear|underwear(?:\s+or\s+trousers)?|trousers|pants|soft layers)\b|\bthin fabric over\b|\b(?:over|through)\s+\{recpos\}\s+(?:underwear(?:\s+or\s+trousers)?|clothed\b)|\bclothed(?:\s+or\s+underwear-clad)?\s+pelvises\b|\bclothed\s+buttcheeks\b|\bdrapes clothed \{rec\}|\bfully or partially clothed\b/.test(
-      lower
+    /\b(?:through|over)\s+(?:clothing|clothes|thin fabric|soft fabric|soft cloth|fabric|thin clothes|soft clothes|soft underwear(?:\s+or\s+trousers)?|thin underwear|underwear(?:\s+or\s+trousers)?|trousers|pants|soft layers|clothing or soft underwear|soft underwear or clothing)\b|\bthin fabric over\b|\b(?:over|through)\s+\{recpos\}\s+(?:underwear(?:\s+or\s+trousers)?|clothed\b)|\bclothed(?:\s+or\s+underwear-clad)?\s+(?:pelvises|hips|thighs)\b|\bclothed\s+(?:buttcheeks|hips|thigh|thighs)\b|\bdrapes clothed \{rec\}|\bfully or partially clothed\b|\b(?:keeping|keeps?)\s+(?:lower\s+clothes|bottoms|pants)(?:\s+or\s+underwear)?\s+(?:comfortably\s+)?on\b|\bbottoms\s+(?:kept|stay(?:\s+comfortably)?)\s+on\b|\bcovered\s+thigh\s+and\s+groin\b/.test(
+      lowerNoQuotes
+    );
+
+  const isTemporaryLowerAside =
+    /\b(?:temporarily aside|aside temporarily|waistbands?\s+(?:parted|nudged|slipped(?:\s+partway)?)\s+(?:aside\s+)?temporarily|nudging waistbands aside temporarily|lower clothes (?:nudged|tucked) temporarily aside|partway (?:aside|down)[^.]*\bwithout (?:removing|undressing)|without (?:removing|undressing)[^.]*\b(?:lower|pants|underwear|bottoms)|adjusting (?:lower )?(?:clothes|garments|waistbands) (?:cleanly )?back|pulling (?:lower )?(?:clothes|garments|pants) (?:cleanly )?back|tucked under thighs or underwear)\b/.test(
+      lowerNoQuotes
     );
 
   const canAdaptOverDiaper =
@@ -1444,7 +1454,7 @@ export function inferSceneEffects(params: {
     !removesList.has('cloth_underwear') &&
     !eff.requiresNoDiaper &&
     !/\b(completely nude|without a stitch|naked from head to toe|both naked)\b/.test(
-      lower
+      lowerNoQuotes
     );
 
   if (canAdaptOverDiaper) {
@@ -1453,10 +1463,11 @@ export function inferSceneEffects(params: {
 
   if (
     !eff.adaptsOverDiaper &&
+    !isTemporaryLowerAside &&
     !eff.requiresUnderwearOn &&
     !removesList.has('cloth_underwear') &&
     /\b((?:over|through|against|aside) \{recpos\} (?:underwear|panties|boxers|briefs)|through thin underwear|through soft underwear|waistband of \{recpos\} (?:underwear|panties|boxers|briefs))\b/.test(
-      lower
+      lowerNoQuotes
     )
   ) {
     eff.requiresUnderwearOn = true;
@@ -1466,37 +1477,66 @@ export function inferSceneEffects(params: {
     !eff.adaptsOverDiaper &&
     removesList.size === 0 &&
     /\b(slides? off one outer garment|removes? one outer layer|removes? one outer garment)\b/.test(
-      lower
+      lowerNoQuotes
     )
   ) {
     eff.requiresOverClothes = true;
   }
 
-  // Bare-skin & exposed-genital requirements
+  // Bare-skin & exposed-genital requirements (evaluated on narration outside quoted speech)
   const hasOiledUpperBody =
     (params.intensity ?? 1) >= 2 &&
     !eff.requiresOverClothes &&
     (/\b(oiled collarbones|massage oil|body oil|warm oil|massage candle|massage-candle|candle oil)\b/.test(
-      lower
+      lowerNoQuotes
     ) &&
-      /\b(chest|nipples?|ribs|torso|collarbones|spine|back|shoulders?)\b/.test(lower));
+      /\b(chest|nipples?|ribs|torso|spine|back)\b/.test(lowerNoQuotes));
 
   const hasMutualNude =
-    /\b(completely nude|without a stitch|naked from head to toe|both naked)\b|\{lead\}\s+and\s+\{rec\}[^.]{0,45}\bnude\b|\bboth[^.]{0,25}\bnude\b/.test(
-      lower
+    /\b(completely nude|without a stitch|naked from head to toe|both naked)\b|\{lead\}\s+and\s+\{rec\}[^.]{0,90}\bnude\b|\bboth[^.]{0,25}\bnude\b/.test(
+      lowerNoQuotes
     );
   const hasReceiverNude =
     !hasMutualNude &&
-    (/\bnude\s+\{rec(?:pos)?\}|\{rec\}\s+nude\b|\b(?:lie|kneel|sit|lying|kneeling|sitting|standing|arranges?)\s+(?:[^.]{0,15}\s+)?nude\b/.test(
-      lower
+    (/\bnude(?:,\s*(?:blindfolded|restrained|diapered|collared))?\s+\{rec(?:pos)?\}|\{rec\}\s+nude\b|\bposes nude or barely dressed \{rec\}|\b(?:lie|kneel|sit|lying|kneeling|sitting|standing|arranges?)\s+(?:[^.]{0,15}\s+)?nude\b/.test(
+      lowerNoQuotes
     ));
 
   const hasExplicitBareUpperBody =
     hasMutualNude ||
     hasReceiverNude ||
-    /\b(bare[- ]?chested|bare chests?|bare breasts?|bare nipples?|bare back|bare shoulders?|bare torso|bare waist|completely bare|chest[- ]harness|nipple[- ]clamps?|suction[- ]cups?|nipple play|wet skin against wet skin|chests? and pelvises flush|oiled torso|(?:standing|kneeling|sitting|lying) bare|chest,\s*nipples|expose chest and ribs)\b|\b(?:across|onto|on)\s+\{(?:rec)?pos\}\s+(?:bare |aroused )?nipples?\b|\bclothespins[^.]*\b(?:nipples?|chest)\b|\b(?:warm(?:s|ing)?|suck(?:s|ing)?|kiss(?:es|ing)?|lick(?:s|ing)?)\s+(?:\{(?:rec)?pos\}\s+(?:chest|nipples?)|[^.]{0,30}\bnipples?\b)|\bbare\s+\{rec(?:pos)?\}|\bbare[- ]?skinned\b(?! from (?:the )?waist down)/.test(
-      lower
+    /\b(bare[- ]?chested|bare chests?|bare breasts?|bare nipples?|bare back|bare torso|bare waist|bare stomach|bare belly|chest and stomach bare|completely bare|chest[- ]harness|nipple[- ]clamps?|suction[- ]cups?|nipple play|wet skin against wet skin|chests? and pelvises flush|chests? (?:slide warmly together|slick and warm)|chest-to-chest with zero gap|oiled torso|(?:standing|kneeling|sitting|lying) bare|chest,\s*nipples|expose chest and ribs|(?:center line from )?throat to navel|collarbone to navel|deep suction on \{recpos\} neck and chest|along chest, stomach|down \{recpos\} back and buttcheeks|waist[- ]up bare)\b|\b(?:across|onto|on|around|over)\s+(?:each of )?\{(?:rec)?pos\}\s+(?:bare |aroused )?nipples?\b|\b(?:circles|pinching and rolling|suction on one)[^.]{0,25}\bnipples?\b|\bclothespins[^.]*\b(?:nipples?|chest)\b|\b(?:warm(?:s|ing)?|suck(?:s|ing)?|kiss(?:es|ing)?|lick(?:s|ing)?)\s+(?:\{(?:rec)?pos\}\s+(?:chest|nipples?)|[^.]{0,30}\bnipples?\b)|\bbare\s+\{rec(?:pos)?\}|\bbare[- ]?skinned\b(?! from (?:the )?waist down)/.test(
+      lowerNoQuotes
     );
+
+  const hasLeadBareUpperBody =
+    hasMutualNude ||
+    /\b(chest-to-chest with zero gap|wet skin against wet skin|heavy skin-on-skin|full[- ]body skin-to-skin|skin-to-skin cuddling|tops[- ]off)\b/.test(
+      lowerNoQuotes
+    ) ||
+    /\{lead\}\s+and\s+\{rec\}[^.]{0,120}\b(undress(?:es)? from the waist up|waist[- ]up bare|bare[- ]?chested|bare chests?|bare-skinned|bare skin|skin-to-skin|slide bare chests?|brush(?:ing)? bare chests?)\b/.test(
+      lowerNoQuotes
+    ) ||
+    /\b(?:bare[- ]?chested|waist[- ]up bare)\s+\{lead\}|\{lead\}\s+(?:spoons? closely |sits? back |is |stays? |hovers? |presses? |undresses? from the waist up )(?:bare[- ]?chested|bare-skinned|waist[- ]up bare)\b|\{lead\}[^.]{0,80}\b(?:while seated|while lying|while standing|catching breath)\s+waist[- ]up bare\b/.test(
+      lowerNoQuotes
+    ) ||
+    /\{leadpos(?:pron)?\}\s+(?:bare|oiled)\s+(?:chest|torso|back|shoulders?|skin)\b/.test(
+      lowerNoQuotes
+    ) ||
+    /\b(?:bare\s+chests?\b|chests?\s+(?:slide warmly together|slick and warm|and pelvises flush))\b/.test(
+      lowerNoQuotes
+    );
+
+  const hasShirtOffBodyCue =
+    /\b(bare shoulders?|bare-shouldered|bare-armed|shoulders, neck, and upper back|both sides of \{recpos\} spine|around \{pos\} ribs|down \{recpos\} ribs|along \{recpos\} lower back)\b/.test(
+      lowerNoQuotes
+    ) ||
+    (/\b(warm oil|massage oil|heated oil|chilled metal spoon|crystal stone|polished massage stone|smooth prop|massage candle|massage-candle|candle oil)\b/.test(
+      lowerNoQuotes
+    ) &&
+      /\b(shoulders?|collarbones?|upper back|lower back|spine|ribs|skin glowing)\b/.test(
+        lowerNoQuotes
+      ));
 
   if (
     !eff.requiresTopOn &&
@@ -1505,9 +1545,26 @@ export function inferSceneEffects(params: {
       (!eff.requiresOverClothes && !eff.adaptsOverDiaper && hasOiledUpperBody))
   ) {
     eff.requiresTopOff = true;
+  } else if (
+    !eff.requiresTopOn &&
+    !eff.requiresBraOn &&
+    !eff.requiresOverClothes &&
+    !eff.adaptsOverDiaper &&
+    !eff.requiresTopOff &&
+    !eff.requiresNude &&
+    hasShirtOffBodyCue
+  ) {
+    eff.requiresShirtOff = true;
   }
 
-  const lowerForImpact = lower.replace(/\bafter\s+spanking\b/g, 'after the session');
+  if (!eff.requiresOverClothes && hasLeadBareUpperBody) {
+    eff.requiresTopOffLead = true;
+  }
+
+  const lowerForImpact = lowerNoQuotes.replace(
+    /\bafter\s+spanking\b/g,
+    'after the session'
+  );
   const isImpactLike =
     params.category === 'impact' ||
     (params.category === 'power_commands' &&
@@ -1516,63 +1573,103 @@ export function inferSceneEffects(params: {
           lowerForImpact
         )));
 
+  const isPaddedPaddleT1T2 =
+    (params.intensity ?? 1) <= 2 &&
+    params.category === 'impact' &&
+    (Boolean(params.requiredItems?.includes('padded_paddle')) ||
+      /\b(?:padded|cushioned)[- ]paddle\b/.test(lowerNoQuotes)) &&
+    !eff.requiresDiaper &&
+    !/\b(bare (?:ass|butt|buttcheek|buttcheeks|buttocks|skin|hips|thighs|inner thigh|inner thighs|lower body|waist-down|from the waist down)|completely nude|completely bare|nude body|without a stitch|buttcheeks? exposed)\b/.test(
+      lowerNoQuotes
+    );
+
   const targetsLowerBodyImpact =
     isImpactLike &&
+    !isPaddedPaddleT1T2 &&
     !eff.requiresOverClothes &&
     !eff.adaptsOverDiaper &&
+    !isTemporaryLowerAside &&
     !eff.requiresBottomOn &&
     !eff.requiresUnderwearOn &&
     !eff.requiresDiaper &&
     /\b(butt|buttcheek|buttcheeks|buttocks|cheeks|thigh|thighs|hamstring|hamstrings|spank|spanks|spanking|paddle|crop|cane|belt|knees-to-chest|over-the-knee|hands-on-ankles)\b/.test(
-      lower
+      lowerNoQuotes
     );
 
   // Thigh, midriff & groin-crease touch requires pants/skirt off (requiresBottomOff),
   // whereas covered crotch/butt/pelvic-grinding touch also requires underwear off & diaper pull-down.
   const hasBareThighOrMidriffMention =
     !overOrThroughFabric &&
-    (/\b(groin crease|ribs, and inner thighs|chest and inner thighs|chest,\s*nipples,\s*stomach,\s*and inner thighs|chest and inner thighs simultaneously|curve of each buttcheek|hip bones and up|dip right inside each of \{recpos\} hip bones|inner thigh, moving half an inch higher|along \{recpos\} inner thigh|inner thighs? and across nipples|where \{recpos\} thighs meet pelvis|along \{recpos\} hip bone and inner thigh|v-line of \{recpos\} hips)\b/.test(
-      lower
+    !isTemporaryLowerAside &&
+    (/\b(groin crease|ribs, and inner thighs|chest and inner thighs|chest,\s*nipples,\s*stomach,\s*and inner thighs|chest and inner thighs simultaneously|curve of each buttcheek|hip bones and up|dip right inside each of \{recpos\} hip bones|inner thigh, moving half an inch higher|along \{recpos\} inner thigh|inner thighs? and across nipples|where \{recpos\} thighs meet pelvis|along \{recpos\} hip bone and inner thigh|v-line of \{recpos\} hips|across \{recpos\} hip crease|above \{recpos\} inner thigh|chest, stomach, and inner thighs)\b/.test(
+      lowerNoQuotes
     ) ||
-      /\b(licks?|sucks?|kisses?|worships?|knead)\b[^.]*\binner thighs?\b/.test(lower));
+      /\b(licks?|sucks?|kisses?|worships?|knead)\b[^.]*\binner thighs?\b/.test(
+        lowerNoQuotes
+      ));
 
   const hasBareLowerBodyMention =
-    /\b(bare (?:ass|butt|buttcheek|buttcheeks|buttocks|skin|hips|thighs|inner thigh|inner thighs|lower body|waist-down|from the waist down)|completely nude|completely bare|nude body|without a stitch|buttcheeks? exposed|perineum|(?:standing|kneeling|sitting|lying) bare)\b|\bbare\s+\{rec\}|\bbare[- ]?skinned\b(?! from (?:the )?waist up)/.test(
-      lower
+    /\b(bare (?:ass|butt|buttcheek|buttcheeks|buttocks|skin|hips|thighs|inner thigh|inner thighs|lower body|legs tangled|waist-down|from the waist down)|completely nude|completely bare|nude body|without a stitch|buttcheeks? exposed|perineum|(?:standing|kneeling|sitting|lying) bare)\b|(?<!waist-up )\bbare\s+\{rec\}|\bbare[- ]?skinned\b(?! from (?:the )?waist up)/.test(
+      lowerNoQuotes
     ) ||
     (!overOrThroughFabric &&
-      (/\bslow manual touch on \{rec\}/.test(lower) ||
-        /\b(squeezes? each buttcheek|grips? \{recpos\} buttcheeks|oiled palms[^.]*\bbuttcheeks|kneads? \{recpos\} outer hips|holding \{recpos\} hips firmly pinned|grind(?:s|ing)? hips|grind(?:s|ing)? pelvises|grinds? slick hips|pelvises? tight together|pelvises? flush|pelvises? pressed|pelvises? hard together|heavy skin-on-skin friction|deep skin-on-skin rubbing|bare hips flush|full body friction|wet skin against wet skin|deep grinding friction|hips drive continuously|manual pressure between pressed hips|straddles? \{leadpos\} (?:upper |slick )?thighs?|astride \{leadpos\} bare thigh|rock pelvises together|guide each other[’']s hands onto sensitive spots|hand each working between pressed bodies|touching each other simultaneously|hip thrusts? against each other[’']s palms|touch each other manually|steady manual pressure below|matches? each stroke to \{recpos\} exhale|build speed together toward the edge|relentless manual rhythm|intense mutual edge|so we ride it together|nestled tightly between \{leadpos\} thighs)\b/.test(
-          lower
+      !isTemporaryLowerAside &&
+      (/\bslow manual touch on \{rec\}/.test(lowerNoQuotes) ||
+        /\b(squeezes? each buttcheek|grips? \{recpos\} buttcheeks|kneads? \{recpos\} bare buttcheeks|back and buttcheeks|oiled palms[^.]*\bbuttcheeks|kneads? \{recpos\} outer hips|holding \{recpos\} hips firmly pinned|grind(?:s|ing)? hips|grind(?:s|ing)? pelvises|grinds? slick hips|pelvises? tight together|pelvises? flush|pelvises? pressed|pelvises? hard together|pulling pelvises tightly together|chest-to-chest with zero gap|heavy skin-on-skin friction|deep skin-on-skin rubbing|bare hips flush|bare legs tangled|slick inner thighs|full body friction|wet skin against wet skin|deep grinding friction|hips drive continuously|manual pressure between pressed hips|straddles? \{leadpos\} (?:upper |slick )?thighs?|astride \{leadpos\} bare thigh|rock pelvises together|guide each other[’']s hands onto sensitive spots|hand each working between pressed bodies|touching each other simultaneously|hip thrusts? against each other[’']s palms|touch each other manually|steady manual pressure below|matches? each stroke to \{recpos\} exhale|build speed together toward the edge|relentless manual rhythm|intense mutual edge|so we ride it together|nestled tightly between \{leadpos\} thighs|over wet nerves|across hypersensitive nerves|ultra-sensitive manual circles|kneels?(?: cleanly)? between \{recpos\} (?:open |spread |wide-held )?thighs|steady manual focus|hands move steadily beneath the waist|while hips roll steadily|intense, unbroken physical rhythm|hips or hands drive steadily|slick, relentless hand rhythm|intense manual or penetrative rhythm)\b/.test(
+          lowerNoQuotes
         ) ||
         (/\b(massage oil|body oil|warm oil|warm scented oil|massage[- ]candle|candle oil)\b/.test(
-          lower
+          lowerNoQuotes
         ) &&
           /\b(butt|buttcheek|buttcheeks|hips?|hip bones?|pelvis|inner thighs?|hamstrings?|torso and hips|across \{recpos\} body)\b/.test(
-            lower
+            lowerNoQuotes
           ))));
 
   const hasLowerGenitalToken =
     /\{(recoraltarget|recinternal|penisintovagina|analpenetrator|rectip|externalrubspot)\}/.test(
-      lower
+      lowerNoQuotes
     ) ||
-    (/\{recmanualtarget\}/.test(lower) && !overOrThroughFabric);
+    (/\{recmanualtarget\}/.test(lowerNoQuotes) && !overOrThroughFabric);
 
   const isHigherTierLowerToy =
-    params.category === 'toys' &&
+    (params.category === 'toys' ||
+      params.category === 'sensation' ||
+      params.category === 'bondage') &&
     (params.intensity ?? 1) >= 2 &&
     !eff.requiresOverClothes &&
     !eff.adaptsOverDiaper &&
+    !isTemporaryLowerAside &&
     !eff.requiresBottomOn &&
     !eff.requiresUnderwearOn &&
     !eff.requiresDiaper &&
     (/\b(dildo|glass[- ]wand|glass[- ]toy|anal[- ]beads|butt[- ]plug|cock[- ]ring|silicone[- ]ring|stroker|stroker[- ]sleeve|vibrator|vibe|wand|bullet)\b/.test(
-      lower
+      lowerNoQuotes
     ) &&
-      (/\b(thigh|thighs|hip|hips|groin|perineum|anus|lube|internal|inside|insert|penis|vagina|opening|rim|shaft|clit)\b/.test(
-        lower
+      (/\b(thigh|thighs|hip|hips|groin|perineum|anus|lube|internal|inside|insert|penis|vagina|opening|rim|shaft|clit|suction)\b/.test(
+        lowerNoQuotes
       ) ||
         hasLowerGenitalToken));
+
+  const isHigherTierSensoryGenital =
+    (params.intensity ?? 1) >= 3 &&
+    !eff.requiresOverClothes &&
+    !eff.adaptsOverDiaper &&
+    !isTemporaryLowerAside &&
+    !eff.requiresBottomOn &&
+    !eff.requiresUnderwearOn &&
+    !eff.requiresDiaper &&
+    /\b(over wet nerves|across hypersensitive nerves|ultra-sensitive manual circles|hot mouth suction|steady manual focus|hands move steadily beneath the waist|while hips roll steadily|intense, unbroken physical rhythm|hips or hands drive steadily|slick, relentless hand rhythm|intense manual or penetrative rhythm)\b/.test(
+      lowerNoQuotes
+    );
+
+  const isNonGenitalOralT1 =
+    params.category === 'oral' &&
+    (params.intensity ?? 1) === 1 &&
+    !/\{(recoraltarget|bothoralgen|leadoraltarget|recinternal|recmanualtarget|penisintovagina|penisinvaginaaction|analpenetrator|rectip|externalrubspot)\}|\b(groin|thigh|thighs|pelvis|hips?|crotch|genital|penis|clit|vulva|vagina|anus|anal|butt|buttcheeks?|waistband|lower clothes|underwear|pants)\b/.test(
+      lowerNoQuotes
+    );
+
+  const isGenitalOral = params.category === 'oral' && !isNonGenitalOralT1;
 
   if (
     !eff.requiresBottomOn &&
@@ -1583,6 +1680,8 @@ export function inferSceneEffects(params: {
     !eff.setsOnesie &&
     !eff.requiresOverClothes &&
     !eff.adaptsOverDiaper &&
+    !isTemporaryLowerAside &&
+    !isPaddedPaddleT1T2 &&
     (hasBareLowerBodyMention ||
       hasBareThighOrMidriffMention ||
       hasMutualNude ||
@@ -1590,8 +1689,9 @@ export function inferSceneEffects(params: {
       hasLowerGenitalToken ||
       targetsLowerBodyImpact ||
       isHigherTierLowerToy ||
+      isHigherTierSensoryGenital ||
       params.category === 'penetrative' ||
-      params.category === 'oral' ||
+      isGenitalOral ||
       params.category === 'anal')
   ) {
     eff.requiresBottomOff = true;
@@ -1605,15 +1705,18 @@ export function inferSceneEffects(params: {
     !eff.setsOnesie &&
     !eff.requiresOverClothes &&
     !eff.adaptsOverDiaper &&
+    !isTemporaryLowerAside &&
+    !isPaddedPaddleT1T2 &&
     (hasBareLowerBodyMention ||
       hasMutualNude ||
       hasReceiverNude ||
-      /\b(licks \{rec|mouth over \{rec|tongue against \{rec)\b/.test(lower) ||
+      /\b(licks \{rec|mouth over \{rec|tongue against \{rec)\b/.test(lowerNoQuotes) ||
       hasLowerGenitalToken ||
       targetsLowerBodyImpact ||
       isHigherTierLowerToy ||
+      isHigherTierSensoryGenital ||
       params.category === 'penetrative' ||
-      params.category === 'oral' ||
+      isGenitalOral ||
       params.category === 'anal')
   ) {
     eff.requiresUnderwearOff = true;
@@ -1622,21 +1725,23 @@ export function inferSceneEffects(params: {
   if (
     !eff.requiresOverClothes &&
     !eff.adaptsOverDiaper &&
+    !isTemporaryLowerAside &&
     !eff.requiresBottomOn &&
     !eff.requiresUnderwearOn &&
     (params.category === 'penetrative' ||
-      params.category === 'oral' ||
+      isGenitalOral ||
       (params.isFinale &&
-        /\b(climax|finishes|finish)\b/.test(lower) &&
+        /\b(climax|finishes|finish)\b/.test(lowerNoQuotes) &&
         !eff.requiresDiaper) ||
       ((/\{(penisintovagina|penisinvaginaaction|bothoralgen|recoraltarget|recinternal|recgen|externalrubspot|rectip)\}|\{externalrubspot\} directly against\b/.test(
-        lower
+        lowerNoQuotes
       ) ||
-        (/\{recmanualtarget\}/.test(lower) && !overOrThroughFabric) ||
+        (/\{recmanualtarget\}/.test(lowerNoQuotes) && !overOrThroughFabric) ||
+        isHigherTierSensoryGenital ||
         /\b(dildo|glass[- ]wand|glass[- ]toy|anal[- ]beads|cock[- ]ring|silicone[- ]ring|stroker|touch each other manually|steady manual pressure below|relentless manual rhythm|intense mutual edge|so we ride it together)\b/.test(
-          lower
+          lowerNoQuotes
         ) ||
-        /\bslow manual touch on \{rec\}/.test(lower)) &&
+        /\bslow manual touch on \{rec\}/.test(lowerNoQuotes)) &&
         !eff.requiresDiaper &&
         params.category !== 'abdl'))
   ) {
@@ -1645,19 +1750,20 @@ export function inferSceneEffects(params: {
 
   if (
     !eff.adaptsOverDiaper &&
+    !isTemporaryLowerAside &&
     !eff.requiresOverClothes &&
     !eff.requiresNoDiaper &&
     (hasMutualNude ||
       params.category === 'penetrative' ||
       (params.isFinale &&
         /(?:\{lead\}[^.]*\bclimax(?:es)?|(?:carry|bring|guide|guides) \{lead\} (?:all the way )?to (?:a full )?climax|\{lead\} (?:also )?finishes?)\b/.test(
-          lower
+          lowerNoQuotes
         )) ||
       /\{(penisintovagina|penisinvaginaaction|bothoralgen|leadoraltarget|leadexternalrubspot)\}/.test(
-        lower
+        lowerNoQuotes
       ) ||
-      /\b(grind(?:s|ing)? hips|grind(?:s|ing)? pelvises|grinds? slick hips|pelvises? tight together|pelvises? flush|pelvises? pressed|pelvises? hard together|heavy skin-on-skin friction|deep skin-on-skin rubbing|bare hips flush|bare legs parted|full body friction|wet skin against wet skin|deep grinding friction|hips drive continuously|manual pressure between pressed hips|straddles? \{leadpos\} (?:upper |slick )?thighs?|astride \{leadpos\} bare thigh|rock pelvises together|guide each other[’']s hands onto sensitive spots|hand each working between pressed bodies|touching each other simultaneously|hip thrusts? against each other[’']s palms|touch each other manually|build speed together toward the edge|relentless manual rhythm(?! on \{rec)|intense mutual edge|so we ride it together|nestled tightly between \{leadpos\} thighs|oiled thigh|oiled torso up and down \{recpos\} body|glides? slick hips rhythmically against \{recpos\} bare buttcheeks)\b/.test(
-        lower
+      /\b(grind(?:s|ing)? hips|grind(?:s|ing)? pelvises|grinds? slick hips|pelvises? tight together|pelvises? flush|pelvises? pressed|pelvises? hard together|pulling pelvises tightly together|chest-to-chest with zero gap|heavy skin-on-skin friction|deep skin-on-skin rubbing|bare hips flush|bare legs parted|bare legs tangled|full body friction|wet skin against wet skin|deep grinding friction|hips drive continuously|manual pressure between pressed hips|straddles? \{leadpos\} (?:upper |slick )?thighs?|astride \{leadpos\} bare thigh|rock pelvises together|guide each other[’']s hands onto sensitive spots|hand each working between pressed bodies|touching each other simultaneously|hip thrusts? against each other[’']s palms|touch each other manually|build speed together toward the edge|relentless manual rhythm(?! on \{rec)|intense mutual edge|so we ride it together|nestled tightly between \{leadpos\} thighs|oiled thigh|oiled torso up and down \{recpos\} body|glides? slick hips rhythmically against \{recpos\} bare buttcheeks|while hips roll steadily|hips or hands drive steadily)\b/.test(
+        lowerNoQuotes
       ))
   ) {
     eff.requiresExposedGenitalsLead = true;
@@ -1674,12 +1780,12 @@ export function inferSceneEffects(params: {
       Boolean(eff.requiresExposedGenitals) ||
       Boolean(eff.requiresExposedGenitalsLead) ||
       /\b(butt|buttcheek|buttcheeks|thigh|thighs|anus|anal|perineum|groin|pelvis|hips|cock|penis|clit|vulva|vagina|vibrator|vibe|wand|bullet|dildo|anal[- ]?beads|cock[- ]?ring|silicone[- ]?ring|stroker|sleeve|recmanualtarget|recoraltarget|externalrubspot|rectip|recinternal)\b/.test(
-        lower
+        lowerNoQuotes
       ));
 
   const isDirectAccessCard =
     params.category === 'anal' ||
-    params.category === 'oral' ||
+    isGenitalOral ||
     params.category === 'penetrative' ||
     isLowerToysCard ||
     isImpactLike ||
@@ -1694,8 +1800,9 @@ export function inferSceneEffects(params: {
     !eff.requiresExposedGenitals &&
     !eff.requiresExposedGenitalsLead &&
     !targetsLowerBodyImpact &&
+    !isTemporaryLowerAside &&
     !/\b(butt|buttcheek|buttcheeks|thigh|thighs|anus|anal|perineum|groin|hips|pelvis)\b/.test(
-      lower
+      lowerNoQuotes
     );
 
   if (params.category === 'anal') {
@@ -1709,10 +1816,11 @@ export function inferSceneEffects(params: {
     !eff.requiresNoDiaper &&
     !eff.requiresNude &&
     !isChestOnlyCard &&
+    !isPaddedPaddleT1T2 &&
     isDirectAccessCard &&
     (params.category === 'anal' ||
       /\b(completely nude|without a stitch|naked from head to toe|both naked|strapless saddle|hogtie)\b/.test(
-        lower
+        lowerNoQuotes
       ) === false)
   ) {
     eff.adaptsDiaperPullDown = true;
@@ -1753,18 +1861,31 @@ export function inferSceneEffects(params: {
 
   // Receiver verbal speech requirement (spoken answers, counting, dirty talk, begging)
   if (
-    /\b(ask cleanly|may i speak|how did i serve you|say ['"“]|says? ["'“]|answers? out loud|replies? out loud|repeat(?:ing)? out loud|repeat this|count(?:ing)? out loud|count(?:ing)? backwards|confession out loud|confesses? out loud|whispers? (?:back|one|two|a |how|what)|has \{rec\} whisper|begs? aloud|speaks? clearly|tell me|tells? \{lead\}|earned your voice back|say my name|give me an honest moan or tell)\b/.test(
+    /\b(ask cleanly|may i speak|how did i serve you|say ['"“]|says? ["'“]|answers? out loud|replies? out loud|repeat(?:ing)? out loud|repeat this|count(?:ing)? out loud|count(?:ing)? backwards|shared count|confession out loud|confesses? out loud|guess(?:ing)? each one out loud|whispers? (?:back|one|two|a |how|what)|has \{rec\} (?:whisper|say|tell|answer|count|read|beg|confess|narrate|describe)|asking \{obj\} to (?:guess|say|tell|answer|whisper|count|read|beg|confess|narrate|describe)|asks? \{rec\}[^.]*\b(?:out loud|whisper|answer|repeat)|begs? aloud|speaks? clearly|tell me|tells? \{lead\}|earned your voice back|say my name|give me an honest moan or tell|exchanging[^.]*\bwhispered praise)\b/.test(
+      lowerForSpeech
+    ) ||
+    /\{lead\}\s+and\s+\{rec\}[^.]{0,120}\b(?:whispers?|whispering|murmurs?|murmuring|confess(?:es|ing)?|chants?|counts? out loud)\b/.test(
+      lowerForSpeech
+    ) ||
+    /\{rec\}\s+(?:whispers?|murmurs?|says?|asks?|answers?|replies?|tells?|speaks?|confesses?|counts? out loud|begs?|reads? aloud)\b/.test(
       lowerForSpeech
     )
   ) {
     eff.requiresSpeechRec = true;
   }
 
-  // Lead speech requirement (spoken dirty talk, commands, praise, narration)
+  // Lead speech requirement (spoken dirty talk, commands, praise, narration, or quoted dialogue)
+  const hasSpokenQuote = /["“][^"”]{3,}["”]/.test(lowerForSpeech);
+  const isRecOnlyQuote =
+    /\{rec\}\s+(?:says?|whispers?|asks?|answers?|replies?)\s*[:,]?\s*["“]/.test(
+      lowerForSpeech
+    ) && !/\{lead\}[^.]*:\s*["“]/.test(lowerForSpeech);
+
   if (
     params.category === 'verbal_dirty' ||
     params.category === 'power_commands' ||
-    /\{lead\} (?:whispers|murmurs|describes|narrates|speaks|tells|commands|asks|praises|teases|counts|dictates|gives clear spoken|talks \{rec\} through|confirms|instructs)\b|\benforces the whisper-only rule\b/.test(
+    (hasSpokenQuote && !isRecOnlyQuote) ||
+    /\{lead\}\s+(?:[^.]*\b)?(?:whispers?|whispering|murmurs?|murmuring|describes|narrates|speaks|commands|praises|teases aloud|counts? out loud|dictates|gives clear spoken|talks \{rec\} through|instructs|reminds)\b|\b(?:enforces the whisper-only rule|fierce verbal praise|breathless praise|whispered praise|wrapping \{obj\} tightly in praise)\b/.test(
       lowerForSpeech
     )
   ) {

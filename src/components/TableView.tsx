@@ -51,9 +51,9 @@ import { soundEngine } from '../utils/sound';
 import {
   BIG_HAUL_BONUS_KEYS,
   BIG_HAUL_THRESHOLD,
+  computeVaultVictorySummary,
   FIRST_TO_FINISH_BONUS,
   getBoardLayoutSpec,
-  getPartnerTotalKeysReceived,
   getRoomCardTier,
   getRoomGatePosition,
   getStreakBonusKeys,
@@ -89,6 +89,7 @@ interface TableViewProps {
   ) => void;
   onDismissGateUndress: () => void;
   onDismissRestraintSkip: () => void;
+  onDismissPacifierNotice: () => void;
 }
 
 type TableModalId = 'board' | 'pouch' | 'memory' | 'stakes' | null;
@@ -183,6 +184,7 @@ export const TableView: React.FC<TableViewProps> = ({
   onClearSceneCondition,
   onDismissGateUndress,
   onDismissRestraintSkip,
+  onDismissPacifierNotice,
 }) => {
   const vault = session.vault;
   const leadIndex: 0 | 1 = session.activePartnerIndex;
@@ -278,13 +280,15 @@ export const TableView: React.FC<TableViewProps> = ({
       !trapConfirmOpen &&
       relicPopupQueue.length === 0 &&
       !vault.pendingGateUndress &&
-      !vault.pendingRestraintSkip
+      !vault.pendingRestraintSkip &&
+      !vault.pendingPacifierNotice
     )
       return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (vault.pendingRestraintSkip) onDismissRestraintSkip();
         else if (vault.pendingGateUndress) onDismissGateUndress();
+        else if (vault.pendingPacifierNotice) onDismissPacifierNotice();
         else if (trapConfirmOpen) setTrapConfirmOpen(false);
         else if (relicPopupQueue.length > 0) setRelicPopupQueue([]);
         else setOpenModal(null);
@@ -298,8 +302,10 @@ export const TableView: React.FC<TableViewProps> = ({
     relicPopupQueue.length,
     vault.pendingGateUndress,
     vault.pendingRestraintSkip,
+    vault.pendingPacifierNotice,
     onDismissGateUndress,
     onDismissRestraintSkip,
+    onDismissPacifierNotice,
   ]);
 
   const activeDuration = vault.activeChoice?.card.durationSec ?? 0;
@@ -515,65 +521,54 @@ export const TableView: React.FC<TableViewProps> = ({
 
         {/* Competitive Race Scoreboard */}
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          {[
-            {
-              idx: 0 as const,
-              name: session.partners[0].name,
-              pawn: board.pawnA,
-              prog: progA,
-              textTint: 'text-[var(--theme-sky-text)]',
-            },
-            {
-              idx: 1 as const,
-              name: session.partners[1].name,
-              pawn: board.pawnB,
-              prog: progB,
-              textTint: 'text-[var(--theme-pink-text)]',
-            },
-          ].map((p) => {
-            const isLead = leadIndex === p.idx;
-            const pRoom = vault.nodes[p.prog.currentRoomId];
-            const pUnbanked = isLead ? vault.unbankedKeys : p.prog.unbankedKeys ?? 0;
-            const pStreakSteps = isLead ? vault.streakSteps : p.prog.streakSteps ?? 0;
-            const pPot = pUnbanked + getStreakBonusKeys(pStreakSteps);
-            return (
-              <div
-                key={p.idx}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${
-                  isLead
-                    ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653]/85'
-                    : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)]'
-                }`}
-              >
-                <PawnPiece
-                  icon={p.pawn.icon}
-                  color={p.pawn.color}
-                  size="sm"
-                  active={isLead}
-                />
-                <span className={`font-semibold ${p.textTint}`}>{p.name}</span>
-                <span className="font-mono-tabular text-[var(--theme-text)]">
-                  #{p.prog.position}/{spec.routeLength}
-                </span>
-                <span className="font-mono-tabular text-[var(--theme-gold-text)] font-semibold inline-flex items-center gap-0.5">
-                  <KeyRound className="w-3 h-3" />
-                  {p.prog.keys}
-                  {pRoom ? `/${pRoom.lockTarget}` : ''}
-                </span>
-                <span
-                  title={`Total Keys Received (+1 pt each toward Victory; +${FIRST_TO_FINISH_BONUS} pts for 1st to Vault, +${SECOND_TO_FINISH_BONUS} pts if rival reaches Final Gate)`}
-                  className="font-mono-tabular text-[11px] text-[var(--theme-copper-text)]"
+          {(() => {
+            const hudSummary = computeVaultVictorySummary(session);
+            return [
+              {
+                idx: 0 as const,
+                name: session.partners[0].name,
+                pawn: board.pawnA,
+                prog: progA,
+                textTint: 'text-[var(--theme-sky-text)]',
+              },
+              {
+                idx: 1 as const,
+                name: session.partners[1].name,
+                pawn: board.pawnB,
+                prog: progB,
+                textTint: 'text-[var(--theme-pink-text)]',
+              },
+            ].map((p) => {
+              const isLead = leadIndex === p.idx;
+              const pScore = hudSummary.scores[p.idx].totalScore;
+              const pUnbanked = isLead ? vault.unbankedKeys : p.prog.unbankedKeys ?? 0;
+              return (
+                <div
+                  key={p.idx}
+                  className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border ${
+                    isLead
+                      ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653]/85'
+                      : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)]'
+                  }`}
                 >
-                  · {getPartnerTotalKeysReceived(session, p.idx)} Rcvd
-                </span>
-                {pUnbanked > 0 && (
-                  <span className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded bg-[var(--theme-card-active-bg)] border border-[var(--theme-border-strong)] text-[var(--theme-gold-text)]">
-                    Pot {pPot}
+                  <PawnPiece
+                    icon={p.pawn.icon}
+                    color={p.pawn.color}
+                    size="sm"
+                    active={isLead}
+                  />
+                  <span className={`font-semibold ${p.textTint}`}>{p.name}</span>
+                  <span className="font-mono-tabular font-semibold text-[var(--theme-gold-text)]">
+                    Score {pScore}
                   </span>
-                )}
-              </div>
-            );
-          })}
+                  <span className="font-mono-tabular text-[11px] text-[var(--theme-copper-text)] inline-flex items-center gap-1">
+                    <KeyRound className="w-3 h-3" />
+                    {pUnbanked} to bank
+                  </span>
+                </div>
+              );
+            });
+          })()}
         </div>
 
         {/* Click-to-Open Overlay Buttons */}
@@ -725,24 +720,15 @@ export const TableView: React.FC<TableViewProps> = ({
           <div className="absolute inset-0 bg-gradient-to-b from-[var(--theme-panel-from)]/92 via-[var(--theme-panel-mid)]/86 to-[var(--theme-panel-to)]/94 pointer-events-none" />
 
           <div className="relative z-10 p-3 sm:p-4 flex-1 min-h-0 flex flex-col justify-between gap-2.5 overflow-y-auto">
-            {/* Compact Status Bar (Gate Notice / Board Event) */}
-            {(atGate || vault.lastBoardEvent) && (
+            {/* Compact Gate Notice (when waiting on Gate Keys) */}
+            {atGate && !canUnlockGate && (
               <div className="shrink-0 rounded-lg bg-[var(--theme-card-bg)]/95 border border-[var(--theme-border-strong)] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex flex-wrap items-center gap-2.5 text-[var(--theme-text)]">
-                  {atGate && !canUnlockGate && (
-                    <span className="text-[var(--theme-gold-text)] font-semibold inline-flex items-center gap-1">
-                      <KeyRound className="w-3.5 h-3.5 text-[var(--theme-gold-text)]" />
-                      At Room {currentRoom.stage} Gate (#{gateSpace}) — need{' '}
-                      {keysNeededForGate} more Key
-                      {keysNeededForGate > 1 ? 's' : ''}
-                    </span>
-                  )}
-                  {vault.lastBoardEvent && (
-                    <span className="text-[var(--theme-text-muted)]">
-                      {vault.lastBoardEvent}
-                    </span>
-                  )}
-                </div>
+                <span className="text-[var(--theme-gold-text)] font-semibold inline-flex items-center gap-1">
+                  <KeyRound className="w-3.5 h-3.5 text-[var(--theme-gold-text)]" />
+                  At Room {currentRoom.stage} Gate (#{gateSpace}) — need{' '}
+                  {keysNeededForGate} more Key
+                  {keysNeededForGate > 1 ? 's' : ''}
+                </span>
               </div>
             )}
 
@@ -788,24 +774,6 @@ export const TableView: React.FC<TableViewProps> = ({
                     <h2 className="font-display text-base sm:text-lg font-semibold text-[var(--theme-heading)] leading-tight">
                       {leadPartner.name}&apos;s Turn · Pick Difficulty &amp; Distance
                     </h2>
-                    <p className="text-[11px] text-[var(--theme-text-muted)]">
-                      Room {currentRoom?.stage ?? 1} ·{' '}
-                      <strong className="text-[var(--theme-gold-text)]">
-                        Tier {roomCardTier} Cards
-                      </strong>{' '}
-                      · {activeMatchOwner}&apos;s Room{' '}
-                      {matchChoice?.matchRoomStage ?? currentRoom?.stage ?? 1}{' '}
-                      Match:{' '}
-                      <strong className="text-[var(--theme-gold-text)]">
-                        {activeMatchLabel}
-                      </strong>{' '}
-                      · Bold awards extra Keys &amp; Streak ·{' '}
-                      <span className="text-[var(--theme-accent-text)] font-medium">
-                        {freeSwaps > 0
-                          ? `${freeSwaps} Free Swap`
-                          : 'Swap costs 1 Key'}
-                      </span>
-                    </p>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -835,30 +803,6 @@ export const TableView: React.FC<TableViewProps> = ({
                     </button>
                   </div>
                 </div>
-
-                {/* Required Active Trap Banner */}
-                {vault.activeTrap && (
-                  <div className="shrink-0 rounded-xl bg-gradient-to-r from-[#4E1624] to-[#34101B] border-2 border-[#FB7185]/75 px-3.5 py-2.5 flex items-start gap-2.5 shadow-lg">
-                    <AlertTriangle className="w-5 h-5 text-[#FDA4AF] shrink-0 mt-0.5" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#FFE4E6]">
-                          Required Trap for Your Next Card: {vault.activeTrap.title}
-                        </span>
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#230911] border border-[#F4C653]/55 text-[#FDE68A] whitespace-nowrap">
-                          +{vault.activeTrap.bonusKeysOnClear} Bonus Hold Key
-                          {vault.activeTrap.bonusKeysOnClear > 1 ? 's' : ''}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#FBCFE8] mt-0.5 leading-snug">
-                        {vault.activeTrap.description} Required before drawing
-                        {vault.activeTrap.id === 'trap_blindfold'
-                          ? ' (vision-based prompts are automatically hidden).'
-                          : '.'}
-                      </p>
-                    </div>
-                  </div>
-                )}
 
                 {roomMatchFallbackReason && (
                   <div className="shrink-0 rounded-xl bg-[var(--theme-card-bg)]/95 border border-[var(--theme-border-strong)] px-3.5 py-2 text-xs text-[var(--theme-text)] leading-snug flex items-start gap-2">
@@ -1023,36 +967,6 @@ export const TableView: React.FC<TableViewProps> = ({
                           {vault.activeTrap.description}
                         </p>
                       </div>
-                    </div>
-                  )}
-
-                  {((recIsRestrained &&
-                    !vault.activeChoice.card.sceneEffects?.clearsWrists &&
-                    !vault.activeChoice.card.sceneEffects?.clearsAnkles) ||
-                    (recState.blindfolded &&
-                      !vault.activeChoice.card.sceneEffects?.setsBlindfold &&
-                      !vault.activeChoice.card.sceneEffects?.clearsBlindfold)) && (
-                    <div className="rounded-xl bg-[var(--theme-card-active-bg)] border border-[var(--theme-border-strong)] px-3.5 py-2 text-xs text-[var(--theme-text)] flex items-center gap-2 shadow-md">
-                      <ShieldCheck className="w-4 h-4 text-[var(--theme-pink-text)] shrink-0" />
-                      <span>
-                        <strong>Active Scene Restraints:</strong>{' '}
-                        {receiverPartner.name} keeps active{' '}
-                        {[
-                          recIsRestrained &&
-                          !vault.activeChoice.card.sceneEffects?.clearsWrists &&
-                          !vault.activeChoice.card.sceneEffects?.clearsAnkles
-                            ? 'limb restraints'
-                            : null,
-                          recState.blindfolded &&
-                          !vault.activeChoice.card.sceneEffects?.setsBlindfold &&
-                          !vault.activeChoice.card.sceneEffects?.clearsBlindfold
-                            ? 'blindfold'
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' & ')}{' '}
-                        for this prompt, then clears automatically upon completion.
-                      </span>
                     </div>
                   )}
 
@@ -1262,11 +1176,6 @@ export const TableView: React.FC<TableViewProps> = ({
                     <p className="text-xs text-[var(--theme-text-muted)] mt-1">
                       {vault.lastDrawnToken?.detail}
                     </p>
-                    {vault.lastResolutionSummary && (
-                      <p className="text-[11px] text-[var(--theme-text-soft)] mt-1">
-                        {vault.lastResolutionSummary}
-                      </p>
-                    )}
                   </div>
                 </div>
 
@@ -1276,18 +1185,15 @@ export const TableView: React.FC<TableViewProps> = ({
                       {leadPartner.name}&apos;s Keys
                     </div>
                     <div className="font-mono-tabular text-base font-semibold text-[var(--theme-text)]">
-                      {leadProg.keys}{' '}
-                      <span className="text-xs text-[var(--theme-gold-text)]">
-                        (Gate: {gateToll})
-                      </span>
+                      {leadProg.keys}
                     </div>
                   </div>
                   <div>
                     <div className="text-[11px] text-[var(--theme-text-soft)]">
-                      Hold Pot (Step {vault.streakSteps})
+                      Hold Pot
                     </div>
                     <div className="font-mono-tabular text-base font-semibold text-[var(--theme-gold-text)]">
-                      {vault.unbankedKeys} + {streakBonus} = {potTotal}
+                      {potTotal}
                     </div>
                   </div>
                   <div>
@@ -1360,9 +1266,6 @@ export const TableView: React.FC<TableViewProps> = ({
                       >
                         Spend {gateToll} Keys &amp; Unlock Room{' '}
                         {currentRoom.stage} Gate!
-                        {leadProg.keys < gateToll
-                          ? ' (Draws from Hold Keys · Extras Carry Over)'
-                          : ''}
                       </button>
                     )}
 
@@ -1381,11 +1284,11 @@ export const TableView: React.FC<TableViewProps> = ({
                       >
                         <div className="text-sm font-semibold">
                           {isBigHaul
-                            ? `Big Haul! Bank +${bankTotalWithBonus} Keys${
-                                willSkipRestrainedTurn ? ' & Continue' : ' & Pass'
+                            ? `Big Haul! Bank ${bankTotalWithBonus} Keys${
+                                willSkipRestrainedTurn ? ' & Continue' : ''
                               }`
-                            : `Bank +${bankTotalWithBonus} Keys${
-                                willSkipRestrainedTurn ? ' & Continue' : ' & Pass'
+                            : `Bank ${bankTotalWithBonus} Keys${
+                                willSkipRestrainedTurn ? ' & Continue' : ''
                               }`}
                         </div>
                         <div
@@ -1396,15 +1299,15 @@ export const TableView: React.FC<TableViewProps> = ({
                           }`}
                         >
                           {isBigHaul
-                            ? `Hits ${bigHaulThreshold}+ Pot Keys: +${BIG_HAUL_BONUS_KEYS} Bonus Keys & 0 Alarm! ${
+                            ? `Hits ${bigHaulThreshold}+ Pot Keys: +${BIG_HAUL_BONUS_KEYS} Bonus Keys & 0 Alarm!${
                                 willSkipRestrainedTurn
-                                  ? `Skips restrained ${receiverPartner.name} for 1 prompt.`
-                                  : `Passes turn to ${receiverPartner.name}.`
+                                  ? ` Skips restrained ${receiverPartner.name} for 1 prompt.`
+                                  : ''
                               }`
-                            : `Saves Keys safely (+1 Alarm in pouch). ${
+                            : `Saves Keys safely.${
                                 willSkipRestrainedTurn
-                                  ? `Skips restrained ${receiverPartner.name} for 1 prompt.`
-                                  : `Passes turn to ${receiverPartner.name}.`
+                                  ? ` Skips restrained ${receiverPartner.name} for 1 prompt.`
+                                  : ''
                               }`}
                         </div>
                       </button>
@@ -1415,15 +1318,15 @@ export const TableView: React.FC<TableViewProps> = ({
                         className="p-3.5 rounded-xl bg-gradient-to-r from-[#BE2542] to-[#E13B57] hover:from-[#9E1C35] hover:to-[#C72B46] text-left text-white transition-all shadow-lg"
                       >
                         <div className="text-sm font-semibold">
-                          Keep {potTotal} Pot &amp; Streak ·{' '}
-                          {willSkipRestrainedTurn ? 'Next Prompt' : 'Pass Turn'}
+                          Keep {potTotal} Keys
+                          {willSkipRestrainedTurn ? ' · Next Prompt' : ''}
                         </div>
                         <div className="text-[11px] text-[#FFE4E6] mt-0.5">
                           {willSkipRestrainedTurn
                             ? `${receiverPartner.name} is restrained — ${leadPartner.name} takes the next prompt (auto-untie after).`
                             : vault.alarmsInStreak > 0
-                            ? `Keep your Pot (${vault.alarmsInStreak}/${currentRoom?.alarmLimit} Alarms!) for your next turn & pass to ${receiverPartner.name}.`
-                            : `Keep your ${potTotal} Pot Keys toward +${nextStepBonus} Bonus & pass turn to ${receiverPartner.name}.`}
+                            ? `Keep your Pot (${vault.alarmsInStreak}/${currentRoom?.alarmLimit} Alarms!) for your next turn.`
+                            : `Keep your ${potTotal} Pot Keys toward +${nextStepBonus} Bonus.`}
                         </div>
                       </button>
                     </div>
@@ -1567,9 +1470,8 @@ export const TableView: React.FC<TableViewProps> = ({
               {openModal === 'stakes' && session.wagers && (
                 <div className="flex flex-col gap-4">
                   <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-4 text-xs text-[var(--theme-text-muted)] leading-relaxed">
-                    Victory combines arriving at the Inner Vault first (+{FIRST_TO_FINISH_BONUS} pts; +{SECOND_TO_FINISH_BONUS} pts if rival also reaches Final Gate),
-                    Total Keys Received (+1 pt per Key), and any unbanked Hold
-                    Keys if unbusted (+1 pt each).{' '}
+                    Victory combines arriving at the Inner Vault first (+{FIRST_TO_FINISH_BONUS} pts; +{SECOND_TO_FINISH_BONUS} pts if rival also reaches Final Gate) and
+                    Banked Keys (+1 pt per Key; unbanked keys are worth 0 pts).{' '}
                     {session.wagers.scaleByMargin
                       ? 'Margin penalty is ON: win by 0–9 pts = Base · win by 10–20 pts = Base + 1× Penalty · win by 21+ pts = Base + 2× Penalty.'
                       : 'Margin penalty is OFF: fixed Base duration applies regardless of final point margin.'}
@@ -2059,6 +1961,55 @@ export const TableView: React.FC<TableViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* PACIFIER ACTIVE / SILENT-ONLY TURN POPUP */}
+      {vault.pendingPacifierNotice &&
+        !vault.pendingGateUndress &&
+        !vault.pendingRestraintSkip && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={onDismissPacifierNotice}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl game-board-panel border-2 border-[#D8B4FE]/85 p-5 sm:p-6 shadow-[0_0_45px_rgba(192,132,252,0.35)] flex flex-col gap-4 text-center"
+            >
+              <div className="mx-auto w-14 h-14 rounded-full p-1 bg-gradient-to-b from-[#E9D5FF] to-[#9333EA] shadow-lg">
+                <div className="w-full h-full rounded-full bg-[#2A113F] border-2 border-white/25 flex items-center justify-center">
+                  <VolumeX className="w-7 h-7 text-[#F3E8FF]" />
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-[var(--theme-violet-text)]">
+                  Adult Pacifier Active · Stay Silent
+                </div>
+                <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)] mt-0.5">
+                  {vault.pendingPacifierNotice.partnerName} Must Stay Silent
+                </h2>
+                <p className="text-sm text-[var(--theme-text-muted)] mt-2 leading-relaxed">
+                  <strong className="text-[var(--theme-accent-text)]">
+                    {vault.pendingPacifierNotice.partnerName}
+                  </strong>{' '}
+                  has an adult pacifier in their mouth{' '}
+                  {vault.pendingPacifierNotice.turnsRemaining === 1
+                    ? 'for this turn'
+                    : `for ${vault.pendingPacifierNotice.turnsRemaining} turns`}{' '}
+                  and cannot speak—only quiet, non-verbal prompts for them are
+                  dealt until it comes out.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onDismissPacifierNotice}
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#7E22CE] to-[#A855F7] hover:from-[#6B21A8] hover:to-[#9333EA] text-sm font-bold text-white shadow-lg"
+              >
+                Got It — Continue Silently
+              </button>
+            </div>
+          </div>
+        )}
     </main>
   );
 };

@@ -148,11 +148,19 @@ export const SUB_THEMES: SubThemeMeta[] = [
     defaultEnabled: false,
   },
   {
-    id: 'paddle_impact',
+    id: 'leather_paddle_impact',
     category: 'impact',
     group: 'Implements & Acts',
-    label: 'Leather & Padded Paddles',
-    description: 'Broad, thuddy or crisp paddle strikes across the buttcheeks.',
+    label: 'Leather Paddle',
+    description: 'Firm flat leather paddle strikes across the buttcheeks.',
+    defaultEnabled: false,
+  },
+  {
+    id: 'padded_paddle_impact',
+    category: 'impact',
+    group: 'Implements & Acts',
+    label: 'Padded Paddle',
+    description: 'Cushioned paddle strikes for softer, thuddy buttock impact.',
     defaultEnabled: false,
   },
   {
@@ -331,29 +339,6 @@ export const SUB_THEMES: SubThemeMeta[] = [
     defaultEnabled: false,
   },
 
-  // Roleplay & Scenarios
-  {
-    id: 'stranger_fantasy',
-    category: 'roleplay',
-    label: 'Stranger / Hotel Encounter Roleplay',
-    description: 'First-date flirtation, hotel bar pickup, or masquerade strangers.',
-    defaultEnabled: false,
-  },
-  {
-    id: 'service_keeper',
-    category: 'roleplay',
-    label: 'Captive, Inspection & Service Roleplay',
-    description: 'Ransom negotiation, inspection officer, or attentive service scenes.',
-    defaultEnabled: false,
-  },
-  {
-    id: 'public_risk_fantasy',
-    category: 'roleplay',
-    label: 'Stolen-Moment & Secret Tension Play',
-    description: 'Quiet "nearly caught" scenes in a private room.',
-    defaultEnabled: false,
-  },
-
   // Oral & Manual
   {
     id: 'manual_genital',
@@ -366,7 +351,7 @@ export const SUB_THEMES: SubThemeMeta[] = [
     id: 'oral_genital',
     category: 'oral',
     label: 'Oral Genital Stimulation',
-    description: 'Licking, lip suction, and mouth worship on penis/testicles or vulva/clitoris.',
+    description: 'Licking, lip suction, and mouth worship on penis or vulva/clitoris.',
     defaultEnabled: true,
   },
   {
@@ -527,7 +512,6 @@ export const SUB_THEMES_BY_CATEGORY: Record<CategoryId, SubThemeMeta[]> =
       impact: [],
       verbal_dirty: [],
       power_commands: [],
-      roleplay: [],
       oral: [],
       penetrative: [],
       anal: [],
@@ -602,8 +586,8 @@ export function createDefaultRoomMatchPreferences(
 ): Record<IntensityTier, CategoryId | null> {
   const orderedOrder: CategoryId[] =
     partnerIndex === 0
-      ? ['connection', 'sensation', 'oral', 'penetrative', 'verbal_dirty', 'bondage', 'toys', 'roleplay', 'power_commands', 'impact', 'anal', 'abdl']
-      : ['sensation', 'verbal_dirty', 'connection', 'oral', 'penetrative', 'roleplay', 'bondage', 'toys', 'impact', 'power_commands', 'anal', 'abdl'];
+      ? ['connection', 'sensation', 'oral', 'penetrative', 'verbal_dirty', 'bondage', 'toys', 'power_commands', 'impact', 'anal', 'abdl']
+      : ['sensation', 'verbal_dirty', 'connection', 'oral', 'penetrative', 'bondage', 'toys', 'impact', 'power_commands', 'anal', 'abdl'];
 
   const enabledList = orderedOrder.filter((id) => Boolean(enabledCategories[id]));
   const pickAt = (idx: number): CategoryId | null =>
@@ -696,8 +680,13 @@ export function inferSubThemesFromCard(params: {
   if (items.has('flogger')) {
     set.add('flogger_impact');
   }
-  if (items.has('leather_paddle') || items.has('padded_paddle') || items.has('wooden_spoon')) {
-    set.add('paddle_impact');
+  if (params.category !== 'abdl') {
+    if (items.has('leather_paddle')) {
+      set.add('leather_paddle_impact');
+    }
+    if (items.has('padded_paddle')) {
+      set.add('padded_paddle_impact');
+    }
   }
   if (items.has('riding_crop')) {
     set.add('riding_crop_impact');
@@ -716,10 +705,11 @@ export function inferSubThemesFromCard(params: {
     set.add('nipple_clamps_pins');
   }
   if (
-    items.has('open_hand') ||
-    /\b(spank|spanks|spanked|spanking|open palm|open-palm|palm strike|palm strikes|palm spanks?|butt[- ]slaps?|thigh[- ]slaps?|hand[- ]spanks?)\b/.test(
-      lower
-    )
+    params.category !== 'abdl' &&
+    (items.has('open_hand') ||
+      /\b(spank|spanks|spanked|spanking|open palm|open-palm|palm strike|palm strikes|palm spanks?|butt[- ]slaps?|thigh[- ]slaps?|hand[- ]spanks?)\b/.test(
+        lower
+      ))
   ) {
     set.add('hand_spanking');
   }
@@ -823,11 +813,6 @@ export function inferSubThemesFromCard(params: {
     case 'power_commands':
       if (set.size === 0) set.add('direct_commands');
       break;
-    case 'roleplay':
-      if (/\b(stranger|bar|hotel|blind date|masquerade)\b/.test(lower)) set.add('stranger_fantasy');
-      else if (/\b(captive|inspection|keeper|officer|service)\b/.test(lower)) set.add('service_keeper');
-      else set.add('public_risk_fantasy');
-      break;
     case 'oral':
       if (/\b(69|simultaneous)\b|\{bothOralGen\}/i.test(params.prompt)) {
         set.add('mutual_69');
@@ -892,7 +877,12 @@ export function inferSubThemesFromCard(params: {
         )
       ) {
         set.add('diaper_aside_sex');
-      } else if (/\b(rub|grind|vibe|vibrator|bulge|buzz|stroke.*over.*diaper)\b/.test(lower)) {
+      } else if (
+        /\b(grind|vibe|vibrator|bulge|buzz|stroke.*over.*diaper|presses the heel of \{leadpospron\} palm)\b/.test(
+          lower
+        ) ||
+        (!set.has('diaper_spanking') && /\brub\b/.test(lower))
+      ) {
         set.add('diaper_over_tease');
       } else if (
         items.has('adult_pacifier') ||
@@ -931,9 +921,6 @@ export function inferMutualComfort(card: {
     )
   ) {
     // Penetrative or mutual 69 / mutual touch involves both partners directly
-    return true;
-  }
-  if (card.category === 'roleplay' && /\bboth\b/.test(lower)) {
     return true;
   }
   return false;

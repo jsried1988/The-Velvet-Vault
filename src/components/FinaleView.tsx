@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Flame,
@@ -52,6 +52,28 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
     0
   );
   const roomsClearedCount = session.vault.completedRoomIds.length;
+  const fallbackDurationSec = useMemo(
+    () =>
+      session.playHistory.reduce(
+        (sum, h) => sum + (h.passed ? 0 : h.card.durationSec),
+        0
+      ),
+    [session.playHistory]
+  );
+  const fallbackEndRef = useRef<number>(session.endedAt ?? Date.now());
+  const timeSpentLabel = useMemo(() => {
+    const endMs = session.endedAt ?? fallbackEndRef.current;
+    const totalSec =
+      session.startedAt && endMs >= session.startedAt
+        ? Math.max(0, Math.round((endMs - session.startedAt) / 1000))
+        : Math.max(0, Math.round(fallbackDurationSec));
+    const hours = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    if (hours > 0) return `${hours}h ${mins}m`;
+    if (mins > 0) return `${mins}m ${secs}s`;
+    return `${secs}s`;
+  }, [session.startedAt, session.endedAt, fallbackDurationSec]);
 
   const allowedFinales = useMemo(
     () => getAllowedFinaleCards(session.limits),
@@ -101,20 +123,16 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
               <span className="break-words">
                 {victorySummary.isTie
                   ? `Combined Victory Tie (${winner.totalScore}–${loser.totalScore}) · ${firstFinisher.name} Wins Tiebreak`
-                  : `Combined Victory Score · ${winner.name} Wins ${winner.totalScore} to ${loser.totalScore}`}
+                  : `${winner.name} Wins ${winner.totalScore} to ${loser.totalScore}`}
               </span>
             </div>
-            <p className="text-[11px] text-[var(--theme-text-muted)] mt-0.5 break-words">
-              {victorySummary.isTie
-                ? `Both finished tied at ${winner.totalScore} pts—${firstFinisher.name} takes the tiebreak for unlocking the Inner Vault first!`
-                : upsetOnKeys
-                ? `${loser.name} reached the Inner Vault first (+${FIRST_TO_FINISH_BONUS} pts), but ${winner.name} claimed victory on total Keys!`
-                : `1st to Vault (+${FIRST_TO_FINISH_BONUS} pts)${
-                    secondFinisher
-                      ? ` · 2nd at Final Gate (+${SECOND_TO_FINISH_BONUS} pts)`
-                      : ` · +${SECOND_TO_FINISH_BONUS} pts if rival reaches Final Gate`
-                  } + Keys Received (+1 pt each) + Unbanked Hold Keys (0 if busted).`}
-            </p>
+            {(victorySummary.isTie || upsetOnKeys) && (
+              <p className="text-[11px] text-[var(--theme-text-muted)] mt-0.5 break-words">
+                {victorySummary.isTie
+                  ? `Both finished tied at ${winner.totalScore} pts—${firstFinisher.name} takes the tiebreak for unlocking the Inner Vault first!`
+                  : `${loser.name} reached the Inner Vault first (+${FIRST_TO_FINISH_BONUS} pts), but ${winner.name} claimed victory on total Keys!`}
+              </p>
+            )}
           </div>
         </div>
 
@@ -170,10 +188,12 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-[var(--theme-divider)] text-xs text-[var(--theme-text-muted)]">
                     <span>
-                      {sc.bustedAtEnd ? 'Unbanked Hold (Busted)' : 'Unbanked Hold Keys'}
+                      {sc.bustedAtEnd
+                        ? 'Unbanked Keys (Busted)'
+                        : 'Unbanked Keys (Not Banked)'}
                     </span>
-                    <span className="font-mono-tabular font-semibold text-[var(--theme-gold-text)] whitespace-nowrap">
-                      +{sc.unbankedHoldKeys} pts
+                    <span className="font-mono-tabular font-semibold text-[var(--theme-text-soft)] whitespace-nowrap">
+                      0 pts{sc.unbankedHoldKeys > 0 ? ` (${sc.unbankedHoldKeys}K lost)` : ''}
                     </span>
                   </div>
                 </div>
@@ -531,10 +551,10 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
             </div>
             <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-3 sm:p-4">
               <div className="font-mono-tabular text-xl sm:text-2xl font-bold text-[var(--theme-gold-text)]">
-                {roomsClearedCount} / 4
+                {timeSpentLabel}
               </div>
               <div className="text-xs text-[var(--theme-text-muted)] mt-0.5">
-                Rooms unlocked
+                Time spent
               </div>
             </div>
             <div className="rounded-xl felt-inset border border-[var(--theme-border)] p-3 sm:p-4">
@@ -648,7 +668,7 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
               onClick={onPlayAgain}
               className="w-full sm:w-auto justify-center px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#D99B26] to-[#F4C653] hover:from-[#C08519] hover:to-[#E5B842] text-xs font-bold text-[#231412] transition-all shadow-md whitespace-nowrap"
             >
-              Play Again
+              Main Menu
             </button>
           </div>
         </div>

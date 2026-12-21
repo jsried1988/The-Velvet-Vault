@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { MAIN_CATEGORIES, MARKET_CARDS } from '../data/cards';
+import { MAIN_CATEGORIES } from '../data/cards';
 import {
   createDefaultFinalePreference,
   createDefaultScaleSettings,
@@ -14,7 +14,6 @@ import {
 import {
   filterAllowedPlayableCards,
   getCategoryLabel,
-  hasRequiredItemsAvailable,
   syncLimitsSummary,
 } from '../utils/engine';
 import { personalizePrompt } from '../utils/personalize';
@@ -84,13 +83,11 @@ export const LimitsView: React.FC<LimitsViewProps> = ({
 
   const filteredCards = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return MARKET_CARDS.filter((c) => {
-      if (c.category === 'aftercare') return false;
-      if (!syncedDraft.enabledCategories[c.category]) return false;
-      if (c.intensity > syncedDraft.maxIntensity) return false;
-      if (!hasRequiredItemsAvailable(c, syncedDraft.availableItems)) {
-        return false;
-      }
+    const availableCards = filterAllowedPlayableCards({
+      ...syncedDraft,
+      blockedCardIds: [],
+    });
+    return availableCards.filter((c) => {
       if (filterCat !== 'all' && c.category !== filterCat) return false;
       if (!q) return true;
       return (

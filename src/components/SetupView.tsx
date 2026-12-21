@@ -3,7 +3,6 @@ import { ArrowRight, Flame, KeyRound, ShieldCheck } from 'lucide-react';
 import {
   INTENSITY_TIERS,
   MAIN_CATEGORIES,
-  MARKET_CARDS,
 } from '../data/cards';
 import {
   createDefaultFinalePreference,
@@ -24,7 +23,6 @@ import {
 import {
   filterAllowedPlayableCards,
   getCategoryLabel,
-  hasRequiredItemsAvailable,
   PACE_TARGETS,
   syncLimitsSummary,
 } from '../utils/engine';
@@ -147,13 +145,11 @@ export const SetupView: React.FC<SetupViewProps> = ({
 
   const inspectableCards = useMemo(() => {
     const q = inspectorSearch.trim().toLowerCase();
-    return MARKET_CARDS.filter((card) => {
-      if (card.category === 'aftercare') return false;
-      if (!syncedLimits.enabledCategories[card.category]) return false;
-      if (card.intensity > syncedLimits.maxIntensity) return false;
-      if (!hasRequiredItemsAvailable(card, syncedLimits.availableItems)) {
-        return false;
-      }
+    const availableCards = filterAllowedPlayableCards({
+      ...syncedLimits,
+      blockedCardIds: [],
+    });
+    return availableCards.filter((card) => {
       if (inspectorCat !== 'all' && card.category !== inspectorCat) return false;
       if (inspectorTier !== 'all' && card.intensity !== inspectorTier) {
         return false;
@@ -256,27 +252,13 @@ export const SetupView: React.FC<SetupViewProps> = ({
 
         {/* Right 5 cols: Player Crests & Quick Launch */}
         <aside className="lg:col-span-5 min-w-0 rounded-2xl game-board-panel border-2 border-[var(--theme-border-strong)] p-5 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5">
-          <div className="flex items-start gap-4">
-            <div className="w-20 h-28 rounded-xl overflow-hidden shrink-0 border-2 border-[#F4C653]/65 bg-[#1B1312] shadow-lg">
-              <img
-                src="/src/assets/images/card_back_emblem_1795551572632.jpg"
-                alt="Embossed gold-foil Velvet Vault card back"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-1">
+              Tonight&apos;s Players
             </div>
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-1">
-                Tonight&apos;s Players
-              </div>
-              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[var(--theme-heading)] leading-snug break-words">
-                {nameA} &amp; {nameB}
-              </h2>
-              <p className="text-xs text-[var(--theme-text-muted)] mt-1 leading-relaxed">
-                Themes enabled for only one partner appear strictly when that
-                partner is receiving.
-              </p>
-            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[var(--theme-heading)] leading-snug break-words">
+              {nameA} &amp; {nameB}
+            </h2>
           </div>
 
           {/* Player Crests + Customized Pawns */}
@@ -718,7 +700,6 @@ export const SetupView: React.FC<SetupViewProps> = ({
                   availableItems: nextItems,
                 }))
               }
-              persistentHint
             />
           )}
 
