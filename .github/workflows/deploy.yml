@@ -24,19 +24,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: bun install
 
       - name: Build static site
-        run: npm run build
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+        run: bun run build
 
       - name: Upload built site
         uses: actions/upload-pages-artifact@v3
