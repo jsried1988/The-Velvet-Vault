@@ -455,6 +455,153 @@ export const SetupView: React.FC<SetupViewProps> = ({
                         })}
                       </div>
                     </div>
+                    <div className="pt-2.5 border-t border-[var(--theme-divider)] flex flex-col gap-2">
+                      {partnerA.gender === 'male' ? (
+                        <div className="flex flex-col gap-1">
+                          <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
+                            Finish Sensitivity
+                          </span>
+                          <div
+                            role="group"
+                            aria-label="First partner finish sensitivity"
+                            className="grid grid-cols-2 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5 gap-0.5"
+                          >
+                            {([
+                              ['standard', 'Standard'],
+                              ['quick_finish', 'Quick-Finish'],
+                            ] as const).map(([val, label]) => {
+                              const current =
+                                limits.partnerComfort[0].pacing?.finishSensitivity ??
+                                'standard';
+                              const active = current === val;
+                              return (
+                                <button
+                                  key={val}
+                                  type="button"
+                                  onClick={() =>
+                                    updatePartnerComfort(0, {
+                                      ...limits.partnerComfort[0],
+                                      pacing: {
+                                        finishSensitivity: val,
+                                        climaxPathway:
+                                          limits.partnerComfort[0].pacing?.climaxPathway ??
+                                          'piv_friendly',
+                                        edgingPace:
+                                          limits.partnerComfort[0].pacing?.edgingPace ??
+                                          'standard',
+                                      },
+                                    })
+                                  }
+                                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                                    active
+                                      ? 'bg-[#3B82F6] text-white'
+                                      : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-1">
+                          <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
+                            Climax Pathway
+                          </span>
+                          <div
+                            role="group"
+                            aria-label="First partner climax pathway"
+                            className="grid grid-cols-2 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5 gap-0.5"
+                          >
+                            {([
+                              ['piv_friendly', 'PIV-Friendly'],
+                              ['clitoral_focus', 'Clitoral Focus'],
+                            ] as const).map(([val, label]) => {
+                              const current =
+                                limits.partnerComfort[0].pacing?.climaxPathway ??
+                                'piv_friendly';
+                              const active = current === val;
+                              return (
+                                <button
+                                  key={val}
+                                  type="button"
+                                  onClick={() =>
+                                    updatePartnerComfort(0, {
+                                      ...limits.partnerComfort[0],
+                                      pacing: {
+                                        finishSensitivity:
+                                          limits.partnerComfort[0].pacing?.finishSensitivity ??
+                                          'standard',
+                                        climaxPathway: val,
+                                        edgingPace:
+                                          limits.partnerComfort[0].pacing?.edgingPace ??
+                                          'standard',
+                                      },
+                                    })
+                                  }
+                                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                                    active
+                                      ? 'bg-[#3B82F6] text-white'
+                                      : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
+                          Edging Pace
+                        </span>
+                        <div
+                          role="group"
+                          aria-label="First partner edging pace"
+                          className="grid grid-cols-3 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5 gap-0.5"
+                        >
+                          {([
+                            ['off', 'Off'],
+                            ['slow_build', 'Slow Build'],
+                            ['standard', 'Standard'],
+                          ] as const).map(([val, label]) => {
+                            const current =
+                              limits.partnerComfort[0].pacing?.edgingPace ??
+                              'standard';
+                            const active = current === val;
+                            return (
+                              <button
+                                key={val}
+                                type="button"
+                                onClick={() =>
+                                  updatePartnerComfort(0, {
+                                    ...limits.partnerComfort[0],
+                                    pacing: {
+                                      finishSensitivity:
+                                        limits.partnerComfort[0].pacing?.finishSensitivity ??
+                                        'standard',
+                                      climaxPathway:
+                                        limits.partnerComfort[0].pacing?.climaxPathway ??
+                                        'piv_friendly',
+                                      edgingPace: val,
+                                    },
+                                  })
+                                }
+                                className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                                  active
+                                    ? 'bg-[#3B82F6] text-white'
+                                    : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Partner B */}
@@ -508,6 +655,153 @@ export const SetupView: React.FC<SetupViewProps> = ({
                             </button>
                           );
                         })}
+                      </div>
+                    </div>
+                    <div className="pt-2.5 border-t border-[var(--theme-divider)] flex flex-col gap-2">
+                      {partnerB.gender === 'male' ? (
+                        <div className="flex flex-col gap-1">
+                          <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
+                            Finish Sensitivity
+                          </span>
+                          <div
+                            role="group"
+                            aria-label="Second partner finish sensitivity"
+                            className="grid grid-cols-2 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5 gap-0.5"
+                          >
+                            {([
+                              ['standard', 'Standard'],
+                              ['quick_finish', 'Quick-Finish'],
+                            ] as const).map(([val, label]) => {
+                              const current =
+                                limits.partnerComfort[1].pacing?.finishSensitivity ??
+                                'standard';
+                              const active = current === val;
+                              return (
+                                <button
+                                  key={val}
+                                  type="button"
+                                  onClick={() =>
+                                    updatePartnerComfort(1, {
+                                      ...limits.partnerComfort[1],
+                                      pacing: {
+                                        finishSensitivity: val,
+                                        climaxPathway:
+                                          limits.partnerComfort[1].pacing?.climaxPathway ??
+                                          'piv_friendly',
+                                        edgingPace:
+                                          limits.partnerComfort[1].pacing?.edgingPace ??
+                                          'standard',
+                                      },
+                                    })
+                                  }
+                                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                                    active
+                                      ? 'bg-[#EC4899] text-white'
+                                      : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-1">
+                          <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
+                            Climax Pathway
+                          </span>
+                          <div
+                            role="group"
+                            aria-label="Second partner climax pathway"
+                            className="grid grid-cols-2 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5 gap-0.5"
+                          >
+                            {([
+                              ['piv_friendly', 'PIV-Friendly'],
+                              ['clitoral_focus', 'Clitoral Focus'],
+                            ] as const).map(([val, label]) => {
+                              const current =
+                                limits.partnerComfort[1].pacing?.climaxPathway ??
+                                'piv_friendly';
+                              const active = current === val;
+                              return (
+                                <button
+                                  key={val}
+                                  type="button"
+                                  onClick={() =>
+                                    updatePartnerComfort(1, {
+                                      ...limits.partnerComfort[1],
+                                      pacing: {
+                                        finishSensitivity:
+                                          limits.partnerComfort[1].pacing?.finishSensitivity ??
+                                          'standard',
+                                        climaxPathway: val,
+                                        edgingPace:
+                                          limits.partnerComfort[1].pacing?.edgingPace ??
+                                          'standard',
+                                      },
+                                    })
+                                  }
+                                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                                    active
+                                      ? 'bg-[#EC4899] text-white'
+                                      : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
+                          Edging Pace
+                        </span>
+                        <div
+                          role="group"
+                          aria-label="Second partner edging pace"
+                          className="grid grid-cols-3 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5 gap-0.5"
+                        >
+                          {([
+                            ['off', 'Off'],
+                            ['slow_build', 'Slow Build'],
+                            ['standard', 'Standard'],
+                          ] as const).map(([val, label]) => {
+                            const current =
+                              limits.partnerComfort[1].pacing?.edgingPace ??
+                              'standard';
+                            const active = current === val;
+                            return (
+                              <button
+                                key={val}
+                                type="button"
+                                onClick={() =>
+                                  updatePartnerComfort(1, {
+                                    ...limits.partnerComfort[1],
+                                    pacing: {
+                                      finishSensitivity:
+                                        limits.partnerComfort[1].pacing?.finishSensitivity ??
+                                        'standard',
+                                      climaxPathway:
+                                        limits.partnerComfort[1].pacing?.climaxPathway ??
+                                        'piv_friendly',
+                                      edgingPace: val,
+                                    },
+                                  })
+                                }
+                                className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                                  active
+                                    ? 'bg-[#EC4899] text-white'
+                                    : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   </div>

@@ -141,7 +141,7 @@ export const CONNECTION_CARDS: ActionCard[] = [
         '{lead} stands close enough to {rec} that chests brush lightly with every breath.',
         '{lead} slides fingers through {recPos} hair at the crown and holds gently.',
         '{lead} catches the hem of {recPos} top with both hands while holding steady eye contact.',
-        '{lead} wraps both arms around {recPos} lower back and pulls {pos} hips flush.',
+        '{lead} steps right in front of {rec} with both hands resting lightly on {pos} hips, close enough to feel {pos} warmth.',
       ],
       actions: [
         '{lead} slowly removes one outer layer of {recPos} clothing while holding steady eye contact and kissing each newly uncovered collarbone and shoulder.',
@@ -913,7 +913,7 @@ export const AFTERCARE_CARDS: ActionCard[] = [
       ],
     },
     {
-      titlePrefixes: ['Tender', 'Post-Peak', 'Glow-Keeping', 'Unhurried', 'Devoted'],
+      titlePrefixes: ['Tender', 'Glow-Keeping', 'Unhurried', 'Devoted'],
       titleNouns: ['Cloth Cleanse', 'Lotion Soothe', 'Inner-Knee Kiss', 'Quiet Rest', 'Scalp & Hold'],
       tags: ['Aftercare', 'Kissing', 'Massage'],
       cost: 4,
@@ -923,7 +923,6 @@ export const AFTERCARE_CARDS: ActionCard[] = [
       coolDownDelta: -2,
       openings: [
         '{lead} brings two warm damp towels and a fresh glass of water right to the bed.',
-        '{lead} lays {rec} comfortably back across piled pillows with legs relaxed.',
         '{lead} kneels between {recPos} knees with warm, soothing hands.',
         '{lead} rests {recPos} head on {leadPosPron} thigh while wiping forehead and chest gently.',
         '{lead} wraps a warm sheet loosely up to {recPos} waist while keeping shoulders bare.',

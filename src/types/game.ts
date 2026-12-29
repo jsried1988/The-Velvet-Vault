@@ -70,6 +70,7 @@ export type EquipId =
   | 'pinwheel'
   | 'ice_cubes'
   | 'chilled_spoon'
+  | 'smooth_stone'
   | 'wooden_spoon'
   | 'headphones'
   | 'earplugs'
@@ -231,11 +232,22 @@ export interface PartnerScaleSettings {
   impactStrikes: ScaleLevel;
 }
 
+export type FinishSensitivity = 'standard' | 'quick_finish';
+export type ClimaxPathway = 'piv_friendly' | 'clitoral_focus';
+export type EdgingPace = 'off' | 'slow_build' | 'standard';
+
+export interface PartnerPacingPreferences {
+  finishSensitivity: FinishSensitivity;
+  climaxPathway: ClimaxPathway;
+  edgingPace: EdgingPace;
+}
+
 export interface PartnerComfortProfile {
   maxIntensity: IntensityTier;
   enabledCategories: Record<CategoryId, boolean>;
   enabledSubThemes: Record<SubThemeId, boolean>;
   scales: PartnerScaleSettings;
+  pacing?: PartnerPacingPreferences;
   preferredMatchCategory?: CategoryId | null;
   preferredSubThemeId?: SubThemeId | null;
   roomMatchPreferences?: Record<IntensityTier, CategoryId | null>;
@@ -553,6 +565,16 @@ export interface TriggeredRelicNotice {
   tone: 'gold' | 'emerald' | 'rose';
 }
 
+export interface SpecialTileLandingNotice {
+  id: string;
+  tileKind: Exclude<BoardSpecialTileKind, 'none'>;
+  globalSpace: number;
+  label: string;
+  effectText: string;
+  detailText: string;
+  timestamp: number;
+}
+
 export interface VaultState {
   nodes: Record<string, VaultRoomNode>;
   currentRoomId: string;
@@ -574,6 +596,7 @@ export interface VaultState {
   recentDealtCardIds?: string[];
   shownCardIds?: string[];
   lastBoardEvent: string | null;
+  lastSpecialTileEvents?: SpecialTileLandingNotice[];
   lastMoveAnimation?: VaultMoveAnimation | null;
   lastDieRoll?: {
     roll: number;

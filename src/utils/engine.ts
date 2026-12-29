@@ -33,6 +33,7 @@ import {
   SceneEffects,
   SessionLimits,
   SessionPace,
+  SpecialTileLandingNotice,
   SubThemeId,
   TriggeredRelicNotice,
   VaultChoiceRole,
@@ -75,18 +76,18 @@ export const PACE_TARGETS: Record<
 > = {
   quick: {
     label: 'Quick Spark',
-    summary: '16-Space Route · 4 Gates (4–8 Keys/Gate)',
-    description: '20–30 minutes · brisk 4-room route across a 16-step board.',
+    summary: '6-Space Route · 4 Gates (1–2 Keys/Gate)',
+    description: '25–35 minutes real time · includes picking, prepping & playing.',
   },
   standard: {
     label: 'Standard Evening',
-    summary: '28-Space Route · 4 Gates (4–8 Keys/Gate)',
-    description: '45–60 minutes · balanced 4-room route across a 28-step board.',
+    summary: '16-Space Route · 4 Gates (3–5 Keys/Gate)',
+    description: '45–60 minutes real time · includes picking, prepping & playing.',
   },
   extended: {
     label: 'Slow Burn',
-    summary: '52-Space Route · 4 Gates (4–8 Keys/Gate)',
-    description: '75–90 minutes · unhurried 4-room route across a 52-step board.',
+    summary: '27-Space Route · 4 Gates (4–7 Keys/Gate)',
+    description: '75–90 minutes real time · includes picking, prepping & playing.',
   },
 };
 
@@ -3021,6 +3022,7 @@ function applyBoardMovement(params: {
   nextFreeSwaps: number;
   nextTrap: VaultState['activeTrap'];
   boardEvent: string | null;
+  specialTileEvents: SpecialTileLandingNotice[];
 } {
   const {
     partnerIndex,
@@ -3047,6 +3049,8 @@ function applyBoardMovement(params: {
   let nextFreeSwaps = params.nextFreeSwaps;
   let nextTrap = params.nextTrap;
   const events: string[] = [];
+  const specialTileEvents: SpecialTileLandingNotice[] = [];
+  const nowTs = Date.now();
 
   for (
     let globalSpace = startPosition + 1;
@@ -3078,16 +3082,43 @@ function applyBoardMovement(params: {
         events.push(
           `${partnerName} claimed ${meta.label} (#${globalSpace}): +2 Personal Keys!`
         );
+        specialTileEvents.push({
+          id: nextUid('tile'),
+          tileKind,
+          globalSpace,
+          label: meta.label,
+          effectText: '+2 Personal Keys',
+          detailText: `${partnerName} was first to reach this cache and claimed +2 Personal Keys!`,
+          timestamp: nowTs,
+        });
       } else if (isTrailingOnBoardOrKeys) {
         nextPersonalKeys += 2;
         events.push(
           `${partnerName} opened ${meta.label} (#${globalSpace}) while trailing: +2 Personal Keys!`
         );
+        specialTileEvents.push({
+          id: nextUid('tile'),
+          tileKind,
+          globalSpace,
+          label: meta.label,
+          effectText: '+2 Catch-Up Keys',
+          detailText: `${partnerName} opened this cache while trailing and claimed +2 Personal Keys!`,
+          timestamp: nowTs,
+        });
       } else {
         nextPersonalKeys += 1;
         events.push(
           `${partnerName} opened ${meta.label} (#${globalSpace}): +1 Personal Key!`
         );
+        specialTileEvents.push({
+          id: nextUid('tile'),
+          tileKind,
+          globalSpace,
+          label: meta.label,
+          effectText: '+1 Personal Key',
+          detailText: `${partnerName} opened this cache and added +1 Personal Key.`,
+          timestamp: nowTs,
+        });
       }
     } else if (tileKind === 'sanctuary') {
       if (nextAlarms > 0) {
@@ -3095,17 +3126,44 @@ function applyBoardMovement(params: {
         events.push(
           `${meta.label} (#${globalSpace}): Cleared 1 Alarm!`
         );
+        specialTileEvents.push({
+          id: nextUid('tile'),
+          tileKind,
+          globalSpace,
+          label: meta.label,
+          effectText: 'Cleared 1 Alarm',
+          detailText: `The haven calmed the room—1 active Alarm has been cleared for ${partnerName}.`,
+          timestamp: nowTs,
+        });
       } else {
         nextPersonalKeys += 1;
         events.push(
           `${meta.label} (#${globalSpace}): +1 Calm Personal Key!`
         );
+        specialTileEvents.push({
+          id: nextUid('tile'),
+          tileKind,
+          globalSpace,
+          label: meta.label,
+          effectText: '+1 Calm Personal Key',
+          detailText: `No active Alarms to clear—${partnerName} earned +1 safe Personal Key.`,
+          timestamp: nowTs,
+        });
       }
     } else if (tileKind === 'swap_fountain') {
       nextFreeSwaps += 1;
       events.push(
         `${meta.label} (#${globalSpace}): +1 Free Prompt Swap!`
       );
+      specialTileEvents.push({
+        id: nextUid('tile'),
+        tileKind,
+        globalSpace,
+        label: meta.label,
+        effectText: '+1 Free Prompt Swap',
+        detailText: `${partnerName} gained an extra Free Prompt Swap for this turn.`,
+        timestamp: nowTs,
+      });
     } else if (tileKind === 'spark') {
       nextStreakSteps += 1;
       const leapPos = Math.min(gateSpace, nextPosition + 1);
@@ -3116,6 +3174,19 @@ function applyBoardMovement(params: {
           ? `Passion Leap (#${globalSpace}): Jumped +1 extra space to #${nextPosition} & +1 Streak!`
           : `Passion Leap (#${globalSpace}): +1 Streak Step!`
       );
+      specialTileEvents.push({
+        id: nextUid('tile'),
+        tileKind,
+        globalSpace,
+        label: meta.label,
+        effectText: jumped
+          ? `Jumped to #${nextPosition} & +1 Streak`
+          : '+1 Streak Step',
+        detailText: jumped
+          ? `${partnerName} leaped +1 extra space forward toward the Gate and added +1 Streak Step!`
+          : `${partnerName} added +1 Streak Step toward bonus Hold Keys.`,
+        timestamp: nowTs,
+      });
     } else if (tileKind === 'trap') {
       if (!nextTrap) {
         const picked = pickBoundarySafeTrap(limits, recState, leadState);
@@ -3127,11 +3198,29 @@ function applyBoardMovement(params: {
         events.push(
           `${meta.label} (#${globalSpace}): ${nextTrap.title} triggered (+2 Hold Keys on clear)!`
         );
+        specialTileEvents.push({
+          id: nextUid('tile'),
+          tileKind,
+          globalSpace,
+          label: meta.label,
+          effectText: `Trap: ${nextTrap.title}`,
+          detailText: `${nextTrap.description} (+2 Bonus Hold Keys when cleared on the next prompt.)`,
+          timestamp: nowTs,
+        });
       } else {
         nextPersonalKeys += 1;
         events.push(
           `${meta.label} (#${globalSpace}): +1 Personal Key!`
         );
+        specialTileEvents.push({
+          id: nextUid('tile'),
+          tileKind,
+          globalSpace,
+          label: meta.label,
+          effectText: '+1 Personal Key',
+          detailText: `A trap is already active, so ${partnerName} received +1 Personal Key instead.`,
+          timestamp: nowTs,
+        });
       }
     }
   }
@@ -3151,6 +3240,7 @@ function applyBoardMovement(params: {
     nextFreeSwaps,
     nextTrap,
     boardEvent: events.length > 0 ? events.join(' · ') : null,
+    specialTileEvents,
   };
 }
 
@@ -3402,6 +3492,9 @@ export function completeVaultAction(
   nextStreakSteps = moved.nextStreakSteps;
   nextAlarms = moved.nextAlarms;
   nextTrap = moved.nextTrap;
+  const specialTileEvents: SpecialTileLandingNotice[] = [
+    ...moved.specialTileEvents,
+  ];
 
   // 2. Pull 1 Mystery Token from the room pouch (refill if empty)
   let bag =
@@ -3550,6 +3643,9 @@ export function completeVaultAction(
         ? `${finalBoardEvent} · ${extraMoved.boardEvent}`
         : extraMoved.boardEvent;
     }
+    if (extraMoved.specialTileEvents.length > 0) {
+      specialTileEvents.push(...extraMoved.specialTileEvents);
+    }
   }
 
   let finalStreakCount = nextStreakCount;
@@ -3655,6 +3751,7 @@ export function completeVaultAction(
       freeSwapsLeftInTurn: finalFreeSwaps,
       triggeredBoardSpaces: finalTriggeredSpaces,
       lastBoardEvent: finalBoardEvent,
+      lastSpecialTileEvents: specialTileEvents,
       lastMoveAnimation,
       lastDieRoll: dieRollResult,
       lastRelicTriggers: relicTriggers,

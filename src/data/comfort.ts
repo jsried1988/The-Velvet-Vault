@@ -2,10 +2,14 @@ import {
   ActionCard,
   CardTag,
   CategoryId,
+  ClimaxPathway,
+  EdgingPace,
   EquipId,
   FinalePreference,
+  FinishSensitivity,
   IntensityTier,
   PartnerComfortProfile,
+  PartnerPacingPreferences,
   PartnerScaleSettings,
   ScaleLevel,
   SubThemeId,
@@ -233,7 +237,7 @@ export const SUB_THEMES: SubThemeMeta[] = [
     id: 'impact_pos_diaper',
     category: 'impact',
     group: 'Spanking & Impact Positions',
-    label: 'Position: Diaper / Maintenance Position',
+    label: 'Position: Diaper Position',
     description: 'Lying on the back with knees drawn up and ankles held back toward chest/shoulders.',
     defaultEnabled: false,
   },
@@ -601,6 +605,28 @@ export function createDefaultRoomMatchPreferences(
   };
 }
 
+export function createDefaultPacingPreferences(): PartnerPacingPreferences {
+  return {
+    finishSensitivity: 'standard',
+    climaxPathway: 'piv_friendly',
+    edgingPace: 'standard',
+  };
+}
+
+export function normalizePacingPreferences(
+  raw?: Partial<PartnerPacingPreferences> | null
+): PartnerPacingPreferences {
+  const finishSensitivity: FinishSensitivity =
+    raw?.finishSensitivity === 'quick_finish' ? 'quick_finish' : 'standard';
+  const climaxPathway: ClimaxPathway =
+    raw?.climaxPathway === 'clitoral_focus' ? 'clitoral_focus' : 'piv_friendly';
+  const edgingPace: EdgingPace =
+    raw?.edgingPace === 'off' || raw?.edgingPace === 'slow_build'
+      ? raw.edgingPace
+      : 'standard';
+  return { finishSensitivity, climaxPathway, edgingPace };
+}
+
 export function createDefaultPartnerComfort(
   defaultCategories: Record<CategoryId, boolean>,
   maxIntensity: IntensityTier = 3,
@@ -611,6 +637,7 @@ export function createDefaultPartnerComfort(
     enabledCategories: { ...defaultCategories },
     enabledSubThemes: createDefaultEnabledSubThemes(),
     scales: createDefaultScaleSettings(),
+    pacing: createDefaultPacingPreferences(),
     preferredMatchCategory: null,
     preferredSubThemeId: null,
     roomMatchPreferences: createDefaultRoomMatchPreferences(
@@ -645,8 +672,11 @@ export function inferSubThemesFromCard(params: {
   }
   if (
     items.has('chilled_spoon') ||
+    items.has('smooth_stone') ||
     items.has('massage_candle') ||
-    /\b(chilled spoon|warm spoon|melted massage oil|candle wax)\b/.test(lower)
+    /\b(chilled spoon|warm spoon|spoon warmed|smooth stone|smooth massage stone|crystal stone|polished massage stone|melted massage oil|candle wax)\b/.test(
+      lower
+    )
   ) {
     set.add('warm_heat_play');
   }
@@ -926,6 +956,56 @@ export function inferMutualComfort(card: {
   return false;
 }
 
+export function isFixedThrustCountCard(card: ActionCard): boolean {
+  const lower = card.prompt.toLowerCase();
+  if (
+    /\b(\d+|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty)\s+(?:slow\s+|deep\s+|firm\s+|steady\s+|tight\s+|short\s+|shallow\s+|full\s+|rhythmic\s+)*(?:thrusts?|pulses?|pumps?|strokes?\s+inside)\b/.test(
+      lower
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\bpulse[s]?\s+(?:\d+|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)\s+times\b/.test(
+      lower
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(?:thrust|pump|pulse)(?:s|ing)?\s+(?:deeply\s+|slowly\s+)?(?:in\s+and\s+out\s+)?(?:\d+|five|six|seven|eight|nine|ten|twelve)\s+(?:more\s+)?times\b/.test(
+      lower
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function isEdgingCard(card: ActionCard): boolean {
+  const cleaned = card.prompt
+    .toLowerCase()
+    .replace(
+      /\b(?:bed|mattress|chair|table|couch|sofa|seat|door|onesie|diaper|waistband|top|bottom|front|back|side|outer|inner|padded|cuff|hem|collar|sleeve|garment|skirt|shorts|pillow|sheet|blanket|towel)\s+edge\b/g,
+      ''
+    )
+    .replace(
+      /\bedge\s+of\s+(?:the\s+|your\s+|his\s+|her\s+)?(?:bed|mattress|chair|table|couch|sofa|seat|diaper|onesie|waistband|pillow|sheet|blanket|towel|fabric|underwear|panties|boxers|briefs)\b/g,
+      ''
+    );
+  return /\b(edge|edging|edged|brink|near climax|just short of climax|peak edge)\b/.test(
+    cleaned
+  );
+}
+
+export function isMultiOrQuickEdgeCard(card: ActionCard): boolean {
+  if (!isEdgingCard(card)) return false;
+  if (card.durationSec <= 180) return true;
+  return /\b(twice|two times|three times|multiple|two rolling|three waves|2x|3x|repeat(?:s|ing)?|each pause|edge[- ]twice|edge[- ]three)\b/i.test(
+    `${card.title} ${card.prompt}`
+  );
+}
+
 export function isPartnerComfortableWithCard(
   card: ActionCard,
   comfort: PartnerComfortProfile
@@ -936,6 +1016,16 @@ export function isPartnerComfortableWithCard(
     card.subThemes &&
     card.subThemes.some((st) => comfort.enabledSubThemes[st] === false)
   ) {
+    return false;
+  }
+  const pacing = normalizePacingPreferences(comfort.pacing);
+  if (pacing.finishSensitivity === 'quick_finish' && isFixedThrustCountCard(card)) {
+    return false;
+  }
+  if (pacing.edgingPace === 'off' && isEdgingCard(card)) {
+    return false;
+  }
+  if (pacing.edgingPace === 'slow_build' && isMultiOrQuickEdgeCard(card)) {
     return false;
   }
   return true;

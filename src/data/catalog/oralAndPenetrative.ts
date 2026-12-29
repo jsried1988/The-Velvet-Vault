@@ -654,7 +654,7 @@ export const PENETRATIVE_CARDS: ActionCard[] = [
       openings: [
         '{lead} presses {rec} gently against the mattress with one thigh wedged warmly between {pos} thighs.',
         '{rec} settles onto {leadPos} lap facing away so {pos} back rests squarely against {leadPos} chest.',
-        '{lead} and {rec} lie face-to-face with knees bent and pelvises pressed tightly together.',
+        '{lead} and {rec} lie side-by-side facing each other with top thigh draped over the other’s hip so their waistbands press snugly together.',
         '{lead} kneels behind {rec} on the bed with chests flush and arms wrapped around {pos} ribs.',
         '{lead} and {rec} stand together pressed softly against the closed door or wall.',
       ],

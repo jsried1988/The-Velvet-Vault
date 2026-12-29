@@ -143,7 +143,7 @@ export const IMPACT_CARDS: ActionCard[] = [
         climaxGain: 2,
         coolDownDelta: 0,
         openings: [
-          '{lead} drapes {rec} over-the-knee across {leadPosPron} lap while warming {pos} outer buttcheeks gently first.',
+          '{lead} drapes {rec} over-the-knee across {leadPosPron} lap and gently rubs warmth across {pos} outer buttcheeks with an open palm first.',
           '{lead} arranges {rec} flat on {pos} back in the diaper position—knees bent up—so the padded paddle reaches cleanly.',
           '{lead} bends {rec} comfortably forward over the edge of the bed with feet planted apart.',
           '{lead} stands {rec} facing an open wall with palms flat and hips angled back.',

@@ -51,7 +51,7 @@ export const SENSATION_CARDS: ActionCard[] = [
           '{lead} chills fingertips briefly against a cold glass of water before leaning over {rec}.',
           '{lead} rubs both palms briskly together until hot, pausing half an inch above {recPos} forearm.',
           '{lead} parts {recPos} shirt collar slightly to expose {pos} throat and upper chest.',
-          '{lead} holds a smooth stone or spoon warmed in water, testing it first on {leadPosPron} own wrist.',
+          '{lead} holds a smooth massage stone warmed in water, testing it first on {leadPosPron} own wrist.',
         ],
         actions: [
           '{lead} glides the cool metal spoon slowly along {recPos} jawline and collarbone, soothing each trail immediately with {leadPosPron} warm lips.',
@@ -754,7 +754,7 @@ export const SENSATION_CARDS: ActionCard[] = [
         ],
       },
       {
-        titlePrefixes: ['Post-Peak', 'Aftershock', 'Raw-Nerve', 'Sensitivity', 'Tremble'],
+        titlePrefixes: ['Aftershock', 'Raw-Nerve', 'Sensitivity', 'Tremble'],
         titleNouns: ['Hold', 'Tease', 'Brush', 'Hum', 'Play'],
         tags: ['Sensory', 'Manual'],
         cost: 7,
@@ -763,7 +763,6 @@ export const SENSATION_CARDS: ActionCard[] = [
         climaxGain: 6,
         coolDownDelta: 0,
         openings: [
-          '{lead} waits until {rec} is flushed and hyper-sensitive from previous intense play.',
           '{lead} keeps {rec} blindfolded with knees propped open on the mattress.',
           '{lead} holds one forearm softly across {recPos} thighs to keep {obj} open without force.',
           '{lead} coats fingertips in cool lube while blowing warm breath over {rec}.',

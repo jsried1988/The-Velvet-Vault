@@ -3,6 +3,7 @@ import {
   AnatomyType,
   ClothingItemId,
   Gender,
+  PartnerPacingPreferences,
   PartnerProfile,
   PartnerScaleSettings,
   PartnerSceneState,
@@ -576,6 +577,79 @@ export function personalizePrompt(
   }
 
   return text;
+}
+
+export function applyPacingTailoringToPrompt(params: {
+  text: string;
+  card: ActionCard;
+  lead: PartnerProfile;
+  receiver: PartnerProfile;
+  leadPacing?: PartnerPacingPreferences;
+  recPacing?: PartnerPacingPreferences;
+  availableItems?: Record<string, boolean>;
+}): string {
+  const { text, card, lead, receiver, leadPacing, recPacing, availableItems } =
+    params;
+  let out = text.trim();
+  const isPiv =
+    card.category === 'penetrative' ||
+    /\{penisIntoVagina\}|\{penisInVaginaAction\}|\{penetratingNoun\}/i.test(
+      card.prompt
+    );
+  const hasQuickFinish =
+    (lead.gender === 'male' && leadPacing?.finishSensitivity === 'quick_finish') ||
+    (receiver.gender === 'male' &&
+      recPacing?.finishSensitivity === 'quick_finish');
+  const hasClitoralFocus =
+    (lead.gender === 'female' && leadPacing?.climaxPathway === 'clitoral_focus') ||
+    (receiver.gender === 'female' &&
+      recPacing?.climaxPathway === 'clitoral_focus');
+  const hasSlowBuild =
+    leadPacing?.edgingPace === 'slow_build' ||
+    recPacing?.edgingPace === 'slow_build';
+
+  const notes: string[] = [];
+
+  if (hasQuickFinish && isPiv) {
+    if (!/no fixed thrust|pause-and-breathe|pause whenever/i.test(out)) {
+      notes.push(
+        'Pacing note: Take slow pause-and-breathe breaks whenever arousal climbs—skip rigid thrust counts and switch to shallow or external touch anytime.'
+      );
+    }
+  }
+
+  if (hasClitoralFocus && isPiv) {
+    const alreadyMentionsClitOrExt =
+      /\b(clit|clitoral|external stimulation|thumb|bullet|wand|vibrator|grinding angle|rubbing)\b/i.test(
+        out
+      );
+    if (!alreadyMentionsClitOrExt) {
+      const hasVibe =
+        availableItems?.wand_vibrator === true ||
+        availableItems?.bullet_vibrator === true;
+      notes.push(
+        hasVibe
+          ? 'Clitoral focus: Pair steady clitoral stimulation (finger, thumb, or vibrator) alongside penetration so external pleasure leads.'
+          : 'Clitoral focus: Pair steady clitoral stimulation (finger, thumb, or grinding angle) alongside penetration so external pleasure leads.'
+      );
+    }
+  }
+
+  if (
+    hasSlowBuild &&
+    /\b(edge|edging|edged|brink|near climax)\b/i.test(card.prompt) &&
+    !/no need to reach an edge/i.test(out)
+  ) {
+    notes.push(
+      'Slow-build note: No rush to reach an edge inside the timer—stay with an unhurried, steady build and take extra time if you want.'
+    );
+  }
+
+  if (notes.length > 0) {
+    out = `${out} ${notes.join(' ')}`;
+  }
+
+  return out;
 }
 
 function escapeRegExp(value: string): string {

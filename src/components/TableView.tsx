@@ -29,6 +29,7 @@ import {
 } from '../data/wagers';
 import {
   GameSession,
+  SpecialTileLandingNotice,
   TableTab,
   TriggeredRelicNotice,
   VaultRelicId,
@@ -60,6 +61,7 @@ import {
   RESTRAINT_SKIP_PATIENCE_KEY,
   sanitizeBoardConfig,
   SECOND_TO_FINISH_BONUS,
+  SPECIAL_TILE_META,
   VAULT_RELIC_BY_ID,
 } from '../utils/vault';
 import { CategoryArtwork } from './CategoryArtwork';
@@ -197,6 +199,8 @@ export const TableView: React.FC<TableViewProps> = ({
   const willSkipRestrainedTurn =
     recIsRestrained && !isPartnerRestrained(leadState);
   const receiverScales = session.limits.partnerComfort[receiverIndex]?.scales;
+  const leadPacing = session.limits.partnerComfort[leadIndex]?.pacing;
+  const recPacing = session.limits.partnerComfort[receiverIndex]?.pacing;
 
   const progA = vault.partnerProgress[0];
   const progB = vault.partnerProgress[1];
@@ -233,7 +237,16 @@ export const TableView: React.FC<TableViewProps> = ({
   const [relicPopupQueue, setRelicPopupQueue] = useState<
     TriggeredRelicNotice[]
   >([]);
+  const [specialTileQueue, setSpecialTileQueue] = useState<
+    SpecialTileLandingNotice[]
+  >([]);
   const seenRelicTriggerIdsRef = useRef<Set<string>>(new Set());
+  const seenSpecialTileIdsRef = useRef<Set<string>>(new Set());
+  const pendingMovePopupRef = useRef<{
+    moveTimestamp: number | null;
+    events: SpecialTileLandingNotice[];
+  } | null>(null);
+  const movePopupFallbackRef = useRef<number | null>(null);
   const drawTimerRef = useRef<number | null>(null);
   const boardHighlightTimerRef = useRef<number | null>(null);
   const revealTimerRef = useRef<number | null>(null);
@@ -274,11 +287,29 @@ export const TableView: React.FC<TableViewProps> = ({
     setRelicPopupQueue((prev) => [...prev, ...unseen]);
   }, [vault.lastRelicTriggers, vault.turnStage, revealPhase]);
 
+  const continueAfterSpecialTile = () => {
+    setSpecialTileQueue((prev) => {
+      const next = prev.slice(1);
+      if (next.length === 0 && vault.turnStage === 'RESOLVE_TOKEN') {
+        const isDesktop =
+          typeof window !== 'undefined' && window.innerWidth >= 1024;
+        if (isDesktop) {
+          startTokenPullOnly();
+        } else {
+          setRevealPhase('idle');
+          setMobilePane('board');
+        }
+      }
+      return next;
+    });
+  };
+
   useEffect(() => {
     if (
       !openModal &&
       !trapConfirmOpen &&
       relicPopupQueue.length === 0 &&
+      specialTileQueue.length === 0 &&
       !vault.pendingGateUndress &&
       !vault.pendingRestraintSkip &&
       !vault.pendingPacifierNotice
@@ -289,6 +320,7 @@ export const TableView: React.FC<TableViewProps> = ({
         if (vault.pendingRestraintSkip) onDismissRestraintSkip();
         else if (vault.pendingGateUndress) onDismissGateUndress();
         else if (vault.pendingPacifierNotice) onDismissPacifierNotice();
+        else if (specialTileQueue.length > 0) continueAfterSpecialTile();
         else if (trapConfirmOpen) setTrapConfirmOpen(false);
         else if (relicPopupQueue.length > 0) setRelicPopupQueue([]);
         else setOpenModal(null);
@@ -300,6 +332,7 @@ export const TableView: React.FC<TableViewProps> = ({
     openModal,
     trapConfirmOpen,
     relicPopupQueue.length,
+    specialTileQueue.length,
     vault.pendingGateUndress,
     vault.pendingRestraintSkip,
     vault.pendingPacifierNotice,
@@ -360,6 +393,43 @@ export const TableView: React.FC<TableViewProps> = ({
     }, 680);
   };
 
+  const flushPendingAfterMove = () => {
+    if (movePopupFallbackRef.current !== null) {
+      window.clearTimeout(movePopupFallbackRef.current);
+      movePopupFallbackRef.current = null;
+    }
+    const pending = pendingMovePopupRef.current;
+    pendingMovePopupRef.current = null;
+
+    if (pending && pending.events.length > 0) {
+      soundEngine.playComboChime(session.soundEnabled);
+      setSpecialTileQueue(pending.events);
+      setRevealPhase('idle');
+      return;
+    }
+
+    const isDesktop =
+      typeof window !== 'undefined' && window.innerWidth >= 1024;
+    if (isDesktop) {
+      startTokenPullOnly();
+    } else {
+      setRevealPhase('idle');
+      setMobilePane('board');
+    }
+  };
+
+  const handleMoveAnimationComplete = (completedTimestamp: number) => {
+    const pending = pendingMovePopupRef.current;
+    if (!pending) return;
+    if (
+      pending.moveTimestamp !== null &&
+      pending.moveTimestamp !== completedTimestamp
+    ) {
+      return;
+    }
+    flushPendingAfterMove();
+  };
+
   const handleDieRollComplete = () => {
     setBoardHighlight(true);
     if (boardHighlightTimerRef.current !== null) {
@@ -367,10 +437,47 @@ export const TableView: React.FC<TableViewProps> = ({
     }
     boardHighlightTimerRef.current = window.setTimeout(() => {
       setBoardHighlight(false);
-    }, 2200);
+    }, 3400);
+
+    const unseenTiles = (vault.lastSpecialTileEvents ?? []).filter(
+      (ev) => !seenSpecialTileIdsRef.current.has(ev.id)
+    );
+    unseenTiles.forEach((ev) => seenSpecialTileIdsRef.current.add(ev.id));
+
+    const moveAnim = vault.lastMoveAnimation;
+    const willAnimateMove = Boolean(
+      moveAnim && moveAnim.toPosition !== moveAnim.fromPosition
+    );
 
     const isDesktop =
       typeof window !== 'undefined' && window.innerWidth >= 1024;
+
+    if (willAnimateMove && moveAnim) {
+      pendingMovePopupRef.current = {
+        moveTimestamp: moveAnim.timestamp,
+        events: unseenTiles,
+      };
+      setRevealPhase('idle');
+      if (!isDesktop) {
+        setMobilePane('board');
+      }
+      if (movePopupFallbackRef.current !== null) {
+        window.clearTimeout(movePopupFallbackRef.current);
+      }
+      const steps = Math.max(1, Math.abs(moveAnim.toPosition - moveAnim.fromPosition));
+      movePopupFallbackRef.current = window.setTimeout(() => {
+        flushPendingAfterMove();
+      }, steps * 360 + 1800);
+      return;
+    }
+
+    if (unseenTiles.length > 0) {
+      soundEngine.playComboChime(session.soundEnabled);
+      setSpecialTileQueue(unseenTiles);
+      setRevealPhase('idle');
+      return;
+    }
+
     if (isDesktop) {
       startTokenPullOnly();
     } else {
@@ -673,6 +780,7 @@ export const TableView: React.FC<TableViewProps> = ({
             session={session}
             compactHeader
             deferMoveAnimation={revealPhase === 'die_rolling'}
+            onMoveAnimationComplete={handleMoveAnimationComplete}
             onOpenFullBoard={() => setOpenModal('board')}
           />
 
@@ -901,6 +1009,9 @@ export const TableView: React.FC<TableViewProps> = ({
                           leadPartner={leadPartner}
                           receiverPartner={receiverPartner}
                           receiverScales={receiverScales}
+                          leadPacing={leadPacing}
+                          recPacing={recPacing}
+                          availableItems={session.limits.availableItems}
                           variant="row"
                           dealIndex={idx}
                           choiceMeta={choice}
@@ -975,6 +1086,9 @@ export const TableView: React.FC<TableViewProps> = ({
                     leadPartner={leadPartner}
                     receiverPartner={receiverPartner}
                     receiverScales={receiverScales}
+                    leadPacing={leadPacing}
+                    recPacing={recPacing}
+                    availableItems={session.limits.availableItems}
                     variant="active"
                     choiceMeta={vault.activeChoice}
                     recSceneState={recState}
@@ -2010,6 +2124,69 @@ export const TableView: React.FC<TableViewProps> = ({
             </div>
           </div>
         )}
+
+      {/* SPECIAL BOARD TILE LANDING POP-UP (SKIPPED FOR PLAIN NUMBERED SPACES) */}
+      {specialTileQueue.length > 0 && (() => {
+        const notice = specialTileQueue[0];
+        const tileMeta = SPECIAL_TILE_META[notice.tileKind];
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={continueAfterSpecialTile}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-md rounded-2xl game-board-panel border-2 ${tileMeta.tileBorder} p-5 sm:p-6 shadow-2xl flex flex-col gap-4 text-center`}
+            >
+              <div
+                className={`mx-auto w-20 h-20 rounded-2xl overflow-hidden border-2 ${tileMeta.tileBorder} ${tileMeta.tileBg} flex items-center justify-center shadow-lg`}
+              >
+                {tileMeta.imageSrc ? (
+                  <img
+                    src={tileMeta.imageSrc}
+                    alt={notice.label}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : notice.tileKind === 'spark' ? (
+                  <Flame className={`w-10 h-10 ${tileMeta.textColor}`} />
+                ) : notice.tileKind === 'swap_fountain' ? (
+                  <RefreshCw className={`w-10 h-10 ${tileMeta.textColor}`} />
+                ) : (
+                  <Sparkles className={`w-10 h-10 ${tileMeta.textColor}`} />
+                )}
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-[var(--theme-gold-text)]">
+                  Space #{notice.globalSpace} · {leadPartner.name}
+                </div>
+                <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)] mt-0.5">
+                  {notice.label}
+                </h2>
+                <div
+                  className={`inline-block mt-2 px-3 py-1 rounded-lg border ${tileMeta.tileBorder} ${tileMeta.tileBg} text-sm font-bold ${tileMeta.textColor}`}
+                >
+                  {notice.effectText}
+                </div>
+                <p className="text-sm text-[var(--theme-text-muted)] mt-2.5 leading-relaxed">
+                  {notice.detailText}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={continueAfterSpecialTile}
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#F4C653] to-[#D99B26] hover:from-[#FDE08D] hover:to-[#E5A931] text-sm font-bold text-[#241304] shadow-lg"
+              >
+                {specialTileQueue.length > 1
+                  ? `Next Tile Event (${specialTileQueue.length - 1} left)`
+                  : 'Continue'}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
     </main>
   );
 };

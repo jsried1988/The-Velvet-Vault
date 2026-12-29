@@ -42,6 +42,7 @@ interface GameBoardViewProps {
   expanded?: boolean;
   onOpenFullBoard?: () => void;
   deferMoveAnimation?: boolean;
+  onMoveAnimationComplete?: (timestamp: number) => void;
 }
 
 export const GameBoardView: React.FC<GameBoardViewProps> = ({
@@ -57,7 +58,12 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
   expanded = false,
   onOpenFullBoard,
   deferMoveAnimation = false,
+  onMoveAnimationComplete,
 }) => {
+  const onMoveAnimationCompleteRef = useRef(onMoveAnimationComplete);
+  useEffect(() => {
+    onMoveAnimationCompleteRef.current = onMoveAnimationComplete;
+  }, [onMoveAnimationComplete]);
   const board = session
     ? sanitizeBoardConfig(session.limits.boardConfig, session.limits)
     : previewBoard!;
@@ -120,7 +126,8 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
         clearTimeoutId = window.setTimeout(() => {
           setAnimPos([null, null]);
           setMovingBanner(null);
-        }, 700);
+          onMoveAnimationCompleteRef.current?.(moveAnim.timestamp);
+        }, 550);
         return;
       }
 
@@ -134,7 +141,8 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
           clearTimeoutId = window.setTimeout(() => {
             setAnimPos([null, null]);
             setMovingBanner(null);
-          }, 700);
+            onMoveAnimationCompleteRef.current?.(moveAnim.timestamp);
+          }, 550);
         }
       }, 330);
     }, 140);

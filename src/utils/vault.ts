@@ -398,9 +398,9 @@ export const PACE_LOCK_TARGETS: Record<
   SessionPace,
   [number, number, number, number]
 > = {
-  quick: [4, 5, 6, 8],
-  standard: [4, 5, 6, 8],
-  extended: [4, 5, 6, 8],
+  quick: [1, 2, 2, 2],
+  standard: [3, 3, 4, 5],
+  extended: [4, 4, 5, 7],
 };
 
 export const WARMUP_ROOM_DISTRIBUTIONS: Record<
@@ -408,13 +408,13 @@ export const WARMUP_ROOM_DISTRIBUTIONS: Record<
   Record<WarmUpCurve, [number, number, number, number]>
 > = {
   quick: {
-    quicker: [3, 4, 4, 5],
+    quicker: [1, 1, 2, 2],
   },
   standard: {
-    quicker: [5, 6, 8, 9],
+    quicker: [3, 4, 4, 5],
   },
   extended: {
-    quicker: [9, 12, 14, 17],
+    quicker: [5, 6, 7, 9],
   },
 };
 
@@ -477,9 +477,9 @@ export function resolveStepLocation(
 }
 
 export const PACE_SPACES_PER_ROOM: Record<SessionPace, number> = {
-  quick: 4,
-  standard: 7,
-  extended: 13,
+  quick: 2,
+  standard: 4,
+  extended: 7,
 };
 
 function shuffleLocal<T>(items: T[]): T[] {

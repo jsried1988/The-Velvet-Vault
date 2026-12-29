@@ -200,6 +200,13 @@ export const EQUIP_ITEMS: EquipMeta[] = [
     defaultAvailable: false,
   },
   {
+    id: 'smooth_stone',
+    label: 'Smooth Massage Stone',
+    group: 'Sensory, Temperature & Kitchen',
+    description: 'Polished river, basalt, or crystal stone for warm or cool skin gliding.',
+    defaultAvailable: false,
+  },
+  {
     id: 'wooden_spoon',
     label: 'Wooden Spoon',
     group: 'Sensory, Temperature & Kitchen',
@@ -584,7 +591,7 @@ export function inferRequiredItemsFromPrompt(
     set.add('bondage_rope');
   }
   if (
-    /\b(wrist[- ]cuff|wrist[- ]cuffs|front-cuffed|overhead-cuffed|cuffs onto \{recpos\} wrists|soft[- ]cuffs)\b/.test(
+    /\b(wrist[- ]cuff|wrist[- ]cuffs|front-cuffed|overhead-cuffed|cuffs onto \{recpos\} wrists|soft[- ]cuffs|loose cuff onto one wrist|clip a (?:loose |soft )?cuff onto (?:one |each )?wrist)\b/.test(
       lower
     )
   ) {
@@ -593,9 +600,13 @@ export function inferRequiredItemsFromPrompt(
   if (/\b(ankle[- ]cuff|ankle[- ]cuffs)\b/.test(lower)) {
     set.add('ankle_cuffs');
   }
+  const lowerNoLegOrWristCuffs = lower.replace(
+    /\b(diaper leg|leg|ankle|wrist|soft|shirt|sleeve)[- ]cuffs?\b/g,
+    ''
+  );
   if (
-    /\bcuffs\b/.test(lower) &&
-    !/\b(leg|ankle|wrist|soft)[- ]cuffs?\b/.test(lower)
+    /\bcuffs?\b/.test(lowerNoLegOrWristCuffs) &&
+    (!set.has('ankle_cuffs') || /\bwrists?\b/.test(lower))
   ) {
     set.add('wrist_cuffs');
   }
@@ -629,8 +640,25 @@ export function inferRequiredItemsFromPrompt(
   if (/\b(ice[- ]cube|ice[- ]cubes|crushed[- ]ice|\bice\b)\b/.test(lower)) {
     set.add('ice_cubes');
   }
-  if (/\b(chilled[- ]metal|chilled[- ]spoon|metal[- ]spoon|cold[- ]metal|cold[- ]spoon)\b/.test(lower)) {
+  const hasSpoonOrStoneAlt =
+    /\bchilled metal spoon,\s*crystal stone,\s*or polished massage stone\b/.test(
+      lower
+    );
+  if (
+    !hasSpoonOrStoneAlt &&
+    /\b(chilled[- ]metal|chilled[- ]spoon|metal[- ]spoon|cold[- ]metal|cold[- ]spoon|warm(?:ed)?[- ]spoon|spoon warmed in (?:warm |cool |hot )?water)\b/.test(
+      lower
+    )
+  ) {
     set.add('chilled_spoon');
+  }
+  if (
+    !hasSpoonOrStoneAlt &&
+    /\b(smooth[- ]stone|smooth massage stone|crystal stone|polished massage stone|massage stone)\b/.test(
+      lower
+    )
+  ) {
+    set.add('smooth_stone');
   }
   if (/\bwooden[- ]spoon\b/.test(lower)) {
     set.add('wooden_spoon');
@@ -729,16 +757,23 @@ export function inferRequiredItemsFromPrompt(
   if (/\b(wearable|remote)\b/.test(lower) && /\b(vibrator|vibe|bullet)\b/.test(lower)) {
     set.add('remote_vibe');
   }
+  const hasWandOrBulletAlt = /\bwand[- ]vibrator or (?:a )?bullet[- ]vibrator\b/.test(
+    lower
+  );
   if (
-    /\b(wand[- ]vibrators?|vibrating[- ]wands?|buzzing[- ]wands?|humming[- ]wands?|wand[- ]buzzing|wand[- ]buzzes|wand[- ]buzz|wand[- ]vibes?|wand[- ]vibration|wand[- ]pressure|magic[- ]wands?)\b/.test(
+    !hasWandOrBulletAlt &&
+    (/\b(wand[- ]vibrators?|vibrating[- ]wands?|buzzing[- ]wands?|humming[- ]wands?|wand[- ]buzzing|wand[- ]buzzes|wand[- ]buzz|wand[- ]vibes?|wand[- ]vibration|wand[- ]pressure|magic[- ]wands?)\b/.test(
       lower
     ) ||
-    (/\b(?:the|this|a|strong)\s+wand\b/.test(lower) &&
-      !/\bglass[- ]?wands?\b|\bcurved[- ]?(?:glass[- ]?)?wand\b/.test(lower))
+      (/\b(?:the|this|a|strong)\s+wand\b/.test(lower) &&
+        !/\bglass[- ]?wands?\b|\bcurved[- ]?(?:glass[- ]?)?wand\b/.test(lower)))
   ) {
     set.add('wand_vibrator');
   }
-  if (/\b(bullet[- ]vibrator|bullet[- ]vibe|compact[- ]vibe|bullet)\b/.test(lower)) {
+  if (
+    !hasWandOrBulletAlt &&
+    /\b(bullet[- ]vibrator|bullet[- ]vibe|compact[- ]vibe|bullet)\b/.test(lower)
+  ) {
     set.add('bullet_vibrator');
   }
   if (
@@ -981,6 +1016,10 @@ export function inferRequiredItemAlternatives(
   maybeAddAlt(
     /\b(?:soft )?feather or (?:smooth )?ribbon tail\b/,
     ['feather', 'silk_scarf']
+  );
+  maybeAddAlt(
+    /\bchilled metal spoon,\s*crystal stone,\s*or polished massage stone\b/,
+    ['chilled_spoon', 'smooth_stone']
   );
   maybeAddAlt(
     /\bin a chair or against the headboard\b/,
@@ -1505,7 +1544,7 @@ export function inferSceneEffects(params: {
   const hasExplicitBareUpperBody =
     hasMutualNude ||
     hasReceiverNude ||
-    /\b(bare[- ]?chested|bare chests?|bare breasts?|bare nipples?|bare back|bare torso|bare waist|bare stomach|bare belly|chest and stomach bare|completely bare|chest[- ]harness|nipple[- ]clamps?|suction[- ]cups?|nipple play|wet skin against wet skin|chests? and pelvises flush|chests? (?:slide warmly together|slick and warm)|chest-to-chest with zero gap|oiled torso|(?:standing|kneeling|sitting|lying) bare|chest,\s*nipples|expose chest and ribs|(?:center line from )?throat to navel|collarbone to navel|deep suction on \{recpos\} neck and chest|along chest, stomach|down \{recpos\} back and buttcheeks|waist[- ]up bare)\b|\b(?:across|onto|on|around|over)\s+(?:each of )?\{(?:rec)?pos\}\s+(?:bare |aroused )?nipples?\b|\b(?:circles|pinching and rolling|suction on one)[^.]{0,25}\bnipples?\b|\bclothespins[^.]*\b(?:nipples?|chest)\b|\b(?:warm(?:s|ing)?|suck(?:s|ing)?|kiss(?:es|ing)?|lick(?:s|ing)?)\s+(?:\{(?:rec)?pos\}\s+(?:chest|nipples?)|[^.]{0,30}\bnipples?\b)|\bbare\s+\{rec(?:pos)?\}|\bbare[- ]?skinned\b(?! from (?:the )?waist down)/.test(
+    /\b(bare[- ]?chested|bare chests?|bare breasts?|bare nipples?|bare back|bare torso|bare waist|bare stomach|bare belly|exposed (?:chest|torso|stomach|belly|breasts?|nipples?|back)|chest and stomach bare|completely bare|chest[- ]harness|nipple[- ]clamps?|suction[- ]cups?|nipple play|wet skin against wet skin|chests? and pelvises flush|chests? (?:slide warmly together|slick and warm)|chest-to-chest with zero gap|oiled torso|(?:standing|kneeling|sitting|lying) bare|chest,\s*nipples|expose chest and ribs|(?:center line from )?throat to navel|collarbone to navel|deep suction on \{recpos\} neck and chest|along chest, stomach|down \{recpos\} back and buttcheeks|waist[- ]up bare)\b|\b(?:across|onto|on|around|over)\s+(?:each of )?\{(?:rec)?pos\}\s+(?:bare |aroused )?nipples?\b|\b(?:circles|pinching and rolling|suction on one)[^.]{0,25}\bnipples?\b|\bclothespins[^.]*\b(?:nipples?|chest)\b|\b(?:warm(?:s|ing)?|suck(?:s|ing)?|kiss(?:es|ing)?|lick(?:s|ing)?)\s+(?:\{(?:rec)?pos\}\s+(?:chest|nipples?)|[^.]{0,30}\bnipples?\b)|\bbare\s+\{rec(?:pos)?\}|\bbare[- ]?skinned\b(?! from (?:the )?waist down)/.test(
       lowerNoQuotes
     );
 
@@ -1531,7 +1570,7 @@ export function inferSceneEffects(params: {
     /\b(bare shoulders?|bare-shouldered|bare-armed|shoulders, neck, and upper back|both sides of \{recpos\} spine|around \{pos\} ribs|down \{recpos\} ribs|along \{recpos\} lower back)\b/.test(
       lowerNoQuotes
     ) ||
-    (/\b(warm oil|massage oil|heated oil|chilled metal spoon|crystal stone|polished massage stone|smooth prop|massage candle|massage-candle|candle oil)\b/.test(
+    (/\b(warm oil|massage oil|heated oil|chilled metal spoon|crystal stone|polished massage stone|smooth massage stone|smooth stone|smooth prop|massage candle|massage-candle|candle oil)\b/.test(
       lowerNoQuotes
     ) &&
       /\b(shoulders?|collarbones?|upper back|lower back|spine|ribs|skin glowing)\b/.test(

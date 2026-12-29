@@ -12,6 +12,7 @@ import {
   createDefaultFinalePreference,
   createDefaultRoomMatchPreferences,
   createDefaultScaleSettings,
+  normalizePacingPreferences,
   SUB_THEMES,
 } from './data/comfort';
 import { EQUIP_ITEMS } from './data/items';
@@ -216,6 +217,11 @@ function migrateSavedLimits(raw: unknown): unknown {
           ...comfortObj,
           enabledSubThemes: nextSubs,
           scales: nextScales,
+          pacing: normalizePacingPreferences(
+            (comfortObj as { pacing?: Record<string, unknown> }).pacing as
+              | Parameters<typeof normalizePacingPreferences>[0]
+              | undefined
+          ),
           preferredMatchCategory: validPrefCat,
           preferredSubThemeId: validPrefSub,
           roomMatchPreferences: nextRooms,

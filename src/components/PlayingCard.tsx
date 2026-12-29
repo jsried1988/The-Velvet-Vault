@@ -2,6 +2,7 @@ import React from 'react';
 import { Flame, History, KeyRound, ShieldCheck } from 'lucide-react';
 import {
   ActionCard,
+  PartnerPacingPreferences,
   PartnerProfile,
   PartnerScaleSettings,
   PartnerSceneState,
@@ -10,6 +11,7 @@ import {
 import { CATEGORY_VISUALS } from '../utils/cardArt';
 import { formatDuration, getCategoryLabel } from '../utils/engine';
 import {
+  applyPacingTailoringToPrompt,
   applySceneStateToPrompt,
   personalizePrompt,
 } from '../utils/personalize';
@@ -20,6 +22,9 @@ interface PlayingCardProps {
   leadPartner: PartnerProfile;
   receiverPartner: PartnerProfile;
   receiverScales?: PartnerScaleSettings;
+  leadPacing?: PartnerPacingPreferences;
+  recPacing?: PartnerPacingPreferences;
+  availableItems?: Record<string, boolean>;
   variant?: 'hand' | 'active' | 'compact' | 'row';
   choiceMeta?: Pick<
     VaultTurnChoice,
@@ -43,6 +48,9 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
   leadPartner,
   receiverPartner,
   receiverScales,
+  leadPacing,
+  recPacing,
+  availableItems,
   variant = 'hand',
   choiceMeta,
   recSceneState,
@@ -59,14 +67,22 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
 }) => {
   const isCompact = variant === 'compact';
   const isRow = variant === 'row';
-  const renderedPrompt = applySceneStateToPrompt(
-    personalizePrompt(card.prompt, leadPartner, receiverPartner, receiverScales),
+  const renderedPrompt = applyPacingTailoringToPrompt({
+    text: applySceneStateToPrompt(
+      personalizePrompt(card.prompt, leadPartner, receiverPartner, receiverScales),
+      card,
+      receiverPartner,
+      recSceneState,
+      leadPartner,
+      leadSceneState
+    ),
     card,
-    receiverPartner,
-    recSceneState,
-    leadPartner,
-    leadSceneState
-  );
+    lead: leadPartner,
+    receiver: receiverPartner,
+    leadPacing,
+    recPacing,
+    availableItems,
+  });
 
   const isRoomMatch = choiceMeta?.role === 'room_match';
   const isSafeStep = choiceMeta?.role === 'safe_step';

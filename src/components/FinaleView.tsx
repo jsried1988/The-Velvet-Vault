@@ -17,6 +17,7 @@ import {
   getCategoryLabel,
 } from '../utils/engine';
 import {
+  applyPacingTailoringToPrompt,
   applySceneStateToPrompt,
   personalizePrompt,
 } from '../utils/personalize';
@@ -281,19 +282,27 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
   if (session.phase === 'FINALE_UNLOCKED' && session.finaleCard) {
     const finale = session.finaleCard;
     const catTheme = CATEGORY_VISUALS[finale.category];
-    const personalizedFinalePrompt = applySceneStateToPrompt(
-      personalizePrompt(
-        finale.prompt,
-        leadPartner,
+    const personalizedFinalePrompt = applyPacingTailoringToPrompt({
+      text: applySceneStateToPrompt(
+        personalizePrompt(
+          finale.prompt,
+          leadPartner,
+          receiverPartner,
+          receiverScales
+        ),
+        finale,
         receiverPartner,
-        receiverScales
+        session.partnerStates[receiverIndex],
+        leadPartner,
+        session.partnerStates[session.activePartnerIndex]
       ),
-      finale,
-      receiverPartner,
-      session.partnerStates[receiverIndex],
-      leadPartner,
-      session.partnerStates[session.activePartnerIndex]
-    );
+      card: finale,
+      lead: leadPartner,
+      receiver: receiverPartner,
+      leadPacing: session.limits.partnerComfort[session.activePartnerIndex]?.pacing,
+      recPacing: session.limits.partnerComfort[receiverIndex]?.pacing,
+      availableItems: session.limits.availableItems,
+    });
 
     return (
       <main className="w-full max-w-[980px] mx-auto px-3 sm:px-6 py-4 sm:py-10 min-w-0">
