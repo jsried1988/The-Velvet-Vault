@@ -6,6 +6,7 @@ import {
   WagerDurationSpec,
   WagerDurationUnit,
   WagerPreset,
+  WagerRecipient,
 } from '../types/game';
 import {
   computeVaultVictorySummary,
@@ -500,7 +501,10 @@ export const WAGER_PRESETS: WagerPreset[] = [
   },
 ];
 
-export function presetToPartnerWager(preset: WagerPreset): PartnerWager {
+export function presetToPartnerWager(
+  preset: WagerPreset,
+  recipient: WagerRecipient = 'loser'
+): PartnerWager {
   return {
     presetId: preset.id,
     category: preset.category,
@@ -509,7 +513,52 @@ export function presetToPartnerWager(preset: WagerPreset): PartnerWager {
     baseDurationText: preset.baseDurationText,
     scaledText: preset.scaledText,
     durationSpec: { ...preset.durationSpec },
+    recipient: preset.category === 'sexual' ? recipient : 'loser',
   };
+}
+
+export function getWagerRoleText(
+  wager: PartnerWager,
+  winnerName: string,
+  loserName: string
+): string {
+  if (wager.category === 'sexual' && wager.recipient === 'winner') {
+    return `${winnerName} receives from ${loserName} (winner's reward)`;
+  }
+  return `Owed by ${loserName} to ${winnerName}`;
+}
+
+export function formatWagerDescriptionForRecipient(
+  wager: PartnerWager
+): string {
+  if (wager.category === 'sexual' && wager.recipient === 'winner') {
+    return wager.description.replace(
+      /\b(The loser|the loser|Loser|loser|The winner|the winner|Winner|winner)\b/g,
+      (match) => {
+        switch (match) {
+          case 'The loser':
+            return 'The winner';
+          case 'the loser':
+            return 'the winner';
+          case 'Loser':
+            return 'Winner';
+          case 'loser':
+            return 'winner';
+          case 'The winner':
+            return 'The loser';
+          case 'the winner':
+            return 'the loser';
+          case 'Winner':
+            return 'Loser';
+          case 'winner':
+            return 'loser';
+          default:
+            return match;
+        }
+      }
+    );
+  }
+  return wager.description;
 }
 
 export function createDefaultSessionWagers(): SessionWagers {
@@ -554,10 +603,18 @@ export function computeWagerOutcome(
   const victory = computeVaultVictorySummary(session);
   const winnerIdx = victory.winnerIndex;
   const loserIdx = victory.loserIndex;
-  const owedWager =
+  const winnerWager =
+    winnerIdx === 0
+      ? session.wagers.owedByPartnerA
+      : session.wagers.owedByPartnerB;
+  const loserWager =
     loserIdx === 0
       ? session.wagers.owedByPartnerA
       : session.wagers.owedByPartnerB;
+  const owedWager =
+    winnerWager?.category === 'sexual' && winnerWager.recipient === 'winner'
+      ? winnerWager
+      : loserWager;
 
   if (!owedWager) return null;
 

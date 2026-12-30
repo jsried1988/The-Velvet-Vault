@@ -485,6 +485,10 @@ export interface VaultTurnChoice {
   matchRoomStage?: IntensityTier;
   softClothingPrep?: boolean;
   previouslyShown?: boolean;
+  /** Concise pre-selection slot modifier delta shown on PlayingCard */
+  slotDeltaBadge?: string;
+  /** True when resolving this slot mixes +1 temporary Alarm into the pouch */
+  extraAlarmRisk?: boolean;
 }
 
 export type VaultTurnStage =
@@ -598,11 +602,16 @@ export interface VaultState {
   lastBoardEvent: string | null;
   lastSpecialTileEvents?: SpecialTileLandingNotice[];
   lastMoveAnimation?: VaultMoveAnimation | null;
+  /** Secondary animated movement triggered AFTER bag draw reveals Passion Leap */
+  postTokenMoveAnimation?: VaultMoveAnimation | null;
+  /** Special tile events triggered by the secondary Passion Leap move */
+  postTokenSpecialTileEvents?: SpecialTileLandingNotice[];
   lastDieRoll?: {
     roll: number;
     tier: IntensityTier;
     faces: [number, number, number, number, number, number];
     isSafeStep?: boolean;
+    role?: VaultChoiceRole;
     timestamp: number;
   } | null;
   lastRelicTriggers?: TriggeredRelicNotice[];
@@ -656,7 +665,7 @@ export interface SessionLimits {
   boardConfig?: BoardConfig;
 }
 
-export type SessionPace = 'quick' | 'standard' | 'extended';
+export type SessionPace = 'standard' | 'extended';
 
 export type GamePhase =
   | 'SETUP'
@@ -698,6 +707,8 @@ export interface WagerPreset {
   durationSpec: WagerDurationSpec;
 }
 
+export type WagerRecipient = 'loser' | 'winner';
+
 export interface PartnerWager {
   presetId: string | null;
   category: WagerCategory;
@@ -706,6 +717,7 @@ export interface PartnerWager {
   baseDurationText: string;
   scaledText?: string;
   durationSpec?: WagerDurationSpec;
+  recipient?: WagerRecipient;
 }
 
 export interface SessionWagers {

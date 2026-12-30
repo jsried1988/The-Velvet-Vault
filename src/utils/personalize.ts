@@ -106,7 +106,7 @@ function buildAnatomyTokens(lead: PartnerProfile, receiver: PartnerProfile) {
   const recAnat: AnatomyType = getPartnerAnatomy(receiver);
   const leadAnat: AnatomyType = getPartnerAnatomy(lead);
 
-  const recGen = recAnat === 'penis' ? 'penis' : 'vagina and vulva';
+  const recGen = recAnat === 'penis' ? 'penis' : 'vulva';
 
   const recOralTarget =
     recAnat === 'penis'
@@ -204,7 +204,7 @@ function buildQuotedAnatomyTokens(lead: PartnerProfile, receiver: PartnerProfile
   const recAnat: AnatomyType = getPartnerAnatomy(receiver);
   const leadAnat: AnatomyType = getPartnerAnatomy(lead);
 
-  const recGen = recAnat === 'penis' ? 'penis' : 'vagina and vulva';
+  const recGen = recAnat === 'penis' ? 'penis' : 'vulva';
 
   const recOralTarget =
     recAnat === 'penis'
@@ -592,8 +592,8 @@ export function applyPacingTailoringToPrompt(params: {
     params;
   let out = text.trim();
   const isPiv =
-    card.category === 'penetrative' ||
-    /\{penisIntoVagina\}|\{penisInVaginaAction\}|\{penetratingNoun\}/i.test(
+    (card.category === 'penetrative' && card.intensity >= 2) ||
+    /\{penisIntoVagina\}|\{penisInVaginaAction\}|\{penetratingNoun\}|\b(penetration|penetrat(?:e|es|ed|ing)|inside\s+(?:her|you|\{rec\}|\{recPos\}))\b/i.test(
       card.prompt
     );
   const hasQuickFinish =
@@ -608,16 +608,58 @@ export function applyPacingTailoringToPrompt(params: {
     leadPacing?.edgingPace === 'slow_build' ||
     recPacing?.edgingPace === 'slow_build';
 
-  const notes: string[] = [];
-
+  // Quick-finish: rewrite rigid thrust counts / fast escalation inline into unhurried, pause-friendly phrasing.
   if (hasQuickFinish && isPiv) {
-    if (!/no fixed thrust|pause-and-breathe|pause whenever/i.test(out)) {
-      notes.push(
-        'Pacing note: Take slow pause-and-breathe breaks whenever arousal climbs—skip rigid thrust counts and switch to shallow or external touch anytime.'
+    let quickMatched = false;
+    const prev = out;
+    out = out
+      .replace(
+        /\bfor \d+ (?:deep|slow|steady|rhythmic|full-depth|measured|unhurried)(?:,\s*(?:deep|slow|steady|rhythmic|full-depth|measured|unhurried))*\s+(?:strokes|thrusts)\b/gi,
+        'with slow, pause-and-breathe strokes (shifting to shallow or external touch anytime)'
+      )
+      .replace(
+        /\b(?:ten|fifteen|twenty|thirty|forty|five|\d+)\s+(?:slow|deep|steady|quick|short|full-depth|rhythmic|measured|gentle|unhurried)(?:,\s*(?:slow|deep|steady|quick|short|full-depth|rhythmic|measured|gentle|unhurried))*\s+(?:thrusts|strokes|pulses)\b/gi,
+        'slow, unhurried strokes with breathing pauses anytime'
+      )
+      .replace(
+        /\bbuild from slow deep strokes into an accelerating rhythm\b/gi,
+        'keep a slow, steady rhythm with pause-and-breathe breaks whenever arousal climbs'
+      )
+      .replace(
+        /\baccelerating rhythm\b/gi,
+        'unhurried rhythm with pause-and-breathe breaks'
+      )
+      .replace(
+        /\b(?:relentless|fast|rapid)\s+(?:thrusts|strokes|rhythm|tempo|pace)\b/gi,
+        'measured, pause-friendly strokes'
+      )
+      .replace(
+        /\bmatch hip thrusts together\b/gi,
+        'match slow, gentle hip movements together'
       );
+    if (out !== prev) quickMatched = true;
+
+    if (
+      !quickMatched &&
+      !/no fixed thrust|pause-and-breathe|pause whenever|pausing for five slow breaths|breathing pauses/i.test(
+        out
+      )
+    ) {
+      if (/\buntil\b/i.test(out)) {
+        out = out.replace(
+          /\s+until\b/i,
+          ', taking slow pause-and-breathe breaks (or switching to shallow external touch) whenever arousal climbs, until'
+        );
+      } else {
+        out = out.replace(
+          /\.$/,
+          ', taking slow pause-and-breathe breaks (or switching to shallow external touch) whenever arousal climbs.'
+        );
+      }
     }
   }
 
+  // Clitoral focus: weave steady clitoral stimulation inline inside the prompt instead of appending a note.
   if (hasClitoralFocus && isPiv) {
     const alreadyMentionsClitOrExt =
       /\b(clit|clitoral|external stimulation|thumb|bullet|wand|vibrator|grinding angle|rubbing)\b/i.test(
@@ -627,26 +669,76 @@ export function applyPacingTailoringToPrompt(params: {
       const hasVibe =
         availableItems?.wand_vibrator === true ||
         availableItems?.bullet_vibrator === true;
-      notes.push(
-        hasVibe
-          ? 'Clitoral focus: Pair steady clitoral stimulation (finger, thumb, or vibrator) alongside penetration so external pleasure leads.'
-          : 'Clitoral focus: Pair steady clitoral stimulation (finger, thumb, or grinding angle) alongside penetration so external pleasure leads.'
-      );
+      const clitOwner =
+        receiver.gender === 'female'
+          ? getPronounForms(getPartnerPronouns(receiver)).pos
+          : getPronounForms(getPartnerPronouns(lead)).pos;
+      const extPhrase = hasVibe
+        ? `a finger, thumb, or vibrator on ${clitOwner} clitoris`
+        : `a finger or thumb on ${clitOwner} clitoris`;
+      const prev = out;
+      out = out
+        .replace(
+          /\bsteady hand stimulation where needed\b/gi,
+          `steady stimulation with ${extPhrase}`
+        )
+        .replace(
+          /\bdelivering steady stimulation where needed\b/gi,
+          `using ${extPhrase}`
+        )
+        .replace(
+          /\bsmooth manual assistance\b/gi,
+          `steady stimulation with ${extPhrase}`
+        );
+      if (out === prev) {
+        if (/\buntil\b/i.test(out)) {
+          out = out.replace(
+            /\s+until\b/i,
+            `, pairing penetration with ${extPhrase}, until`
+          );
+        } else if (/\.\s*$/.test(out)) {
+          out = out.replace(
+            /\.\s*$/,
+            `, pairing penetration with ${extPhrase}.`
+          );
+        }
+      }
     }
   }
 
+  // Slow build: soften urgent edge wording inline instead of appending a footer note.
+  const isArousalEdgingPrompt =
+    /\b(edging|edged|brink|near climax|close to climax|to the edge|right to the edge|edge of climax|edge of release|bring (?:him|her|them|\{rec\}|\{lead\}) to (?:the |an )?edge)\b/i.test(
+      card.prompt
+    );
   if (
     hasSlowBuild &&
-    /\b(edge|edging|edged|brink|near climax)\b/i.test(card.prompt) &&
-    !/no need to reach an edge/i.test(out)
+    isArousalEdgingPrompt &&
+    !/no rush|unhurried build|extra time/i.test(out)
   ) {
-    notes.push(
-      'Slow-build note: No rush to reach an edge inside the timer—stay with an unhurried, steady build and take extra time if you want.'
-    );
-  }
-
-  if (notes.length > 0) {
-    out = `${out} ${notes.join(' ')}`;
+    const prev = out;
+    out = out
+      .replace(
+        /\bright to the edge twice\b/gi,
+        'in an unhurried, steady build (with extra time and no rush to hit the edge)'
+      )
+      .replace(
+        /\b(?:right|straight) to the (?:edge|brink)\b/gi,
+        'into an unhurried, steady build (no rush to reach the edge)'
+      );
+    if (out === prev) {
+      if (/\buntil\b/i.test(out)) {
+        out = out.replace(
+          /\s+until\b/i,
+          ' at an unhurried, steady build with extra time if wanted until'
+        );
+      } else if (/\.\s*$/.test(out)) {
+        out = out.replace(
+          /\.\s*$/,
+          '—keep an unhurried, steady build with no rush to reach an edge.'
+        );
+      }
+    }
   }
 
   return out;
@@ -1378,6 +1470,9 @@ export function applySceneStateToPrompt(
       !card.sceneEffects?.clearsBlindfold
   );
   const appendAutoUntieIfNeeded = (promptText: string): string => {
+    if (card.isFinale) {
+      return promptText;
+    }
     const needUntie =
       recRestrained &&
       !card.sceneEffects?.clearsWrists &&
@@ -1494,6 +1589,7 @@ export function applySceneStateToPrompt(
         )
         .replace(/\bover clothes\b/gi, `right over ${recPossessive} diaper`)
         .replace(/\bclothed buttcheeks\b/gi, 'diapered buttcheeks')
+        .replace(/\bclothed butt\b/gi, 'diapered butt')
         .replace(/\bbare buttcheeks\b/gi, 'diapered buttcheeks')
         .replace(/\b(?:blushing|flushed|bare) skin\b/gi, 'the padded diaper')
         .replace(/\bdiapered diapered\b/gi, 'diapered');
@@ -1513,38 +1609,27 @@ export function applySceneStateToPrompt(
         new RegExp(`\\b(?:completely\\s+)?(bare|clothed)\\s+(${escapedName}|${escapedPoss})`, 'gi'),
         (_m, _adj: string, target: string) => target
       )
+      .replace(/\bover clothes on\b/gi, 'directly on')
       .replace(/\bover clothes\b/gi, 'onto bare skin')
-      .replace(/\bclothed buttcheeks\b/gi, 'bare buttcheeks');
+      .replace(/\bclothed buttcheeks\b/gi, 'bare buttcheeks')
+      .replace(/\bclothed butt\b/gi, 'bare butt')
+      .replace(/\bclothed (outer |inner )?thighs\b/gi, '$1thighs')
+      .replace(/\bclothed hips\b/gi, 'hips');
 
     const withEarly =
       earlyPrepSteps.length > 0
         ? `First, ${earlyPrepSteps.join('; and ')}—then proceed: ${text}`
         : text;
 
-    const leadAbdlForImpact = Boolean(
-      card.isFinale &&
-        card.sceneEffects?.requiresExposedGenitalsLead &&
-        leadState &&
-        (leadState.diapered || leadState.onesieOn || leadState.plasticPantsOn)
-    );
-    const leadNameImpact = lead?.name.trim() || 'Partner A';
-    const leadPossImpact = possessiveName(leadNameImpact);
-    const lImpact = lead ? getPronounForms(getPartnerPronouns(lead)) : getPronounForms('they');
-    const leadPullDownNote = leadAbdlForImpact && leadState
-      ? leadState.diaperOpen
-        ? ` ${leadNameImpact} should also slide ${lImpact.pos} ${buildAbdlLayerDescriptions(leadState, leadPossImpact).layerWithoutArticle} cleanly down when trading focus.`
-        : ` ${leadNameImpact} should also unfasten and slide ${lImpact.pos} ${buildAbdlLayerDescriptions(leadState, leadPossImpact).layerWithoutArticle} down before finishing.`
-      : '';
-
+    if (card.isFinale) {
+      return finalizePrompt(
+        `${withEarly} Keep ${recPossessive} diaper fastened on and complete the finale right over the padding.`
+      );
+    }
+    const refastenTail = recState?.onesieOn
+      ? ' and snap the onesie back shut afterward.'
+      : ' afterward.';
     if (recState?.diaperOpen) {
-      if (card.isFinale) {
-        return finalizePrompt(
-          `${withEarly} Since ${recPossessive} diaper is already unfastened/open, deliver strikes directly onto bare skin.${leadPullDownNote}`
-        );
-      }
-      const refastenTail = recState?.onesieOn
-        ? ' and snap the onesie back shut afterward.'
-        : ' afterward.';
       return finalizePrompt(
         `${withEarly} Since ${recPossessive} diaper is already unfastened/open, deliver strikes directly onto bare skin, then pull it back up and refasten${refastenTail}`
       );
@@ -1557,14 +1642,6 @@ export function applySceneStateToPrompt(
       .filter(Boolean)
       .join(' and ');
     const prepLead = extraPrep ? `${extraPrep}, then ` : '';
-    if (card.isFinale) {
-      return finalizePrompt(
-        `${withEarly} Pull ${recPossessive} diaper down first (${prepLead}unfasten the front tabs and slide it below ${r.pos} hips) so strikes land on bare skin.${leadPullDownNote}`
-      );
-    }
-    const refastenTail = recState?.onesieOn
-      ? ' and snap the onesie back shut afterward.'
-      : ' afterward.';
 
     return finalizePrompt(
       `${withEarly} Pull ${recPossessive} diaper down first (${prepLead}unfasten the front tabs and slide it below ${r.pos} hips) so strikes land on bare skin, then pull it back up and refasten${refastenTail}`
@@ -1875,6 +1952,32 @@ export function applySceneStateToPrompt(
     const preClauses: string[] = [...earlyPrepSteps];
     const postClauses: string[] = [];
 
+    if (card.isFinale && (needsRecPullDown || needsLeadPullDown)) {
+      const lPron = lead ? getPronounForms(getPartnerPronouns(lead)) : getPronounForms('they');
+      const keepWho =
+        needsRecPullDown && needsLeadPullDown
+          ? `both ${recName} and ${leadName} keep their diapers fastened on`
+          : needsRecPullDown
+          ? `${recName} keep ${r.pos} diaper fastened on`
+          : `${leadName} keep ${lPron.pos} diaper fastened on`;
+      const baseText =
+        earlyPrepSteps.length > 0
+          ? `First, ${earlyPrepSteps.join('; and ')}—then proceed: ${text}`
+          : text;
+      const adaptedFinale = baseText
+        .replace(
+          /\bunfastens\s+[^.]*?\bdiaper\s+tabs\s+halfway\s+down(?:\s+to\s+frame\s+[^,]+)?\b/gi,
+          'keeps the adult diaper fastened snug'
+        )
+        .replace(
+          /\bsoftly\s+folds\s+the\s+top\s+front\s+edge\s+back\s+without\s+removing\s+the\s+padding\b/gi,
+          'keeps the adult diaper fastened on'
+        );
+      return finalizePrompt(
+        `${adaptedFinale} Have ${keepWho} and enjoy the finale right over the padding together.`
+      );
+    }
+
     if (needsRecPullDown && needsLeadPullDown && recState && leadState) {
       const recDesc = buildAbdlLayerDescriptions(recState, recPossessive);
       const leadDesc = buildAbdlLayerDescriptions(leadState, leadPossessive);
@@ -1894,20 +1997,16 @@ export function applySceneStateToPrompt(
         preClauses.push(
           `since both ${recName} and ${leadName} are wearing diapers, both need to pull their diapers down`
         );
-        if (!card.isFinale) {
-          postClauses.push('Pull both diapers back up and refasten cleanly afterward.');
-        }
+        postClauses.push('Pull both diapers back up and refasten cleanly afterward.');
       } else {
         const recPrep = recDesc.prepSteps.join(', ');
         const leadPrep = leadDesc.prepSteps.join(', ');
         preClauses.push(
           `since both ${recName} and ${leadName} are wearing diapers/padding, both need to pull them down (${recName}: ${recPrep}; ${leadName}: ${leadPrep})`
         );
-        if (!card.isFinale) {
-          postClauses.push(
-            `Pull both back up and refasten ${recPossessive} ${recDesc.restoreParts.join(' and ')} and ${leadPossessive} ${leadDesc.restoreParts.join(' and ')} cleanly afterward.`
-          );
-        }
+        postClauses.push(
+          `Pull both back up and refasten ${recPossessive} ${recDesc.restoreParts.join(' and ')} and ${leadPossessive} ${leadDesc.restoreParts.join(' and ')} cleanly afterward.`
+        );
       }
     } else {
       if (needsRecPullDown && recState) {
@@ -1919,20 +2018,16 @@ export function applySceneStateToPrompt(
           preClauses.push(
             `since ${recPossessive} ${recDesc.layerWithoutArticle} is already unfastened/open, pull it down`
           );
-          if (!card.isFinale) {
-            postClauses.push(
-              `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
-            );
-          }
+          postClauses.push(
+            `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
+          );
         } else {
           preClauses.push(
             `since ${recName} is wearing ${recDesc.layerWithArticle}, ${prepJoined}`
           );
-          if (!card.isFinale) {
-            postClauses.push(
-              `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
-            );
-          }
+          postClauses.push(
+            `Pull it back up and refasten ${recPossessive} ${restoreJoined} cleanly afterward.`
+          );
         }
       }
 
@@ -1949,11 +2044,9 @@ export function applySceneStateToPrompt(
             `since ${leadName} is wearing ${leadDesc.layerWithArticle}, ${leadPrepJoined}`
           );
         }
-        if (!card.isFinale) {
-          postClauses.push(
-            `Pull it back up and refasten ${leadPossessive} ${leadRestoreJoined} cleanly afterward.`
-          );
-        }
+        postClauses.push(
+          `Pull it back up and refasten ${leadPossessive} ${leadRestoreJoined} cleanly afterward.`
+        );
       }
     }
 
@@ -1988,6 +2081,7 @@ export function applySceneStateToPrompt(
   }
 
   if (
+    !card.isFinale &&
     recState?.diapered &&
     (recState.diaperWet || recState.diaperOpen) &&
     card.sceneEffects?.setsDiaper &&

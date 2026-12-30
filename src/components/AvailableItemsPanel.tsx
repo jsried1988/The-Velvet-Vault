@@ -87,7 +87,7 @@ export const AvailableItemsPanel: React.FC<AvailableItemsPanelProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div data-tutorial="items-panel" className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-semibold text-[var(--theme-heading)]">

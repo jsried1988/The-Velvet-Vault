@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   computeWagerRequirement,
+  formatWagerDescriptionForRecipient,
   formatWagerUnitAmount,
   presetToPartnerWager,
   WAGER_CATEGORY_META,
@@ -22,6 +23,7 @@ import {
   SessionWagers,
   WagerCategory,
   WagerDurationUnit,
+  WagerRecipient,
 } from '../types/game';
 import { PawnPiece } from './PawnPiece';
 import { sanitizeBoardConfig } from '../utils/vault';
@@ -64,6 +66,8 @@ export const WagersView: React.FC<WagersViewProps> = ({
   const [customUnit, setCustomUnit] = useState<WagerDurationUnit>('hours');
   const [customPenalty, setCustomPenalty] = useState<number>(12);
   const [customDetails, setCustomDetails] = useState('');
+  const [customRecipient, setCustomRecipient] = useState<WagerRecipient>('loser');
+  const [kinkRecipient, setKinkRecipient] = useState<WagerRecipient>('loser');
 
   const filteredPresets = useMemo(() => {
     if (filterCat === 'all') return WAGER_PRESETS;
@@ -109,6 +113,7 @@ export const WagersView: React.FC<WagersViewProps> = ({
         penaltyPerTier: penNum,
         unit: customUnit,
       },
+      recipient: customCategory === 'sexual' ? customRecipient : 'loser',
     });
     setCustomTitle('');
     setCustomDetails('');
@@ -163,7 +168,10 @@ export const WagersView: React.FC<WagersViewProps> = ({
         </div>
 
         {/* Summary Cards for Both Partners' Active Stakes */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          data-tutorial="wagers-stakes"
+          className="grid grid-cols-1 md:grid-cols-2 gap-4"
+        >
           {[
             {
               idx: 0 as const,
@@ -192,7 +200,10 @@ export const WagersView: React.FC<WagersViewProps> = ({
               <button
                 key={slot.idx}
                 type="button"
-                onClick={() => setEditingPartnerIndex(slot.idx)}
+                onClick={() => {
+                  setEditingPartnerIndex(slot.idx);
+                  setKinkRecipient(slot.wager?.recipient ?? 'loser');
+                }}
                 className={`text-left rounded-2xl p-4 border-2 transition-all flex flex-col gap-2 min-w-0 ${
                   active
                     ? `bg-[var(--theme-card-active-bg)] ${slot.ring} ring-2 ring-[#F4C653]/60 shadow-lg`
@@ -210,7 +221,10 @@ export const WagersView: React.FC<WagersViewProps> = ({
                     <span
                       className={`text-xs font-semibold truncate ${slot.labelColor}`}
                     >
-                      If {slot.loserName} Loses to {slot.winnerName}
+                      {slot.wager?.category === 'sexual' &&
+                      slot.wager.recipient === 'winner'
+                        ? `If ${slot.loserName} Wins (from ${slot.winnerName})`
+                        : `If ${slot.loserName} Loses to ${slot.winnerName}`}
                     </span>
                   </div>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[var(--theme-input-bg)] border border-[var(--theme-border-strong)] text-[var(--theme-accent-text)] whitespace-nowrap shrink-0">
@@ -225,6 +239,9 @@ export const WagersView: React.FC<WagersViewProps> = ({
                       0,
                       scaleByMargin
                     );
+                    const isWinnerReward =
+                      slot.wager.category === 'sexual' &&
+                      slot.wager.recipient === 'winner';
                     return (
                       <div>
                         <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -234,16 +251,19 @@ export const WagersView: React.FC<WagersViewProps> = ({
                           <span
                             className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${catMeta.badgeBg} ${catMeta.badgeBorder} ${catMeta.badgeText} whitespace-nowrap`}
                           >
-                            {catMeta.shortLabel} · Base {req.baseText}
+                            {catMeta.shortLabel}
+                            {isWinnerReward ? ' · Winner Gets' : ''} · Base{' '}
+                            {req.baseText}
                           </span>
                         </div>
                         <p className="text-xs text-[var(--theme-text-muted)] leading-snug line-clamp-2">
-                          {slot.wager.description}
+                          {formatWagerDescriptionForRecipient(slot.wager)}
                         </p>
                         {scaleByMargin && (
                           <p className="text-[11px] font-mono-tabular text-[var(--theme-gold-text)] font-semibold mt-1.5">
-                            If beaten by 10–20 pts: {req.tierOneTotalText} · 21+
-                            pts: {req.tierTwoTotalText}
+                            {isWinnerReward
+                              ? `If ${slot.loserName} wins by 10–20 pts: ${req.tierOneTotalText} · 21+ pts: ${req.tierTwoTotalText}`
+                              : `If beaten by 10–20 pts: ${req.tierOneTotalText} · 21+ pts: ${req.tierTwoTotalText}`}
                           </p>
                         )}
                       </div>
@@ -260,7 +280,10 @@ export const WagersView: React.FC<WagersViewProps> = ({
         </div>
 
         {/* Margin Scaling Toggle + Mirror Button */}
-        <div className="rounded-xl felt-inset border border-[var(--theme-border)] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          data-tutorial="wagers-margin"
+          className="rounded-xl felt-inset border border-[var(--theme-border)] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
           <button
             type="button"
             role="switch"
@@ -303,7 +326,10 @@ export const WagersView: React.FC<WagersViewProps> = ({
       </section>
 
       {/* Preset Library + Custom Wager Editor */}
-      <section className="rounded-2xl game-board-panel border-2 border-[var(--theme-border)] p-5 sm:p-7 flex flex-col gap-5">
+      <section
+        data-tutorial="wagers-library"
+        className="rounded-2xl game-board-panel border-2 border-[var(--theme-border)] p-5 sm:p-7 flex flex-col gap-5"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-semibold text-[var(--theme-heading)]">
@@ -431,6 +457,33 @@ export const WagersView: React.FC<WagersViewProps> = ({
               />
             </label>
 
+            {customCategory === 'sexual' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="text-xs font-semibold text-[var(--theme-text-muted)]">
+                  Who receives this Sexual &amp; Kink favor?
+                </span>
+                <div className="inline-flex rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5">
+                  {([
+                    ['loser', 'Loser receives'],
+                    ['winner', 'Winner receives'],
+                  ] as const).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setCustomRecipient(val)}
+                      className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                        customRecipient === val
+                          ? 'bg-[#C86428] text-white'
+                          : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="flex justify-end">
               <button
                 type="submit"
@@ -486,6 +539,51 @@ export const WagersView: React.FC<WagersViewProps> = ({
           })}
         </div>
 
+        {/* Winner / Loser Recipient Toggle for Sexual & Kink Category */}
+        {(filterCat === 'all' || filterCat === 'sexual') && (
+          <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[var(--theme-heading)]">
+                Sexual &amp; Kink Favor Recipient
+              </div>
+              <p className="text-[11px] text-[var(--theme-text-muted)] leading-snug">
+                Choose whether the <strong>Loser</strong> receives it as a penalty or the <strong>Winner</strong> receives it from the loser.
+              </p>
+            </div>
+            <div
+              role="group"
+              aria-label="Sexual and kink favor recipient"
+              className="inline-flex rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5 shrink-0 self-start sm:self-center"
+            >
+              {([
+                ['loser', 'Loser'],
+                ['winner', 'Winner'],
+              ] as const).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => {
+                    setKinkRecipient(val);
+                    if (currentSelection?.category === 'sexual') {
+                      setCurrentSelection({
+                        ...currentSelection,
+                        recipient: val,
+                      });
+                    }
+                  }}
+                  className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                    kinkRecipient === val
+                      ? 'bg-[#C86428] text-white'
+                      : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Wager Preset Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {filteredPresets.map((preset) => {
@@ -496,7 +594,12 @@ export const WagersView: React.FC<WagersViewProps> = ({
                 key={preset.id}
                 type="button"
                 onClick={() =>
-                  setCurrentSelection(presetToPartnerWager(preset))
+                  setCurrentSelection(
+                    presetToPartnerWager(
+                      preset,
+                      preset.category === 'sexual' ? kinkRecipient : 'loser'
+                    )
+                  )
                 }
                 className={`text-left rounded-xl p-4 border-2 transition-all flex flex-col justify-between gap-2.5 ${
                   selected
@@ -522,7 +625,11 @@ export const WagersView: React.FC<WagersViewProps> = ({
                     {preset.title}
                   </h3>
                   <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
-                    {preset.description}
+                    {preset.category === 'sexual'
+                      ? formatWagerDescriptionForRecipient(
+                          presetToPartnerWager(preset, kinkRecipient)
+                        )
+                      : preset.description}
                   </p>
                 </div>
 
@@ -545,7 +652,10 @@ export const WagersView: React.FC<WagersViewProps> = ({
         </div>
 
         {/* Bottom Confirmation Bar */}
-        <div className="border-t border-[var(--theme-border)] pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          data-tutorial="wagers-launch"
+          className="border-t border-[var(--theme-border)] pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
           <button
             type="button"
             onClick={() => handleConfirm(false)}

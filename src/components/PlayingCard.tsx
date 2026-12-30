@@ -28,7 +28,12 @@ interface PlayingCardProps {
   variant?: 'hand' | 'active' | 'compact' | 'row';
   choiceMeta?: Pick<
     VaultTurnChoice,
-    'role' | 'roleLabel' | 'roleHint' | 'previouslyShown'
+    | 'role'
+    | 'roleLabel'
+    | 'roleHint'
+    | 'previouslyShown'
+    | 'slotDeltaBadge'
+    | 'extraAlarmRisk'
   > | null;
   recSceneState?: PartnerSceneState;
   leadSceneState?: PartnerSceneState;
@@ -115,11 +120,30 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
     : Flame;
 
   if (isRow) {
+    const canOpenCard = Boolean(onSelect && !disabled);
     return (
       <article
         style={{ animationDelay: `${dealIndex * 50}ms` }}
+        role={onSelect ? 'button' : undefined}
+        tabIndex={canOpenCard ? 0 : undefined}
+        aria-disabled={onSelect ? Boolean(disabled) : undefined}
+        onClick={canOpenCard ? onSelect : undefined}
+        onKeyDown={
+          canOpenCard
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelect?.();
+                }
+              }
+            : undefined
+        }
         className={`vault-card-enter relative flex flex-row items-stretch rounded-xl overflow-hidden velvet-card-stock text-[#1A161D] transition-transform duration-150 ${outerFrame} ${
-          !disabled ? 'hover:-translate-y-0.5' : ''
+          canOpenCard
+            ? 'cursor-pointer hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4C653]'
+            : disabled
+            ? 'opacity-80 cursor-not-allowed'
+            : ''
         }`}
       >
         {/* Left Category-Specific Artwork Thumbnail */}
@@ -171,6 +195,22 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
             </div>
           </div>
 
+          {choiceMeta?.slotDeltaBadge && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-mono-tabular font-bold whitespace-nowrap ${
+                  isRoomMatch
+                    ? 'bg-[#FFF6DA] text-[#7A4D05] border-[#D99B26]/55'
+                    : isSafeStep
+                    ? 'bg-[#FFF0E6] text-[#9A3412] border-[#EA580C]/45'
+                    : 'bg-[#FFE4E6] text-[#9F1239] border-[#E11D48]/50'
+                }`}
+              >
+                {choiceMeta.slotDeltaBadge}
+              </span>
+            </div>
+          )}
+
           <p className="text-xs text-[#2C242E] leading-snug line-clamp-2 sm:line-clamp-3">
             {renderedPrompt}
           </p>
@@ -190,33 +230,27 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
           )}
         </div>
 
-        {/* Right Compact Action Column */}
-        {(onSelect || onSecondaryAction) && (
-          <div className="w-24 sm:w-28 shrink-0 p-2 border-l border-[#E5D8C3] bg-[#F7EFE2] flex flex-col justify-center gap-1.5">
-            {onSelect && (
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={onSelect}
-                className={`w-full py-2 px-2.5 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap shadow-sm ${
-                  disabled
-                    ? 'bg-[#E2D8C8] text-[#7D7480] cursor-not-allowed'
-                    : isRoomMatch
-                    ? 'bg-gradient-to-r from-[#B47D1E] to-[#D99B26] hover:from-[#9A6814] hover:to-[#C08519] text-white'
-                    : isSafeStep
-                    ? 'bg-gradient-to-r from-[#C2592B] to-[#DE743D] hover:from-[#A84A21] hover:to-[#C86428] text-white'
-                    : 'bg-gradient-to-r from-[#BE2542] to-[#E13B57] hover:from-[#9E1C35] hover:to-[#C72B46] text-white'
-                }`}
-              >
-                {primaryLabel || 'Open Card'}
-              </button>
+        {/* Right Compact Action Column (Swap Only — Entire Card Opens) */}
+        {(onSecondaryAction || (disabled && primaryLabel)) && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            className="w-24 sm:w-28 shrink-0 p-2 border-l border-[#E5D8C3] bg-[#F7EFE2] flex flex-col justify-center gap-1.5"
+          >
+            {disabled && primaryLabel && (
+              <div className="text-center text-[10px] font-bold text-[#9F1239] leading-tight">
+                {primaryLabel}
+              </div>
             )}
             {onSecondaryAction && secondaryLabel && (
               <button
                 type="button"
                 disabled={secondaryDisabled}
-                onClick={onSecondaryAction}
-                className={`w-full py-1.5 px-2 rounded-lg text-[10px] font-semibold border transition-colors whitespace-nowrap ${
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSecondaryAction();
+                }}
+                className={`w-full py-2 px-2 rounded-lg text-[10px] font-semibold border transition-colors whitespace-nowrap ${
                   secondaryDisabled
                     ? 'border-[#DFD4C4] text-[#9E949E] bg-[#EFE8DC] cursor-not-allowed'
                     : 'border-[#D4C4AC] text-[#4C4350] hover:bg-[#EAE0CE]'
@@ -311,6 +345,22 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
               </span>
             )}
           </div>
+
+          {choiceMeta?.slotDeltaBadge && (
+            <div className="mb-1.5">
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-mono-tabular font-bold whitespace-nowrap ${
+                  isRoomMatch
+                    ? 'bg-[#FFF6DA] text-[#7A4D05] border-[#D99B26]/55'
+                    : isSafeStep
+                    ? 'bg-[#FFF0E6] text-[#9A3412] border-[#EA580C]/45'
+                    : 'bg-[#FFE4E6] text-[#9F1239] border-[#E11D48]/50'
+                }`}
+              >
+                {choiceMeta.slotDeltaBadge}
+              </span>
+            </div>
+          )}
 
           <p
             className={`text-[11px] font-semibold tracking-wide mb-2 ${catTheme.labelColor}`}

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ArrowLeft,
   Check,
+  Compass,
   Palette,
   Volume2,
   VolumeX,
@@ -14,6 +15,7 @@ interface SettingsViewProps {
   soundEnabled: boolean;
   onSelectTheme: (theme: ColorThemeId) => void;
   onToggleSound: () => void;
+  onReplayTutorial?: () => void;
   onBack: () => void;
   backLabel: string;
 }
@@ -23,6 +25,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   soundEnabled,
   onSelectTheme,
   onToggleSound,
+  onReplayTutorial,
   onBack,
   backLabel,
 }) => {
@@ -228,6 +231,32 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </span>
           </button>
         </div>
+
+        {onReplayTutorial && (
+          <div className="pt-5 border-t border-[var(--theme-divider)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl felt-inset border border-[var(--theme-border-strong)] flex items-center justify-center shrink-0">
+                <Compass className="w-5 h-5 text-[var(--theme-gold-text)]" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-[var(--theme-heading)]">
+                  Interactive Tutorial
+                </div>
+                <p className="text-xs text-[var(--theme-text-muted)] mt-0.5 leading-relaxed">
+                  Restart the guided pop-ups for Setup, Wagers, and the Vault
+                  Table, and reset first-time special board space tips.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onReplayTutorial}
+              className="px-4 py-2 rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] text-xs font-semibold text-[var(--theme-gold-text)] transition-colors whitespace-nowrap shrink-0 self-start sm:self-center"
+            >
+              Replay Tutorial
+            </button>
+          </div>
+        )}
       </section>
     </main>
   );

@@ -319,14 +319,112 @@ export function getDieRangeLabel(tier: IntensityTier): string {
   return `${faces[0]}–${faces[faces.length - 1]} Spaces`;
 }
 
+export const VAULT_SWAP_COSTS = {
+  freeSingleSwapsPerTurn: 1,
+  paidSingleSwapKeys: 1,
+  redealWithFreeSwapKeys: 1,
+  redealWithoutFreeSwapKeys: 2,
+} as const;
+
+export interface VaultSlotModifierConfig {
+  role: VaultChoiceRole;
+  shortName: string;
+  /** Flat bonus added to every die face (or null to use fixedFaces) */
+  dieFaceBonus: number;
+  fixedFaces?: [number, number, number, number, number, number];
+  /** Hold Keys awarded by tier (Tier 1..4) */
+  holdKeysByTier: Record<IntensityTier, number>;
+  /** Streak steps awarded on completion */
+  streakStepsGain: number;
+  /** True blocks Alarms from the draw pouch on resolution */
+  safeDraw: boolean;
+  /** Extra temporary Alarm tokens shuffled into the pull pouch for this draw */
+  extraAlarmsOnDraw: number;
+  /** Concise summary label for rules/tutorial */
+  summary: string;
+}
+
+export const VAULT_SLOT_MODIFIERS: Record<
+  VaultChoiceRole,
+  VaultSlotModifierConfig
+> = {
+  safe_step: {
+    role: 'safe_step',
+    shortName: 'Steady Step',
+    dieFaceBonus: 0,
+    fixedFaces: [1, 1, 1, 2, 2, 2],
+    holdKeysByTier: { 1: 1, 2: 1, 3: 1, 4: 1 },
+    streakStepsGain: 0,
+    safeDraw: true,
+    extraAlarmsOnDraw: 0,
+    summary: '1–2 spaces, +1 Hold Key, +0 Streak, and blocks Alarms in the pouch.',
+  },
+  room_match: {
+    role: 'room_match',
+    shortName: 'Room Match',
+    dieFaceBonus: 0,
+    holdKeysByTier: { 1: 2, 2: 2, 3: 2, 4: 2 },
+    streakStepsGain: 1,
+    safeDraw: false,
+    extraAlarmsOnDraw: 0,
+    summary:
+      'Room tier die, +2 Hold Keys, +1 Streak, normal pouch draw, and matches your partner’s room pick.',
+  },
+  bold_push: {
+    role: 'bold_push',
+    shortName: 'Bold Challenge',
+    dieFaceBonus: 1,
+    holdKeysByTier: { 1: 3, 2: 3, 3: 4, 4: 4 },
+    streakStepsGain: 2,
+    safeDraw: false,
+    extraAlarmsOnDraw: 1,
+    summary:
+      'Tier die +1 space, +3 Hold Keys (+4 at Tier 3–4), +2 Streak, and mixes +1 extra Alarm risk into this draw.',
+  },
+};
+
+export function getSlotHoldKeys(
+  role: VaultChoiceRole,
+  tier: IntensityTier
+): number {
+  return VAULT_SLOT_MODIFIERS[role].holdKeysByTier[tier];
+}
+
+export function getSlotBadgeText(
+  role: VaultChoiceRole,
+  tier: IntensityTier
+): string {
+  const mod = VAULT_SLOT_MODIFIERS[role];
+  const faces = getChoiceDieFaces(role, tier);
+  const range = `${faces[0]}–${faces[faces.length - 1]} Sp`;
+  const keys = mod.holdKeysByTier[tier];
+  const parts: string[] = [range, `${keys}K`];
+  if (mod.streakStepsGain > 0) parts.push(`+${mod.streakStepsGain} Str`);
+  if (mod.safeDraw) parts.push('No Alarm');
+  if (mod.extraAlarmsOnDraw > 0) {
+    parts.push(`+${mod.extraAlarmsOnDraw} Alarm Risk`);
+  }
+  return parts.join(' · ');
+}
+
 export function getChoiceDieFaces(
   role: VaultChoiceRole,
   tier: IntensityTier
 ): [number, number, number, number, number, number] {
-  if (role === 'safe_step') {
-    return [1, 1, 1, 2, 2, 2];
+  const mod = VAULT_SLOT_MODIFIERS[role];
+  if (mod.fixedFaces) {
+    return mod.fixedFaces;
   }
-  return getTierDieFaces(tier);
+  const base = getTierDieFaces(tier);
+  if (mod.dieFaceBonus === 0) return base;
+  return base.map((f) => f + mod.dieFaceBonus) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number
+  ];
 }
 
 export function getChoiceDieRangeLabel(
@@ -359,6 +457,7 @@ export function rollTierMovementDie(tier: IntensityTier): {
   tier: IntensityTier;
   faces: [number, number, number, number, number, number];
   isSafeStep?: boolean;
+  role?: VaultChoiceRole;
   timestamp: number;
 } {
   const faces = getTierDieFaces(tier);
@@ -380,6 +479,7 @@ export function rollChoiceMovementDie(
   tier: IntensityTier;
   faces: [number, number, number, number, number, number];
   isSafeStep: boolean;
+  role: VaultChoiceRole;
   timestamp: number;
 } {
   const isSafeStep = role === 'safe_step';
@@ -390,6 +490,7 @@ export function rollChoiceMovementDie(
     tier: isSafeStep ? 1 : tier,
     faces,
     isSafeStep,
+    role,
     timestamp: Date.now(),
   };
 }
@@ -398,23 +499,19 @@ export const PACE_LOCK_TARGETS: Record<
   SessionPace,
   [number, number, number, number]
 > = {
-  quick: [1, 2, 2, 2],
-  standard: [3, 3, 4, 5],
-  extended: [4, 4, 5, 7],
+  standard: [3, 4, 5, 6],
+  extended: [4, 5, 6, 8],
 };
 
 export const WARMUP_ROOM_DISTRIBUTIONS: Record<
   SessionPace,
   Record<WarmUpCurve, [number, number, number, number]>
 > = {
-  quick: {
-    quicker: [1, 1, 2, 2],
-  },
   standard: {
-    quicker: [3, 4, 4, 5],
+    quicker: [4, 5, 6, 7],
   },
   extended: {
-    quicker: [5, 6, 7, 9],
+    quicker: [6, 8, 9, 11],
   },
 };
 
@@ -477,9 +574,8 @@ export function resolveStepLocation(
 }
 
 export const PACE_SPACES_PER_ROOM: Record<SessionPace, number> = {
-  quick: 2,
-  standard: 4,
-  extended: 7,
+  standard: 6,
+  extended: 9,
 };
 
 function shuffleLocal<T>(items: T[]): T[] {
@@ -633,8 +729,7 @@ export function pickBoundarySafeTrap(
   candidates.push({
     id: 'trap_full_timer',
     title: 'Slow-Motion Bolt',
-    description:
-      'No rushing—take the full guide timer (or at least 45 slow seconds) on the next card (+1 Hold Key on clear).',
+    description: 'Uses the full guide timer.',
     bonusKeysOnClear: 1,
   });
 
@@ -1447,8 +1542,7 @@ export const SPECIAL_TILE_META: Record<
   trap: {
     label: 'Silk Cuffs Trap',
     shortLabel: 'Cuffs',
-    description:
-      'Springs a boundary-safe Trap onto your next card (+2 Bonus Keys when cleared).',
+    description: 'Uses the full guide timer (+2 Bonus Keys when cleared).',
     imageSrc: TILE_SENSUAL_CUFFS_IMG,
     tileBg: 'bg-[#45111D]',
     tileBorder: 'border-[#FB7185]/90',

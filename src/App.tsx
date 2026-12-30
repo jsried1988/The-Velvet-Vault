@@ -6,6 +6,7 @@ import { SettingsView } from './components/SettingsView';
 import { SetupView } from './components/SetupView';
 import { TableView } from './components/TableView';
 import { TopBar } from './components/TopBar';
+import { TutorialOverlay } from './components/TutorialOverlay';
 import { WagersView } from './components/WagersView';
 import { CATEGORIES } from './data/cards';
 import {
@@ -17,7 +18,17 @@ import {
 } from './data/comfort';
 import { EQUIP_ITEMS } from './data/items';
 import {
+  ContextualTutorialTipId,
+  loadTutorialStorage,
+  saveTutorialStorage,
+  TUTORIAL_STEPS,
+  TutorialChapterId,
+  TutorialSetupTab,
+  TutorialStorageState,
+} from './data/tutorial';
+import {
   ActionCard,
+  BoardSpecialTileKind,
   CategoryId,
   ColorThemeId,
   FinalePreference,
@@ -316,18 +327,14 @@ function loadSavedPrefs(): SavedPrefs {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<SavedPrefs>;
     const normalizedLimits = migrateSavedLimits(parsed.limits);
-    if (
-      !isValidPartners(parsed.partners) ||
-      !isValidLimits(normalizedLimits) ||
-      (parsed.pace !== 'quick' &&
-        parsed.pace !== 'standard' &&
-        parsed.pace !== 'extended')
-    ) {
+    if (!isValidPartners(parsed.partners) || !isValidLimits(normalizedLimits)) {
       return fallback;
     }
+    const normalizedPace: SessionPace =
+      parsed.pace === 'extended' ? 'extended' : 'standard';
     return {
       partners: parsed.partners,
-      pace: parsed.pace,
+      pace: normalizedPace,
       limits: syncLimitsSummary(normalizedLimits),
     };
   } catch {
@@ -359,7 +366,8 @@ export default function App() {
       }
       const synced = syncLimitsSummary(normalizedLimits);
       const board = sanitizeBoardConfig(synced.boardConfig, synced);
-      const activePace: SessionPace = parsed.pace ?? 'standard';
+      const activePace: SessionPace =
+        (parsed.pace as string) === 'extended' ? 'extended' : 'standard';
       const maxPos = getRouteLength(board.layout, activePace);
       const hydrateProgress = (
         p: GameSession['vault']['partnerProgress'][0],
@@ -540,6 +548,7 @@ export default function App() {
 
       return {
         ...parsed,
+        pace: activePace,
         partnerStates: hydratedStates,
         limits: synced,
         vault: {
@@ -610,6 +619,181 @@ export default function App() {
       // Ignore storage quota issues
     }
   }, []);
+
+  // ── Interactive Spotlight Tutorial State ─────────────────────────
+  const [tutorialStorage, setTutorialStorage] = useState<TutorialStorageState>(
+    () => loadTutorialStorage()
+  );
+  const [activeTutorialChapter, setActiveTutorialChapter] =
+    useState<TutorialChapterId | null>(null);
+  const [activeTutorialStepIndex, setActiveTutorialStepIndex] = useState(0);
+  const [tutorialTabRequest, setTutorialTabRequest] = useState<{
+    tab: TutorialSetupTab;
+    seq: number;
+  } | null>(null);
+  const [tutorialMobilePaneRequest, setTutorialMobilePaneRequest] = useState<{
+    pane: 'cards' | 'board';
+    seq: number;
+  } | null>(null);
+
+  useEffect(() => {
+    saveTutorialStorage(tutorialStorage);
+  }, [tutorialStorage]);
+
+  const currentPartnersForTutorial: [PartnerProfile, PartnerProfile] = session
+    ? session.partners
+    : savedPartners;
+
+  const activeChapterSteps = activeTutorialChapter
+    ? TUTORIAL_STEPS.filter((s) => {
+        if (s.chapter !== activeTutorialChapter) return false;
+        return !s.shouldSkip?.({ partners: currentPartnersForTutorial });
+      })
+    : [];
+
+  const clampedTutorialIndex =
+    activeChapterSteps.length > 0
+      ? Math.min(activeTutorialStepIndex, activeChapterSteps.length - 1)
+      : 0;
+  const activeTutorialStep = activeChapterSteps[clampedTutorialIndex] ?? null;
+
+  const currentScreenChapter: TutorialChapterId | null = !session
+    ? setupSubView === 'setup'
+      ? 'setup'
+      : null
+    : session.phase === 'WAGERS'
+    ? 'wagers'
+    : session.phase === 'PLAYING' && activeTab === 'table'
+    ? 'table'
+    : null;
+
+  // Auto-start each chapter once for first-time players (unless dismissed globally)
+  useEffect(() => {
+    if (!currentScreenChapter) {
+      setActiveTutorialChapter(null);
+      return;
+    }
+    if (tutorialStorage.dismissed) return;
+    if (tutorialStorage.completedChapters[currentScreenChapter]) return;
+    if (activeTutorialChapter === currentScreenChapter) return;
+
+    setActiveTutorialChapter(currentScreenChapter);
+    setActiveTutorialStepIndex(0);
+    if (!tutorialStorage.autoStartDone) {
+      setTutorialStorage((prev) => ({ ...prev, autoStartDone: true }));
+    }
+  }, [
+    currentScreenChapter,
+    tutorialStorage.dismissed,
+    tutorialStorage.completedChapters,
+    tutorialStorage.autoStartDone,
+    activeTutorialChapter,
+  ]);
+
+  // Keep SetupView tab & TableView mobile pane synchronized with the current step
+  useEffect(() => {
+    if (!activeTutorialStep) return;
+    if (activeTutorialStep.requiredSetupTab) {
+      setTutorialTabRequest((prev) => ({
+        tab: activeTutorialStep.requiredSetupTab!,
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    }
+    if (activeTutorialStep.preferredMobilePane) {
+      setTutorialMobilePaneRequest((prev) => ({
+        pane: activeTutorialStep.preferredMobilePane!,
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    }
+  }, [activeTutorialStep?.id]);
+
+  const handleTutorialNext = useCallback(() => {
+    if (!activeTutorialChapter) return;
+    if (clampedTutorialIndex < activeChapterSteps.length - 1) {
+      setActiveTutorialStepIndex(clampedTutorialIndex + 1);
+      return;
+    }
+    const finished = activeTutorialChapter;
+    setActiveTutorialChapter(null);
+    setActiveTutorialStepIndex(0);
+    setTutorialStorage((prev) => ({
+      ...prev,
+      autoStartDone: true,
+      completedChapters: {
+        ...prev.completedChapters,
+        [finished]: true,
+      },
+    }));
+  }, [activeTutorialChapter, clampedTutorialIndex, activeChapterSteps.length]);
+
+  const handleTutorialBack = useCallback(() => {
+    setActiveTutorialStepIndex((prev) => Math.max(0, prev - 1));
+  }, []);
+
+  const handleTutorialSkip = useCallback(() => {
+    setActiveTutorialChapter(null);
+    setActiveTutorialStepIndex(0);
+    setTutorialStorage((prev) => ({
+      ...prev,
+      autoStartDone: true,
+      dismissed: true,
+    }));
+  }, []);
+
+  const handleReplayTutorial = useCallback(() => {
+    const targetChapter: TutorialChapterId = !session
+      ? 'setup'
+      : session.phase === 'WAGERS'
+      ? 'wagers'
+      : 'table';
+
+    if (!session) {
+      setSetupSubView('setup');
+      setTutorialTabRequest((prev) => ({
+        tab: 'session',
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    } else if (session.phase === 'PLAYING') {
+      setActiveTab('table');
+    }
+
+    setTutorialStorage({
+      autoStartDone: true,
+      dismissed: false,
+      completedChapters: {
+        setup: false,
+        wagers: false,
+        table: false,
+      },
+      seenSpecialTiles: [],
+      seenContextualTips: [],
+    });
+    setActiveTutorialChapter(targetChapter);
+    setActiveTutorialStepIndex(0);
+  }, [session]);
+
+  const handleMarkSpecialTileSeen = useCallback((kind: BoardSpecialTileKind) => {
+    setTutorialStorage((prev) => {
+      if (prev.seenSpecialTiles.includes(kind)) return prev;
+      return {
+        ...prev,
+        seenSpecialTiles: [...prev.seenSpecialTiles, kind],
+      };
+    });
+  }, []);
+
+  const handleMarkContextualTipSeen = useCallback(
+    (tipId: ContextualTutorialTipId) => {
+      setTutorialStorage((prev) => {
+        if (prev.seenContextualTips.includes(tipId)) return prev;
+        return {
+          ...prev,
+          seenContextualTips: [...prev.seenContextualTips, tipId],
+        };
+      });
+    },
+    []
+  );
 
   useEffect(() => {
     try {
@@ -852,12 +1036,14 @@ export default function App() {
           setActiveTab(tab);
         }}
         onStartNewSession={handleResetToSetup}
+        onReplayTutorial={handleReplayTutorial}
       />
 
       {!session && setupSubView === 'rules' && (
         <RulesView
           onBack={() => setSetupSubView('setup')}
           backLabel="Back to Setup"
+          onReplayTutorial={handleReplayTutorial}
         />
       )}
 
@@ -867,6 +1053,7 @@ export default function App() {
           soundEnabled={uiSettings.soundEnabled}
           onSelectTheme={handleSelectTheme}
           onToggleSound={handleToggleSound}
+          onReplayTutorial={handleReplayTutorial}
           onBack={() => setSetupSubView('setup')}
           backLabel="Back to Setup"
         />
@@ -878,6 +1065,7 @@ export default function App() {
           initialPace={savedPace}
           initialLimits={savedLimits}
           colorTheme={uiSettings.colorTheme}
+          tutorialTabRequest={tutorialTabRequest}
           onSavePrefs={handleSavePrefsFromSetup}
           onStartGame={handleStartGame}
         />
@@ -929,6 +1117,13 @@ export default function App() {
           onDismissGateUndress={handleDismissGateUndress}
           onDismissRestraintSkip={handleDismissRestraintSkip}
           onDismissPacifierNotice={handleDismissPacifierNotice}
+          seenSpecialTiles={tutorialStorage.seenSpecialTiles}
+          onMarkSpecialTileSeen={handleMarkSpecialTileSeen}
+          seenContextualTips={tutorialStorage.seenContextualTips}
+          onMarkContextualTipSeen={handleMarkContextualTipSeen}
+          tutorialDismissed={tutorialStorage.dismissed}
+          tutorialOverlayActive={Boolean(activeTutorialStep)}
+          tutorialMobilePaneRequest={tutorialMobilePaneRequest}
         />
       )}
 
@@ -945,6 +1140,7 @@ export default function App() {
         <RulesView
           onBack={() => setActiveTab('table')}
           backLabel="Back to Vault Table"
+          onReplayTutorial={handleReplayTutorial}
         />
       )}
 
@@ -954,10 +1150,27 @@ export default function App() {
           soundEnabled={uiSettings.soundEnabled}
           onSelectTheme={handleSelectTheme}
           onToggleSound={handleToggleSound}
+          onReplayTutorial={handleReplayTutorial}
           onBack={() => setActiveTab('table')}
           backLabel="Back to Vault Table"
         />
       )}
+
+      <TutorialOverlay
+        step={activeTutorialStep}
+        stepIndex={clampedTutorialIndex}
+        totalSteps={activeChapterSteps.length}
+        hintStatus={
+          activeTutorialStep?.getHintStatus
+            ? activeTutorialStep.getHintStatus({
+                partners: currentPartnersForTutorial,
+              })
+            : null
+        }
+        onNext={handleTutorialNext}
+        onBack={handleTutorialBack}
+        onSkip={handleTutorialSkip}
+      />
     </div>
   );
 }

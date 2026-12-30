@@ -134,6 +134,8 @@ export const DieRollStage: React.FC<DieRollStageProps> = ({
 
   const moveLabel = dieRoll.isSafeStep
     ? 'Steady Step Die'
+    : dieRoll.role === 'bold_push'
+    ? `Bold Challenge · Tier ${dieRoll.tier} Die (+1)`
     : `Tier ${dieRoll.tier} Die`;
 
   return (

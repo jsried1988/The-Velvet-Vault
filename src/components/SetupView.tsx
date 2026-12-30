@@ -43,6 +43,7 @@ interface SetupViewProps {
   initialPace: SessionPace;
   initialLimits: SessionLimits;
   colorTheme?: ColorThemeId;
+  tutorialTabRequest?: { tab: SetupTab; seq: number } | null;
   onSavePrefs?: (config: {
     partners: [PartnerProfile, PartnerProfile];
     pace: SessionPace;
@@ -62,6 +63,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
   initialPace,
   initialLimits,
   colorTheme = 'cocoa_apricot',
+  tutorialTabRequest,
   onSavePrefs,
   onStartGame,
 }) => {
@@ -95,6 +97,12 @@ export const SetupView: React.FC<SetupViewProps> = ({
       limits: syncLimitsSummary(limits),
     });
   }, [partnerA, partnerB, pace, limits, onSavePrefs]);
+
+  // Allow the interactive tutorial to switch setup tabs when advancing steps
+  useEffect(() => {
+    if (!tutorialTabRequest) return;
+    setActiveTab(tutorialTabRequest.tab);
+  }, [tutorialTabRequest?.seq, tutorialTabRequest?.tab]);
 
   const syncedLimits = useMemo(() => syncLimitsSummary(limits), [limits]);
 
@@ -339,6 +347,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
 
           <button
             type="button"
+            data-tutorial="setup-launch"
             disabled={allowedCardsCount === 0}
             onClick={handleLaunch}
             className="w-full py-3.5 px-4 sm:px-5 rounded-xl bg-gradient-to-r from-[#D99B26] to-[#F4C653] hover:from-[#C08519] hover:to-[#E5B842] disabled:opacity-45 text-xs sm:text-sm font-bold text-[#231412] inline-flex items-center justify-center gap-2 transition-all shadow-[0_12px_28px_-10px_rgba(244,198,83,0.65)]"
@@ -376,6 +385,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={active}
+                data-tutorial={tab.id === 'comfort_b' ? 'comfort-b-tab' : undefined}
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-semibold rounded-lg sm:rounded-none sm:border-b-2 transition-colors ${
                   active
@@ -401,7 +411,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
                   you cleanly.
                 </p>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div
+                  data-tutorial="setup-partners"
+                  className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                >
                   {/* Partner A */}
                   <div className="rounded-xl felt-inset border border-[#60A5FA]/45 p-4 sm:p-5 flex flex-col gap-3.5">
                     <label className="flex flex-col gap-1.5 text-sm">
@@ -457,7 +470,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
                     </div>
                     <div className="pt-2.5 border-t border-[var(--theme-divider)] flex flex-col gap-2">
                       {partnerA.gender === 'male' ? (
-                        <div className="flex flex-col gap-1">
+                        <div
+                          data-tutorial="setup-finish-sensitivity"
+                          className="flex flex-col gap-1"
+                        >
                           <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
                             Finish Sensitivity
                           </span>
@@ -505,7 +521,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <div className="flex flex-col gap-1">
+                        <div
+                          data-tutorial="setup-climax-pathway"
+                          className="flex flex-col gap-1"
+                        >
                           <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
                             Climax Pathway
                           </span>
@@ -515,7 +534,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                             className="grid grid-cols-2 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5 gap-0.5"
                           >
                             {([
-                              ['piv_friendly', 'PIV-Friendly'],
+                              ['piv_friendly', 'PIV Focus'],
                               ['clitoral_focus', 'Clitoral Focus'],
                             ] as const).map(([val, label]) => {
                               const current =
@@ -553,7 +572,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           </div>
                         </div>
                       )}
-                      <div className="flex flex-col gap-1">
+                      <div
+                        data-tutorial="setup-edging-pace-a"
+                        className="flex flex-col gap-1"
+                      >
                         <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
                           Edging Pace
                         </span>
@@ -565,7 +587,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           {([
                             ['off', 'Off'],
                             ['slow_build', 'Slow Build'],
-                            ['standard', 'Standard'],
+                            ['standard', 'Quick'],
                           ] as const).map(([val, label]) => {
                             const current =
                               limits.partnerComfort[0].pacing?.edgingPace ??
@@ -659,7 +681,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
                     </div>
                     <div className="pt-2.5 border-t border-[var(--theme-divider)] flex flex-col gap-2">
                       {partnerB.gender === 'male' ? (
-                        <div className="flex flex-col gap-1">
+                        <div
+                          data-tutorial="setup-finish-sensitivity"
+                          className="flex flex-col gap-1"
+                        >
                           <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
                             Finish Sensitivity
                           </span>
@@ -707,7 +732,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <div className="flex flex-col gap-1">
+                        <div
+                          data-tutorial="setup-climax-pathway"
+                          className="flex flex-col gap-1"
+                        >
                           <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
                             Climax Pathway
                           </span>
@@ -717,7 +745,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                             className="grid grid-cols-2 rounded-lg bg-[var(--theme-input-bg)] border border-[var(--theme-border)] p-0.5 gap-0.5"
                           >
                             {([
-                              ['piv_friendly', 'PIV-Friendly'],
+                              ['piv_friendly', 'PIV Focus'],
                               ['clitoral_focus', 'Clitoral Focus'],
                             ] as const).map(([val, label]) => {
                               const current =
@@ -755,7 +783,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           </div>
                         </div>
                       )}
-                      <div className="flex flex-col gap-1">
+                      <div
+                        data-tutorial="setup-edging-pace-b"
+                        className="flex flex-col gap-1"
+                      >
                         <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
                           Edging Pace
                         </span>
@@ -767,7 +798,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
                           {([
                             ['off', 'Off'],
                             ['slow_build', 'Slow Build'],
-                            ['standard', 'Standard'],
+                            ['standard', 'Quick'],
                           ] as const).map(([val, label]) => {
                             const current =
                               limits.partnerComfort[1].pacing?.edgingPace ??
@@ -809,19 +840,16 @@ export const SetupView: React.FC<SetupViewProps> = ({
               </div>
 
               {/* Pace Cards */}
-              <div className="border-t border-[var(--theme-divider)] pt-6">
+              <div
+                data-tutorial="setup-pace"
+                className="border-t border-[var(--theme-divider)] pt-6"
+              >
                 <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)] mb-3">
                   Session Pace
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   {(
                     [
-                      {
-                        key: 'quick' as const,
-                        icon: ShieldCheck,
-                        accent: 'border-[#FB923C]',
-                        iconColor: 'text-[var(--theme-copper-text)]',
-                      },
                       {
                         key: 'standard' as const,
                         icon: KeyRound,
@@ -868,7 +896,10 @@ export const SetupView: React.FC<SetupViewProps> = ({
               </div>
 
               {/* Final Cooperative Objective Style */}
-              <div className="border-t border-[var(--theme-divider)] pt-6">
+              <div
+                data-tutorial="setup-finale"
+                className="border-t border-[var(--theme-divider)] pt-6"
+              >
                 <div className="mb-3.5">
                   <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)]">
                     Final Cooperative Objective
@@ -910,62 +941,6 @@ export const SetupView: React.FC<SetupViewProps> = ({
                     );
                   })}
                 </div>
-              </div>
-
-              {/* Quick Links to Board, Gear & Comfort */}
-              <div className="border-t border-[var(--theme-divider)] pt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('board')}
-                  className="text-left p-4 rounded-xl bg-[var(--theme-card-bg)] border border-[#FB923C]/50 hover:border-[#FB923C] transition-colors"
-                >
-                  <div className="text-xs font-semibold text-[var(--theme-copper-text)] mb-1">
-                    Game Board &amp; Pawns
-                  </div>
-                  <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
-                    Design the board layout, special tiles, and both partner
-                    pieces.
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('items')}
-                  className="text-left p-4 rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] transition-colors"
-                >
-                  <div className="text-xs font-semibold text-[var(--theme-gold-text)] mb-1">
-                    Available Items ({activeItemsCount}/{EQUIP_ITEMS.length})
-                  </div>
-                  <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
-                    Toggle every individual toy, restraint, and prop once
-                    (auto-saved).
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('comfort_a')}
-                  className="text-left p-4 rounded-xl bg-[var(--theme-card-bg)] border border-[#60A5FA]/45 hover:border-[#3B82F6] transition-colors"
-                >
-                  <div className="text-xs font-semibold text-[var(--theme-sky-text)] mb-1">
-                    {nameA}&apos;s Comfort · Tier{' '}
-                    {syncedLimits.partnerComfort[0].maxIntensity}
-                  </div>
-                  <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
-                    Customize room match themes and activities {nameA} enjoys.
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('comfort_b')}
-                  className="text-left p-4 rounded-xl bg-[var(--theme-card-bg)] border border-[#F472B6]/45 hover:border-[#EC4899] transition-colors"
-                >
-                  <div className="text-xs font-semibold text-[var(--theme-pink-text)] mb-1">
-                    {nameB}&apos;s Comfort · Tier{' '}
-                    {syncedLimits.partnerComfort[1].maxIntensity}
-                  </div>
-                  <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
-                    Customize room match themes and activities {nameB} enjoys.
-                  </p>
-                </button>
               </div>
             </>
           )}

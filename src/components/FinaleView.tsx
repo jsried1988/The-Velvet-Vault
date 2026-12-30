@@ -8,7 +8,12 @@ import {
   Sparkles,
   Trophy,
 } from 'lucide-react';
-import { computeWagerOutcome, WAGER_CATEGORY_META } from '../data/wagers';
+import {
+  computeWagerOutcome,
+  formatWagerDescriptionForRecipient,
+  getWagerRoleText,
+  WAGER_CATEGORY_META,
+} from '../data/wagers';
 import { ActionCard, GameSession } from '../types/game';
 import { CATEGORY_VISUALS } from '../utils/cardArt';
 import {
@@ -218,8 +223,11 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
           <span className="flex items-start sm:items-center gap-1.5 text-xs font-bold text-[var(--theme-gold-text)] min-w-0">
             <Trophy className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
             <span className="break-words">
-              Wager Won by {wagerOutcome.winnerName} · Owed by{' '}
-              {wagerOutcome.loserName}
+              {getWagerRoleText(
+                wagerOutcome.owedWager,
+                wagerOutcome.winnerName,
+                wagerOutcome.loserName
+              )}
             </span>
           </span>
           <span
@@ -233,7 +241,7 @@ export const FinaleView: React.FC<FinaleViewProps> = ({
           {wagerOutcome.owedWager.title}
         </h3>
         <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] leading-relaxed break-words">
-          {wagerOutcome.owedWager.description}
+          {formatWagerDescriptionForRecipient(wagerOutcome.owedWager)}
         </p>
 
         {/* Unambiguous Base + Penalty = Total Required Breakdown */}

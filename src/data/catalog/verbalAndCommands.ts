@@ -336,7 +336,7 @@ export const VERBAL_DIRTY_CARDS: ActionCard[] = [
         },
         openings: [
           '{lead} kneels right beside bare {rec} while stroking steadily with slick, warm fingers.',
-          '{lead} pins {recPos} hips gently against the pillows while looking straight down at {recManualTarget}.',
+          '{lead} pins {recPos} hips gently against the pillows while looking straight down at {recGen}.',
           '{lead} leans over {rec} with {leadPosPron} lips hovering right beside {pos} ear during steady manual focus.',
           '{lead} watches closely from inches away as {leadPosPron} thumb circles {externalRubSpot}.',
           '{lead} holds {recPos} thighs comfortably wide while whispering steadily.',

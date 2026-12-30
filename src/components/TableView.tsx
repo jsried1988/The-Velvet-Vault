@@ -25,9 +25,16 @@ import {
 } from 'lucide-react';
 import {
   computeWagerRequirement,
+  formatWagerDescriptionForRecipient,
   WAGER_CATEGORY_META,
 } from '../data/wagers';
 import {
+  CONTEXTUAL_TUTORIAL_TIPS,
+  ContextualTutorialTipId,
+  SPECIAL_TILE_FIRST_TIME_TIPS,
+} from '../data/tutorial';
+import {
+  BoardSpecialTileKind,
   GameSession,
   SpecialTileLandingNotice,
   TableTab,
@@ -63,6 +70,7 @@ import {
   SECOND_TO_FINISH_BONUS,
   SPECIAL_TILE_META,
   VAULT_RELIC_BY_ID,
+  VAULT_SWAP_COSTS,
 } from '../utils/vault';
 import { CategoryArtwork } from './CategoryArtwork';
 import { DieRollStage } from './DieRollStage';
@@ -92,6 +100,13 @@ interface TableViewProps {
   onDismissGateUndress: () => void;
   onDismissRestraintSkip: () => void;
   onDismissPacifierNotice: () => void;
+  seenSpecialTiles?: BoardSpecialTileKind[];
+  onMarkSpecialTileSeen?: (kind: BoardSpecialTileKind) => void;
+  seenContextualTips?: ContextualTutorialTipId[];
+  onMarkContextualTipSeen?: (tipId: ContextualTutorialTipId) => void;
+  tutorialDismissed?: boolean;
+  tutorialOverlayActive?: boolean;
+  tutorialMobilePaneRequest?: { pane: 'cards' | 'board'; seq: number } | null;
 }
 
 type TableModalId = 'board' | 'pouch' | 'memory' | 'stakes' | null;
@@ -187,6 +202,13 @@ export const TableView: React.FC<TableViewProps> = ({
   onDismissGateUndress,
   onDismissRestraintSkip,
   onDismissPacifierNotice,
+  seenSpecialTiles = [],
+  onMarkSpecialTileSeen,
+  seenContextualTips = [],
+  onMarkContextualTipSeen,
+  tutorialDismissed = false,
+  tutorialOverlayActive = false,
+  tutorialMobilePaneRequest,
 }) => {
   const vault = session.vault;
   const leadIndex: 0 | 1 = session.activePartnerIndex;
@@ -231,8 +253,16 @@ export const TableView: React.FC<TableViewProps> = ({
   const [mobilePane, setMobilePane] = useState<'cards' | 'board'>('cards');
   const [boardHighlight, setBoardHighlight] = useState(false);
   const [revealPhase, setRevealPhase] = useState<
-    'idle' | 'die_rolling' | 'pulling' | 'revealed'
+    | 'idle'
+    | 'die_rolling'
+    | 'moving_die'
+    | 'ready_to_pull'
+    | 'pulling'
+    | 'revealed'
   >(vault.turnStage === 'RESOLVE_TOKEN' ? 'revealed' : 'idle');
+  const [leapStage, setLeapStage] = useState<
+    'idle' | 'waiting' | 'animating' | 'done'
+  >('idle');
   const [trapConfirmOpen, setTrapConfirmOpen] = useState(false);
   const [relicPopupQueue, setRelicPopupQueue] = useState<
     TriggeredRelicNotice[]
@@ -245,11 +275,13 @@ export const TableView: React.FC<TableViewProps> = ({
   const pendingMovePopupRef = useRef<{
     moveTimestamp: number | null;
     events: SpecialTileLandingNotice[];
+    isLeapMove?: boolean;
   } | null>(null);
   const movePopupFallbackRef = useRef<number | null>(null);
   const drawTimerRef = useRef<number | null>(null);
   const boardHighlightTimerRef = useRef<number | null>(null);
   const revealTimerRef = useRef<number | null>(null);
+  const leapTimerRef = useRef<number | null>(null);
 
   const [selectedRelic, setSelectedRelic] = useState<VaultRelicId | undefined>(
     vault.pendingBreach?.offeredRelicIds[0]
@@ -264,11 +296,18 @@ export const TableView: React.FC<TableViewProps> = ({
       setMobilePane('cards');
       setBoardHighlight(false);
       setRevealPhase('idle');
+      setLeapStage('idle');
       setTrapConfirmOpen(false);
     } else if (vault.turnStage === 'PERFORMING_CARD') {
       setRevealPhase('idle');
+      setLeapStage('idle');
     }
   }, [session.turn, vault.turnStage]);
+
+  useEffect(() => {
+    if (!tutorialMobilePaneRequest) return;
+    setMobilePane(tutorialMobilePaneRequest.pane);
+  }, [tutorialMobilePaneRequest?.seq, tutorialMobilePaneRequest?.pane]);
 
   useEffect(() => {
     const triggers = vault.lastRelicTriggers ?? [];
@@ -288,15 +327,23 @@ export const TableView: React.FC<TableViewProps> = ({
   }, [vault.lastRelicTriggers, vault.turnStage, revealPhase]);
 
   const continueAfterSpecialTile = () => {
+    const dismissed = specialTileQueue[0];
+    if (dismissed) {
+      onMarkSpecialTileSeen?.(dismissed.tileKind);
+    }
     setSpecialTileQueue((prev) => {
       const next = prev.slice(1);
-      if (next.length === 0 && vault.turnStage === 'RESOLVE_TOKEN') {
+      if (
+        next.length === 0 &&
+        vault.turnStage === 'RESOLVE_TOKEN' &&
+        revealPhase !== 'revealed'
+      ) {
         const isDesktop =
           typeof window !== 'undefined' && window.innerWidth >= 1024;
         if (isDesktop) {
           startTokenPullOnly();
         } else {
-          setRevealPhase('idle');
+          setRevealPhase('ready_to_pull');
           setMobilePane('board');
         }
       }
@@ -364,6 +411,9 @@ export const TableView: React.FC<TableViewProps> = ({
       if (revealTimerRef.current !== null) {
         window.clearTimeout(revealTimerRef.current);
       }
+      if (leapTimerRef.current !== null) {
+        window.clearTimeout(leapTimerRef.current);
+      }
     };
   }, []);
 
@@ -401,10 +451,19 @@ export const TableView: React.FC<TableViewProps> = ({
     const pending = pendingMovePopupRef.current;
     pendingMovePopupRef.current = null;
 
+    if (pending?.isLeapMove) {
+      setLeapStage('done');
+      if (pending.events.length > 0) {
+        soundEngine.playComboChime(session.soundEnabled);
+        setSpecialTileQueue(pending.events);
+      }
+      return;
+    }
+
     if (pending && pending.events.length > 0) {
       soundEngine.playComboChime(session.soundEnabled);
       setSpecialTileQueue(pending.events);
-      setRevealPhase('idle');
+      setRevealPhase('ready_to_pull');
       return;
     }
 
@@ -413,7 +472,7 @@ export const TableView: React.FC<TableViewProps> = ({
     if (isDesktop) {
       startTokenPullOnly();
     } else {
-      setRevealPhase('idle');
+      setRevealPhase('ready_to_pull');
       setMobilePane('board');
     }
   };
@@ -457,7 +516,7 @@ export const TableView: React.FC<TableViewProps> = ({
         moveTimestamp: moveAnim.timestamp,
         events: unseenTiles,
       };
-      setRevealPhase('idle');
+      setRevealPhase('moving_die');
       if (!isDesktop) {
         setMobilePane('board');
       }
@@ -474,32 +533,100 @@ export const TableView: React.FC<TableViewProps> = ({
     if (unseenTiles.length > 0) {
       soundEngine.playComboChime(session.soundEnabled);
       setSpecialTileQueue(unseenTiles);
-      setRevealPhase('idle');
+      setRevealPhase('ready_to_pull');
       return;
     }
 
     if (isDesktop) {
       startTokenPullOnly();
     } else {
-      setRevealPhase('idle');
+      setRevealPhase('ready_to_pull');
       setMobilePane('board');
     }
   };
 
-  const handleOpenTokenFromBoard = () => {
-    setMobilePane('cards');
-    if (vault.turnStage === 'RESOLVE_TOKEN' && revealPhase === 'idle') {
-      startTokenPullOnly();
+  // Stage 2 of Passion Leap: once the token reveal shows "Passion Leap + Streak",
+  // briefly pause so the player reads it, then animate the +1 extra move on the board!
+  useEffect(() => {
+    const leapAnim = vault.postTokenMoveAnimation;
+    if (
+      vault.turnStage !== 'RESOLVE_TOKEN' ||
+      revealPhase !== 'revealed' ||
+      !leapAnim ||
+      leapAnim.toPosition === leapAnim.fromPosition ||
+      leapStage !== 'waiting'
+    ) {
+      return;
     }
+
+    if (leapTimerRef.current !== null) {
+      window.clearTimeout(leapTimerRef.current);
+    }
+    leapTimerRef.current = window.setTimeout(() => {
+      const unseenLeapTiles = (vault.postTokenSpecialTileEvents ?? []).filter(
+        (ev) => !seenSpecialTileIdsRef.current.has(ev.id)
+      );
+      unseenLeapTiles.forEach((ev) => seenSpecialTileIdsRef.current.add(ev.id));
+
+      pendingMovePopupRef.current = {
+        moveTimestamp: leapAnim.timestamp,
+        events: unseenLeapTiles,
+        isLeapMove: true,
+      };
+      setBoardHighlight(true);
+      if (boardHighlightTimerRef.current !== null) {
+        window.clearTimeout(boardHighlightTimerRef.current);
+      }
+      boardHighlightTimerRef.current = window.setTimeout(() => {
+        setBoardHighlight(false);
+      }, 2600);
+      setLeapStage('animating');
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        setMobilePane('board');
+      }
+      if (movePopupFallbackRef.current !== null) {
+        window.clearTimeout(movePopupFallbackRef.current);
+      }
+      const steps = Math.max(1, Math.abs(leapAnim.toPosition - leapAnim.fromPosition));
+      movePopupFallbackRef.current = window.setTimeout(() => {
+        flushPendingAfterMove();
+      }, steps * 360 + 1800);
+    }, 950);
+
+    return () => {
+      if (leapTimerRef.current !== null) {
+        window.clearTimeout(leapTimerRef.current);
+      }
+    };
+  }, [
+    vault.turnStage,
+    revealPhase,
+    vault.postTokenMoveAnimation,
+    vault.postTokenSpecialTileEvents,
+    leapStage,
+  ]);
+
+  const handleOpenTokenFromBoard = () => {
+    if (
+      vault.turnStage === 'RESOLVE_TOKEN' &&
+      (revealPhase === 'ready_to_pull' || revealPhase === 'idle')
+    ) {
+      setRevealPhase('pulling');
+      setMobilePane('cards');
+      startTokenPullOnly();
+      return;
+    }
+    setMobilePane('cards');
   };
 
   const executeTokenPull = (trapCleared?: boolean) => {
     setTrapConfirmOpen(false);
+    setRevealPhase('die_rolling');
+    setLeapStage('waiting');
     onCompleteAction(
       typeof trapCleared === 'boolean' ? { trapCleared } : undefined
     );
     setMobilePane('cards');
-    setRevealPhase('die_rolling');
   };
 
   const handleInteractiveTokenPull = () => {
@@ -534,7 +661,11 @@ export const TableView: React.FC<TableViewProps> = ({
   const anyCardPlayable = vault.currentChoices.some(
     (c) => !isVaultChoiceUnplayable(c, session)
   );
-  const redealCost = !anyCardPlayable ? 0 : freeSwaps > 0 ? 1 : 2;
+  const redealCost = !anyCardPlayable
+    ? 0
+    : freeSwaps > 0
+    ? VAULT_SWAP_COSTS.redealWithFreeSwapKeys
+    : VAULT_SWAP_COSTS.redealWithoutFreeSwapKeys;
   const canRedealAll = redealCost === 0 || totalKeysAvailable >= redealCost;
   const matchChoice = vault.currentChoices.find(
     (c) => c.role === 'room_match'
@@ -587,6 +718,7 @@ export const TableView: React.FC<TableViewProps> = ({
       {/* 1. COMPACT COMPETITIVE HUD & CLICK-TO-OPEN OVERLAY BUTTONS */}
       <section
         aria-label="Competitive Race HUD and Controls"
+        data-tutorial="table-hud"
         className="shrink-0 rounded-xl mahogany-tray border border-[var(--theme-border-strong)] px-3 py-2 flex flex-wrap items-center justify-between gap-2"
       >
         {/* Active Partner Turn + Swap Lead */}
@@ -770,6 +902,7 @@ export const TableView: React.FC<TableViewProps> = ({
         {/* LEFT COLUMN: FULL 2D ILLUSTRATED GAME BOARD (ALWAYS VISIBLE ON DESKTOP) */}
         <section
           aria-label="Live 2D Game Board"
+          data-tutorial="table-board"
           className={`lg:col-span-5 rounded-2xl game-board-panel border-2 p-2.5 sm:p-3 flex flex-col gap-2 min-h-0 transition-all duration-300 ${
             boardHighlight
               ? 'border-[#F4C653] ring-2 ring-[#F4C653]/60 shadow-[0_0_28px_rgba(244,198,83,0.45)]'
@@ -779,7 +912,23 @@ export const TableView: React.FC<TableViewProps> = ({
           <GameBoardView
             session={session}
             compactHeader
-            deferMoveAnimation={revealPhase === 'die_rolling'}
+            deferMoveAnimation={
+              revealPhase === 'die_rolling' ||
+              (leapStage === 'waiting' && Boolean(vault.postTokenMoveAnimation))
+            }
+            overrideMoveAnimation={
+              leapStage === 'animating'
+                ? vault.postTokenMoveAnimation ?? null
+                : vault.lastMoveAnimation ?? null
+            }
+            holdPartnerPosition={
+              vault.postTokenMoveAnimation && leapStage === 'waiting' && revealPhase !== 'die_rolling' && revealPhase !== 'moving_die'
+                ? {
+                    partnerIndex: vault.postTokenMoveAnimation.partnerIndex,
+                    position: vault.postTokenMoveAnimation.fromPosition,
+                  }
+                : null
+            }
             onMoveAnimationComplete={handleMoveAnimationComplete}
             onOpenFullBoard={() => setOpenModal('board')}
           />
@@ -788,14 +937,18 @@ export const TableView: React.FC<TableViewProps> = ({
             <div className="lg:hidden shrink-0 rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] px-3 py-2 flex items-center justify-between gap-2 shadow-xl">
               <div className="min-w-0 text-xs text-[var(--theme-text)]">
                 <div className="font-semibold text-[var(--theme-gold-text)] truncate">
-                  {revealPhase === 'idle'
-                    ? `Moved to Space #${leadProg.position}/${spec.routeLength}`
+                  {revealPhase !== 'revealed'
+                    ? `Moved to Space #${
+                        vault.postTokenMoveAnimation && leapStage !== 'done'
+                          ? vault.postTokenMoveAnimation.fromPosition
+                          : leadProg.position
+                      }/${spec.routeLength}`
                     : vault.bustedThisTurn
                     ? 'Alarm Limit Hit — Busted'
                     : vault.lastDrawnToken?.label ?? 'Token Ready'}
                 </div>
                 <div className="text-[11px] text-[var(--theme-text-muted)] truncate">
-                  {revealPhase === 'idle'
+                  {revealPhase !== 'revealed'
                     ? 'Mystery Token awaits in the Velvet Pouch'
                     : `Space #${leadProg.position}/${spec.routeLength} · Pot ${potTotal}K`}
                 </div>
@@ -805,7 +958,11 @@ export const TableView: React.FC<TableViewProps> = ({
                 onClick={handleOpenTokenFromBoard}
                 className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#E5A93B] to-[#F4C653] text-xs font-bold text-[#231412] inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
               >
-                <span>Open Token &amp; Pass</span>
+                <span>
+                  {revealPhase !== 'revealed'
+                    ? 'Open Token & Pass'
+                    : 'View Draw'}
+                </span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -815,6 +972,7 @@ export const TableView: React.FC<TableViewProps> = ({
         {/* RIGHT COLUMN: TURN CARDS / ACTIVE PLAY / TOKEN / GATE UNLOCK */}
         <section
           aria-label="Current Turn Stage"
+          data-tutorial="table-choices"
           className={`lg:col-span-7 relative rounded-2xl overflow-hidden game-board-panel border-2 border-[var(--theme-border-strong)] flex-col min-h-0 ${
             mobilePane === 'cards' ? 'flex' : 'hidden lg:flex'
           }`}
@@ -992,14 +1150,14 @@ export const TableView: React.FC<TableViewProps> = ({
                       const canSwapCard =
                         isCardUnplayable ||
                         freeSwaps > 0 ||
-                        totalKeysAvailable >= 1;
+                        totalKeysAvailable >= VAULT_SWAP_COSTS.paidSingleSwapKeys;
 
                       const swapLabel = isCardUnplayable
                         ? 'Swap (Free)'
                         : freeSwaps > 0
                         ? 'Swap (Free)'
-                        : totalKeysAvailable >= 1
-                        ? 'Swap (-1K)'
+                        : totalKeysAvailable >= VAULT_SWAP_COSTS.paidSingleSwapKeys
+                        ? `Swap (-${VAULT_SWAP_COSTS.paidSingleSwapKeys}K)`
                         : 'Swap (0K)';
 
                       return (
@@ -1194,7 +1352,7 @@ export const TableView: React.FC<TableViewProps> = ({
               </div>
             )}
 
-            {/* STAGE 3: DIE ROLL -> BAG-PULL ANIMATION -> TOKEN MEDALLION REVEAL & BANK / PUSH / UNLOCK GATE */}
+            {/* STAGE 3: DIE ROLL -> PAWN MOVE -> BAG-PULL ANIMATION -> TOKEN MEDALLION REVEAL (+ OPTIONAL PASSION LEAP) */}
             {vault.turnStage === 'RESOLVE_TOKEN' && (
               revealPhase === 'die_rolling' && vault.lastDieRoll ? (
                 <DieRollStage
@@ -1219,7 +1377,10 @@ export const TableView: React.FC<TableViewProps> = ({
                 >
                   <div className="text-xs font-semibold text-[var(--theme-gold-text)]">
                     {leadPartner.name}&apos;s Velvet Pouch Draw · Space #
-                    {leadProg.position}/{spec.routeLength}
+                    {vault.postTokenMoveAnimation
+                      ? vault.postTokenMoveAnimation.fromPosition
+                      : leadProg.position}
+                    /{spec.routeLength}
                   </div>
                   <div className="relative w-40 h-40 flex items-center justify-center">
                     <div className="w-28 h-28 rounded-2xl overflow-hidden border-2 border-[#F4C653]/75 shadow-2xl pouch-shake">
@@ -1244,6 +1405,41 @@ export const TableView: React.FC<TableViewProps> = ({
                       Tap anywhere to flip immediately
                     </p>
                   </div>
+                </div>
+              ) : revealPhase !== 'revealed' ? (
+                <div className="my-auto rounded-2xl game-board-panel border-2 border-[#F4C653]/60 p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 shadow-2xl">
+                  <div className="text-xs font-semibold text-[var(--theme-gold-text)]">
+                    {leadPartner.name}&apos;s Turn · Moving on the Board
+                  </div>
+                  <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-[#F4C653]/60 shadow-xl">
+                    <img
+                      src="./src/assets/images/velvet_token_pouch_1795709234606.jpg"
+                      alt="Velvet token pouch"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)]">
+                      {revealPhase === 'moving_die'
+                        ? 'Moving Pawn...'
+                        : 'Velvet Pouch Ready'}
+                    </h2>
+                    <p className="text-xs text-[var(--theme-text-muted)] mt-1">
+                      {revealPhase === 'moving_die'
+                        ? 'Watch your pawn move on the board before drawing from the bag.'
+                        : 'Tap below to draw a mystery token from the bag.'}
+                    </p>
+                  </div>
+                  {revealPhase === 'ready_to_pull' && (
+                    <button
+                      type="button"
+                      onClick={startTokenPullOnly}
+                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#E5A93B] to-[#F4C653] text-sm font-bold text-[#231412] shadow-lg"
+                    >
+                      Draw Token From Bag
+                    </button>
+                  )}
                 </div>
               ) : (
               <div className="my-auto rounded-2xl game-board-panel border-2 border-[var(--theme-border-strong)] p-4 sm:p-5 flex flex-col gap-4 shadow-2xl">
@@ -1619,7 +1815,10 @@ export const TableView: React.FC<TableViewProps> = ({
                           className="rounded-xl felt-inset border border-[var(--theme-border)] p-4 flex flex-col gap-2"
                         >
                           <div className="text-[11px] font-semibold text-[var(--theme-gold-text)]">
-                            If {entry.loser} loses to {entry.winner}:
+                            {entry.wager?.category === 'sexual' &&
+                            entry.wager.recipient === 'winner'
+                              ? `If ${entry.loser} wins (from ${entry.winner}):`
+                              : `If ${entry.loser} loses to ${entry.winner}:`}
                           </div>
                           {entry.wager && catMeta && req ? (
                             <>
@@ -1630,11 +1829,16 @@ export const TableView: React.FC<TableViewProps> = ({
                                 <span
                                   className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${catMeta.badgeBg} ${catMeta.badgeBorder} ${catMeta.badgeText}`}
                                 >
-                                  {catMeta.shortLabel} · Base {req.baseText}
+                                  {catMeta.shortLabel}
+                                  {entry.wager.category === 'sexual' &&
+                                  entry.wager.recipient === 'winner'
+                                    ? ' · Winner Gets'
+                                    : ''}{' '}
+                                  · Base {req.baseText}
                                 </span>
                               </div>
                               <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
-                                {entry.wager.description}
+                                {formatWagerDescriptionForRecipient(entry.wager)}
                               </p>
                               {session.wagers?.scaleByMargin && (
                                 <div className="pt-2 border-t border-[var(--theme-divider)] text-[11px] font-mono-tabular text-[var(--theme-gold-text)] flex flex-col gap-0.5">
@@ -2173,6 +2377,16 @@ export const TableView: React.FC<TableViewProps> = ({
                 <p className="text-sm text-[var(--theme-text-muted)] mt-2.5 leading-relaxed">
                   {notice.detailText}
                 </p>
+                {!seenSpecialTiles.includes(notice.tileKind) && (
+                    <div className="mt-3 pt-3 border-t border-[var(--theme-divider)] text-left rounded-xl bg-[var(--theme-input-bg)]/85 px-3.5 py-2.5">
+                      <div className="text-[11px] font-semibold text-[var(--theme-gold-text)] mb-0.5">
+                        First time landing here
+                      </div>
+                      <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
+                        {SPECIAL_TILE_FIRST_TIME_TIPS[notice.tileKind]}
+                      </p>
+                    </div>
+                  )}
               </div>
               <button
                 type="button"
@@ -2182,6 +2396,93 @@ export const TableView: React.FC<TableViewProps> = ({
                 {specialTileQueue.length > 1
                   ? `Next Tile Event (${specialTileQueue.length - 1} left)`
                   : 'Continue'}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* FIRST-TIME CONTEXTUAL TUTORIAL POP-UPS (Bank/Keep, Gate Arrival, Relics) */}
+      {(() => {
+        const anyRevealOrLeapActive =
+          revealPhase === 'die_rolling' ||
+          revealPhase === 'moving_die' ||
+          revealPhase === 'ready_to_pull' ||
+          revealPhase === 'pulling' ||
+          (Boolean(vault.postTokenMoveAnimation) && leapStage !== 'done');
+        if (
+          tutorialDismissed ||
+          tutorialOverlayActive ||
+          openModal !== null ||
+          trapConfirmOpen ||
+          specialTileQueue.length > 0 ||
+          relicPopupQueue.length > 0 ||
+          anyRevealOrLeapActive ||
+          vault.pendingGateUndress ||
+          vault.pendingRestraintSkip ||
+          vault.pendingPacifierNotice
+        ) {
+          return null;
+        }
+        let tipId: ContextualTutorialTipId | null = null;
+        if (
+          vault.turnStage === 'ROOM_BREACHED' &&
+          vault.pendingBreach &&
+          vault.pendingBreach.offeredRelicIds.length > 0 &&
+          !seenContextualTips.includes('first_gate_unlocked')
+        ) {
+          tipId = 'first_gate_unlocked';
+        } else if (
+          vault.turnStage === 'RESOLVE_TOKEN' &&
+          revealPhase === 'revealed' &&
+          vault.bustedThisTurn &&
+          !seenContextualTips.includes('first_alarm_bust')
+        ) {
+          tipId = 'first_alarm_bust';
+        } else if (
+          atGate &&
+          !vault.bustedThisTurn &&
+          vault.turnStage === 'RESOLVE_TOKEN' &&
+          revealPhase === 'revealed' &&
+          !seenContextualTips.includes('first_gate_arrival')
+        ) {
+          tipId = 'first_gate_arrival';
+        } else if (
+          vault.turnStage === 'RESOLVE_TOKEN' &&
+          revealPhase === 'revealed' &&
+          !vault.bustedThisTurn &&
+          !seenContextualTips.includes('first_bank_keep')
+        ) {
+          tipId = 'first_bank_keep';
+        }
+        if (!tipId) return null;
+        const tip = CONTEXTUAL_TUTORIAL_TIPS[tipId];
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => onMarkContextualTipSeen?.(tipId!)}
+            className="fixed inset-0 z-[65] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl game-board-panel border-2 border-[#F4C653]/85 p-5 sm:p-6 shadow-2xl flex flex-col gap-3.5 text-left vault-card-enter"
+            >
+              <div className="text-xs font-semibold text-[var(--theme-gold-text)]">
+                Quick Game Tip
+              </div>
+              <h2 className="font-display text-2xl font-semibold text-[var(--theme-heading)] leading-snug">
+                {tip.title}
+              </h2>
+              <p className="text-sm text-[var(--theme-text-muted)] leading-relaxed">
+                {tip.body}
+              </p>
+              <button
+                type="button"
+                onClick={() => onMarkContextualTipSeen?.(tipId!)}
+                className="w-full mt-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#F4C653] to-[#D99B26] hover:from-[#FDE08D] hover:to-[#E5A931] text-sm font-bold text-[#241304] shadow-lg"
+              >
+                Got It
               </button>
             </div>
           </div>

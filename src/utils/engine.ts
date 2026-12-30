@@ -59,6 +59,8 @@ import {
   getPartnerTotalKeysReceived,
   getRoomCardTier,
   getRoomGatePosition,
+  getSlotBadgeText,
+  getSlotHoldKeys,
   getStreakBonusKeys,
   getWarmUpCurve,
   offerRelicChoices,
@@ -68,26 +70,24 @@ import {
   rollChoiceMovementDie,
   sanitizeBoardConfig,
   SPECIAL_TILE_META,
+  VAULT_SLOT_MODIFIERS,
 } from './vault';
 
 export const PACE_TARGETS: Record<
   SessionPace,
   { label: string; summary: string; description: string }
 > = {
-  quick: {
-    label: 'Quick Spark',
-    summary: '6-Space Route · 4 Gates (1–2 Keys/Gate)',
-    description: '25–35 minutes real time · includes picking, prepping & playing.',
-  },
   standard: {
     label: 'Standard Evening',
-    summary: '16-Space Route · 4 Gates (3–5 Keys/Gate)',
-    description: '45–60 minutes real time · includes picking, prepping & playing.',
+    summary: '22-Space Route',
+    description:
+      'Balanced 4-room route across 22 spaces; length varies with dice rolls and pacing.',
   },
   extended: {
     label: 'Slow Burn',
-    summary: '27-Space Route · 4 Gates (4–7 Keys/Gate)',
-    description: '75–90 minutes real time · includes picking, prepping & playing.',
+    summary: '34-Space Route',
+    description:
+      'Longer 4-room route across 34 spaces; length varies with dice rolls and pacing.',
   },
 };
 
@@ -1636,14 +1636,20 @@ function makeChoiceFromCard(
   previouslyShown?: boolean
 ): VaultTurnChoice {
   const effectiveTier = role === 'safe_step' ? 1 : card.intensity;
+  const mod = VAULT_SLOT_MODIFIERS[role];
   const dieFaces = getChoiceDieFaces(role, effectiveTier);
   const dieRangeLabel = getChoiceDieRangeLabel(role, effectiveTier);
+  const holdKeys = getSlotHoldKeys(role, effectiveTier);
+  const slotDeltaBadge = getSlotBadgeText(role, effectiveTier);
+  const extraAlarmRisk = mod.extraAlarmsOnDraw > 0;
   const prepFlag = softClothingPrep ? { softClothingPrep: true } : {};
   const shownFlag = previouslyShown ? { previouslyShown: true } : {};
 
   switch (role) {
     case 'room_match': {
-      const avgSteps = card.intensity >= 3 ? 3 : 2;
+      const avgSteps = Math.round(
+        dieFaces.reduce((acc, f) => acc + f, 0) / dieFaces.length
+      );
       const ownerName = matchMeta?.ownerName || 'Partner';
       const shortOwner =
         ownerName.length > 14 ? `${ownerName.slice(0, 13)}…` : ownerName;
@@ -1659,16 +1665,18 @@ function makeChoiceFromCard(
         uid: nextUid('ch'),
         card,
         role,
-        roleLabel: `${shortOwner}'s Match · ${dieRangeLabel} · +2 Keys`,
+        roleLabel: `${shortOwner}'s Match`,
         roleHint: hasDoubleLockpick
-          ? `Matches ${modeDesc} — moves ${dieRangeLabel} (Tier ${effectiveTier}), +2 Hold Keys, +1 Streak, & +1 Personal Key.`
-          : `Matches ${modeDesc} — moves ${dieRangeLabel} (Tier ${effectiveTier}), +2 Hold Keys & +1 Streak step.`,
+          ? `Matches ${modeDesc} — moves ${dieRangeLabel} (Tier ${effectiveTier}), +${holdKeys} Hold Keys, +${mod.streakStepsGain} Streak, & +1 Safe Personal Key.`
+          : `Matches ${modeDesc} — moves ${dieRangeLabel} (Tier ${effectiveTier}), +${holdKeys} Hold Keys & +${mod.streakStepsGain} Streak step.`,
         stepsForward: avgSteps,
         dieFaces,
         dieRangeLabel,
-        holdKeys: 2,
-        safeDraw: false,
-        streakStepsGain: 1,
+        holdKeys,
+        safeDraw: mod.safeDraw,
+        streakStepsGain: mod.streakStepsGain,
+        slotDeltaBadge,
+        extraAlarmRisk,
         matchOwnerName: ownerName,
         matchCategory: card.category,
         matchIsAuto: Boolean(matchMeta?.isAuto),
@@ -1685,36 +1693,39 @@ function makeChoiceFromCard(
         uid: nextUid('ch'),
         card,
         role,
-        roleLabel: `Steady Step · ${dieRangeLabel} · Safe`,
-        roleHint: `Gentler pace — moves ${dieRangeLabel} and adds +1 Hold Key with zero Alarms in the pouch.`,
+        roleLabel: mod.shortName,
+        roleHint: `Gentler pace — moves ${dieRangeLabel} and adds +${holdKeys} Hold Key with zero Alarms in the pouch.`,
         stepsForward: 1,
         dieFaces,
         dieRangeLabel,
-        holdKeys: 1,
-        safeDraw: true,
-        streakStepsGain: 0,
+        holdKeys,
+        safeDraw: mod.safeDraw,
+        streakStepsGain: mod.streakStepsGain,
+        slotDeltaBadge,
+        extraAlarmRisk,
         ...prepFlag,
         ...shownFlag,
       };
     case 'bold_push': {
-      const avgSteps =
-        card.intensity >= 3 ? 4 : card.intensity === 2 ? 3 : 2;
-      const holdKeys = card.intensity >= 3 ? 3 : 2;
-      const streakStepsGain = card.intensity >= 2 || card.durationSec >= 75 ? 2 : 1;
+      const avgSteps = Math.round(
+        dieFaces.reduce((acc, f) => acc + f, 0) / dieFaces.length
+      );
       return {
         uid: nextUid('ch'),
         card,
         role,
-        roleLabel: `Bold Challenge · ${dieRangeLabel} · +${holdKeys} Keys`,
-        roleHint: `Demanding Tier ${card.intensity} (${formatDuration(
+        roleLabel: mod.shortName,
+        roleHint: `High-stakes Tier ${card.intensity} (${formatDuration(
           card.durationSec
-        )}) challenge — moves ${dieRangeLabel} (Tier ${effectiveTier}), +${holdKeys} Hold Keys & +${streakStepsGain} Streak.`,
+        )}) challenge — moves ${dieRangeLabel} (Tier ${effectiveTier} +${mod.dieFaceBonus}), +${holdKeys} Hold Keys, +${mod.streakStepsGain} Streak, and adds +${mod.extraAlarmsOnDraw} extra Alarm risk into this pouch draw.`,
         stepsForward: avgSteps,
         dieFaces,
         dieRangeLabel,
         holdKeys,
-        safeDraw: false,
-        streakStepsGain,
+        safeDraw: mod.safeDraw,
+        streakStepsGain: mod.streakStepsGain,
+        slotDeltaBadge,
+        extraAlarmRisk,
         ...prepFlag,
         ...shownFlag,
       };
@@ -3052,19 +3063,17 @@ function applyBoardMovement(params: {
   const specialTileEvents: SpecialTileLandingNotice[] = [];
   const nowTs = Date.now();
 
-  for (
-    let globalSpace = startPosition + 1;
-    globalSpace <= Math.min(gateSpace - 1, nextPosition);
-    globalSpace++
-  ) {
+  // Only trigger a special tile if the pawn actually LANDS on it (never when passing over it).
+  if (nextPosition > startPosition && nextPosition < gateSpace) {
+    const globalSpace = nextPosition;
     const { localSpace } = resolveStepLocation(globalSpace, pace, warmUpCurve);
     const partnerSpaceKey = `${partnerIndex}:${room.id}:${localSpace}`;
-    if (triggered.includes(partnerSpaceKey)) continue;
-    triggered.push(partnerSpaceKey);
+    const alreadyTriggered = triggered.includes(partnerSpaceKey);
 
     const tileKind: BoardSpecialTileKind =
       slot?.specialTiles?.[localSpace] ?? 'none';
-    if (tileKind === 'none') continue;
+    if (!alreadyTriggered && tileKind !== 'none') {
+      triggered.push(partnerSpaceKey);
 
     const meta = SPECIAL_TILE_META[tileKind];
     if (tileKind === 'chest') {
@@ -3189,22 +3198,24 @@ function applyBoardMovement(params: {
       });
     } else if (tileKind === 'trap') {
       if (!nextTrap) {
-        const picked = pickBoundarySafeTrap(limits, recState, leadState);
         nextTrap = {
-          ...picked,
+          id: 'trap_full_timer',
+          title: 'Silk Cuffs Trap',
+          description: 'Uses the full guide timer.',
           bonusKeysOnClear: 2,
-          description: picked.description.replace('+1 Hold Key', '+2 Hold Keys'),
+          turnsRemaining: 1,
         };
         events.push(
-          `${meta.label} (#${globalSpace}): ${nextTrap.title} triggered (+2 Hold Keys on clear)!`
+          `${meta.label} (#${globalSpace}): uses the full guide timer (+2 Hold Keys on clear)!`
         );
         specialTileEvents.push({
           id: nextUid('tile'),
           tileKind,
           globalSpace,
           label: meta.label,
-          effectText: `Trap: ${nextTrap.title}`,
-          detailText: `${nextTrap.description} (+2 Bonus Hold Keys when cleared on the next prompt.)`,
+          effectText: 'Uses the Full Guide Timer',
+          detailText:
+            'Your next card uses the full guide timer (+2 Bonus Hold Keys when cleared).',
           timestamp: nowTs,
         });
       } else {
@@ -3222,6 +3233,7 @@ function applyBoardMovement(params: {
           timestamp: nowTs,
         });
       }
+    }
     }
   }
 
@@ -3502,8 +3514,10 @@ export function completeVaultAction(
       ? [...vault.tokenBag]
       : buildRoomTokenBag(room.stage);
 
+  const slotMod = VAULT_SLOT_MODIFIERS[choice.role];
   let drawnKind: VaultTokenKind;
   let drawnToken;
+  let boldExtraAlarmTriggered = false;
   if (choice.safeDraw) {
     const nonAlarmIdx = bag.findIndex((k) => k !== 'alarm');
     if (nonAlarmIdx !== -1) {
@@ -3518,6 +3532,20 @@ export function completeVaultAction(
         detail:
           'Steady Step blocked an Alarm in the pouch and cleared 1 Alarm (or added +1 Hold Key).',
       };
+    }
+  } else if (slotMod.extraAlarmsOnDraw > 0) {
+    // Mix temporary Bold Challenge Alarm token(s) into this single draw without
+    // permanently polluting the room's remaining bag.
+    const extraCount = slotMod.extraAlarmsOnDraw;
+    const totalSlots = bag.length + extraCount;
+    const hitIdx = Math.floor(Math.random() * totalSlots);
+    if (hitIdx < extraCount) {
+      drawnKind = 'alarm';
+      boldExtraAlarmTriggered = true;
+      drawnToken = describeToken(drawnKind, session.turn);
+    } else {
+      drawnKind = bag.shift()!;
+      drawnToken = describeToken(drawnKind, session.turn);
     }
   } else {
     drawnKind = bag.shift()!;
@@ -3601,15 +3629,23 @@ export function completeVaultAction(
       nextAlarms += 1;
       drawnToken = {
         ...drawnToken,
+        label: boldExtraAlarmTriggered
+          ? 'Alarm! (Bold Challenge Risk)'
+          : drawnToken.label,
         detail:
           nextAlarms >= room.alarmLimit
             ? `Alarm hit ${nextAlarms}/${room.alarmLimit} — Streak Busted!`
+            : boldExtraAlarmTriggered
+            ? `Bold Challenge's extra Alarm risk triggered! Alarms rose to ${nextAlarms}/${room.alarmLimit}.`
             : `Alarms increased to ${nextAlarms}/${room.alarmLimit}. 1 more Alarm before banking will Bust!`,
       };
     }
   }
 
-  // Apply bonus space movement if Passion Leap token was drawn
+  // Apply bonus space movement if Passion Leap token was drawn (stored as a
+  // separate post-token animation so the die landing -> bag draw -> extra leap play in order).
+  const postTokenSpecialTileEvents: SpecialTileLandingNotice[] = [];
+  const dieLandedPosition = moved.nextPosition;
   if (bonusSteps > 0) {
     const extraMoved = applyBoardMovement({
       partnerIndex: leadIdx,
@@ -3644,7 +3680,7 @@ export function completeVaultAction(
         : extraMoved.boardEvent;
     }
     if (extraMoved.specialTileEvents.length > 0) {
-      specialTileEvents.push(...extraMoved.specialTileEvents);
+      postTokenSpecialTileEvents.push(...extraMoved.specialTileEvents);
     }
   }
 
@@ -3698,14 +3734,26 @@ export function completeVaultAction(
     },
   ];
 
+  const nowAnimTs = Date.now();
   const lastMoveAnimation =
-    finalPosition !== leadProg.position
+    dieLandedPosition !== leadProg.position
       ? {
           partnerIndex: leadIdx,
           fromPosition: leadProg.position,
+          toPosition: dieLandedPosition,
+          roomId: room.id,
+          timestamp: nowAnimTs,
+        }
+      : null;
+
+  const postTokenMoveAnimation =
+    bonusSteps > 0 && finalPosition !== dieLandedPosition
+      ? {
+          partnerIndex: leadIdx,
+          fromPosition: dieLandedPosition,
           toPosition: finalPosition,
           roomId: room.id,
-          timestamp: Date.now(),
+          timestamp: nowAnimTs + 1,
         }
       : null;
 
@@ -3752,7 +3800,9 @@ export function completeVaultAction(
       triggeredBoardSpaces: finalTriggeredSpaces,
       lastBoardEvent: finalBoardEvent,
       lastSpecialTileEvents: specialTileEvents,
+      postTokenSpecialTileEvents,
       lastMoveAnimation,
+      postTokenMoveAnimation,
       lastDieRoll: dieRollResult,
       lastRelicTriggers: relicTriggers,
       lastTrapCleared: clearedTrapInfo,
@@ -3892,11 +3942,8 @@ function applyTurnTransitionSupport(params: {
     : myProg.position;
 
   const addKey = behindInRooms || behindInKeys ? 1 : 0;
-  const canStepForward =
-    (behindInRooms || behindInPosition) &&
-    myProg.position < myRoomGate &&
-    myProg.position < rivalProg.position;
-  const addSpace = canStepForward ? 1 : 0;
+  // Never silently move a pawn forward before that player rolls.
+  const addSpace = 0;
 
   let catchUpNote: string | null = null;
   if (addKey > 0 || addSpace > 0) {
@@ -4050,6 +4097,8 @@ export function bankVaultKeys(session: GameSession): GameSession {
       bustedThisTurn: false,
       freeSwapsLeftInTurn: Math.max(1, nextLeadProg.freeSwapsLeft),
       lastMoveAnimation: null,
+      postTokenMoveAnimation: null,
+      postTokenSpecialTileEvents: [],
       lastDieRoll: null,
       lastRelicTriggers: relicTriggers,
       lastTrapCleared: null,
@@ -4165,6 +4214,8 @@ export function pushVaultDeeper(session: GameSession): GameSession {
       bustedThisTurn: false,
       freeSwapsLeftInTurn: Math.max(1, nextLeadProg.freeSwapsLeft),
       lastMoveAnimation: null,
+      postTokenMoveAnimation: null,
+      postTokenSpecialTileEvents: [],
       lastDieRoll: null,
       lastRelicTriggers: [],
       lastTrapCleared: null,
@@ -4303,11 +4354,24 @@ export function unlockVaultGate(session: GameSession): GameSession {
       leadIdx
     );
 
+    const finalePartnerStates: [PartnerSceneState, PartnerSceneState] = [
+      {
+        ...nextPartnerStates[0],
+        wristsBound: 'none',
+        anklesBound: false,
+      },
+      {
+        ...nextPartnerStates[1],
+        wristsBound: 'none',
+        anklesBound: false,
+      },
+    ];
+
     return {
       ...session,
       phase: 'FINALE_UNLOCKED',
       finaleCard: chosenFinale,
-      partnerStates: nextPartnerStates,
+      partnerStates: finalePartnerStates,
       vault: {
         ...vault,
         completedRoomIds: globalCompleted,
@@ -4322,6 +4386,8 @@ export function unlockVaultGate(session: GameSession): GameSession {
         bustedThisTurn: false,
         lastBoardEvent: gateUndressEvent,
         lastMoveAnimation: null,
+      postTokenMoveAnimation: null,
+      postTokenSpecialTileEvents: [],
         lastDieRoll: null,
         activeTrap: null,
         pendingBreach: null,
@@ -4348,6 +4414,8 @@ export function unlockVaultGate(session: GameSession): GameSession {
       bustedThisTurn: false,
       lastBoardEvent: gateUndressEvent,
       lastMoveAnimation: null,
+      postTokenMoveAnimation: null,
+      postTokenSpecialTileEvents: [],
       activeTrap: vault.activeTrap,
       lastDrawnToken: null,
       lastResolutionSummary: null,
@@ -4564,6 +4632,8 @@ export function advanceVaultRoom(
       bustedThisTurn: false,
       freeSwapsLeftInTurn: Math.max(1, nextLeadProg.freeSwapsLeft),
       lastMoveAnimation: null,
+      postTokenMoveAnimation: null,
+      postTokenSpecialTileEvents: [],
       lastDieRoll: null,
       lastRelicTriggers: relicTriggers,
       lastTrapCleared: null,
@@ -4782,6 +4852,8 @@ export function switchVaultLead(session: GameSession): GameSession {
       alarmsInStreak: nextLeadProg.alarmsInStreak,
       freeSwapsLeftInTurn: Math.max(1, nextLeadProg.freeSwapsLeft),
       lastMoveAnimation: null,
+      postTokenMoveAnimation: null,
+      postTokenSpecialTileEvents: [],
       peekedToken: nextLeadProg.peekedToken,
       peekUsedInRoom: nextLeadProg.peekUsedInRoom,
       shieldUsedInRoom: nextLeadProg.shieldUsedInRoom,

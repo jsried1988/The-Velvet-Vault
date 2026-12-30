@@ -10,14 +10,21 @@ import {
   BIG_HAUL_BONUS_KEYS,
   BIG_HAUL_THRESHOLD,
   RESTRAINT_SKIP_PATIENCE_KEY,
+  VAULT_SLOT_MODIFIERS,
+  VAULT_SWAP_COSTS,
 } from '../utils/vault';
 
 interface RulesViewProps {
   onBack: () => void;
   backLabel: string;
+  onReplayTutorial?: () => void;
 }
 
-export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
+export const RulesView: React.FC<RulesViewProps> = ({
+  onBack,
+  backLabel,
+  onReplayTutorial,
+}) => {
   return (
     <main className="max-w-[960px] mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col gap-7">
       {/* Header */}
@@ -42,13 +49,24 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
             reach the Inner Vault first.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onBack}
-          className="relative z-10 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D99B26] to-[#F4C653] hover:from-[#C08519] hover:to-[#E5B842] text-xs font-bold text-[#231412] transition-all shadow-md whitespace-nowrap shrink-0 self-start sm:self-center"
-        >
-          {backLabel}
-        </button>
+        <div className="relative z-10 flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
+          {onReplayTutorial && (
+            <button
+              type="button"
+              onClick={onReplayTutorial}
+              className="px-4 py-2.5 rounded-xl bg-[var(--theme-card-bg)] border border-[var(--theme-border-strong)] hover:border-[#F4C653] text-xs font-semibold text-[var(--theme-gold-text)] transition-colors whitespace-nowrap"
+            >
+              Replay Tutorial
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onBack}
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D99B26] to-[#F4C653] hover:from-[#C08519] hover:to-[#E5B842] text-xs font-bold text-[#231412] transition-all shadow-md whitespace-nowrap"
+          >
+            {backLabel}
+          </button>
+        </div>
       </section>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -61,15 +79,25 @@ export const RulesView: React.FC<RulesViewProps> = ({ onBack, backLabel }) => {
             </h2>
             <p className="text-sm text-[var(--theme-text-muted)] leading-relaxed">
               Each turn gives you 3 cards from the same room level.{' '}
-              <strong className="text-[var(--theme-text)]">Steady Step</strong>{' '}
-              moves fewer spaces and gives +1 Hold Key, but adds no Alarms.{' '}
-              <strong className="text-[var(--theme-text)]">Room Match</strong>{' '}
-              picks your partner&apos;s favorite type for that room.{' '}
-              <strong className="text-[var(--theme-accent-text)]">Bold</strong>{' '}
-              picks a different type, moves the farthest, and gives the most
-              Keys. You get{' '}
-              <strong className="text-[var(--theme-text)]">1 free swap</strong>{' '}
-              each turn.
+              <strong className="text-[var(--theme-text)]">
+                {VAULT_SLOT_MODIFIERS.safe_step.shortName}:
+              </strong>{' '}
+              {VAULT_SLOT_MODIFIERS.safe_step.summary}{' '}
+              <strong className="text-[var(--theme-text)]">
+                {VAULT_SLOT_MODIFIERS.room_match.shortName}:
+              </strong>{' '}
+              {VAULT_SLOT_MODIFIERS.room_match.summary}{' '}
+              <strong className="text-[var(--theme-accent-text)]">
+                {VAULT_SLOT_MODIFIERS.bold_push.shortName}:
+              </strong>{' '}
+              {VAULT_SLOT_MODIFIERS.bold_push.summary} You get{' '}
+              <strong className="text-[var(--theme-text)]">
+                {VAULT_SWAP_COSTS.freeSingleSwapsPerTurn} free swap
+              </strong>{' '}
+              each turn (extra swaps cost {VAULT_SWAP_COSTS.paidSingleSwapKeys}{' '}
+              Key; re-dealing all costs{' '}
+              {VAULT_SWAP_COSTS.redealWithFreeSwapKeys}–
+              {VAULT_SWAP_COSTS.redealWithoutFreeSwapKeys} Keys).
             </p>
           </div>
         </section>

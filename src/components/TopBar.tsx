@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, Check, ChevronDown, Home, Settings } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, Compass, Home, Settings } from 'lucide-react';
 import { GamePhase, TableTab } from '../types/game';
 
 interface TopBarProps {
@@ -8,6 +8,7 @@ interface TopBarProps {
   setupSubView: 'setup' | 'rules' | 'settings';
   onSelectTab: (tab: TableTab) => void;
   onStartNewSession: () => void;
+  onReplayTutorial?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -16,6 +17,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   setupSubView,
   onSelectTab,
   onStartNewSession,
+  onReplayTutorial,
 }) => {
   const isPlaying =
     phase === 'PLAYING' ||
@@ -137,6 +139,24 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span>Settings</span>
           </button>
         )}
+
+        {onReplayTutorial && (
+          <>
+            <div className="my-1 border-t border-[var(--theme-divider)]" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setGuideMenuOpen(false);
+                onReplayTutorial();
+              }}
+              className="w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center gap-2 text-[var(--theme-gold-text)] hover:bg-[var(--theme-btn-muted-bg)] transition-colors"
+            >
+              <Compass className="w-3.5 h-3.5 shrink-0" />
+              <span>Replay Tutorial</span>
+            </button>
+          </>
+        )}
       </div>
     );
   };
@@ -197,7 +217,11 @@ export const TopBar: React.FC<TopBarProps> = ({
               ))}
 
               {/* Pull-down at the How to Play button */}
-              <div ref={guideDropdownRef} className="relative">
+              <div
+                ref={guideDropdownRef}
+                data-tutorial="topbar-menu"
+                className="relative"
+              >
                 <button
                   type="button"
                   aria-haspopup="menu"
@@ -230,7 +254,11 @@ export const TopBar: React.FC<TopBarProps> = ({
             </nav>
 
             {/* Zone 2 (Mobile): Dropdown Menu */}
-            <div ref={mobileDropdownRef} className="relative md:hidden">
+            <div
+              ref={mobileDropdownRef}
+              data-tutorial="topbar-menu"
+              className="relative md:hidden"
+            >
               <button
                 type="button"
                 aria-haspopup="menu"
@@ -277,6 +305,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                     );
                   })}
                   <div className="my-1 border-t border-[var(--theme-divider)]" />
+                  {onReplayTutorial && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        onReplayTutorial();
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center gap-2 text-[var(--theme-gold-text)] hover:bg-[var(--theme-btn-muted-bg)] transition-colors"
+                    >
+                      <Compass className="w-3.5 h-3.5 shrink-0" />
+                      <span>Replay Tutorial</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     role="menuitem"

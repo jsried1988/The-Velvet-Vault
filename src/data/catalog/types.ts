@@ -175,6 +175,14 @@ export function buildCardsFromBlueprints(
           reqItems
         );
 
+        const explicitDurationSec = /\bfor three (?:full )?minutes\b/i.test(prompt)
+          ? 180
+          : /\bfor two (?:full )?minutes\b/i.test(prompt)
+          ? 120
+          : /\bfor one (?:full )?minute\b/i.test(prompt)
+          ? 60
+          : null;
+
         cards.push({
           id: `${category}_t${tier}_b${bIdx + 1}_${bpSeq}`,
           title,
@@ -182,7 +190,7 @@ export function buildCardsFromBlueprints(
           intensity: tier,
           tags: bp.tags,
           cost: Math.max(1, bp.cost + (tier >= 2 ? costOffset : 0)),
-          durationSec: bp.durationSec + durationOffset,
+          durationSec: explicitDurationSec ?? bp.durationSec + durationOffset,
           prompt,
           desireGain: bp.desireGain + (j % 2),
           climaxGain: bp.climaxGain + (i % 2),

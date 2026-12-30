@@ -237,7 +237,7 @@ export const SUB_THEMES: SubThemeMeta[] = [
     id: 'impact_pos_diaper',
     category: 'impact',
     group: 'Spanking & Impact Positions',
-    label: 'Position: Diaper Position',
+    label: 'Positions: Diaper',
     description: 'Lying on the back with knees drawn up and ankles held back toward chest/shoulders.',
     defaultEnabled: false,
   },

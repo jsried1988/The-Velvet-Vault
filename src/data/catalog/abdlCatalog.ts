@@ -242,7 +242,7 @@ export const ABDL_CARDS: ActionCard[] = [
         openings: [
           '{lead} unfastens just the top two diaper tabs on {rec}, folding the front flap down an inch without removing the diaper.',
           '{lead} peels back one upper diaper tab beside {recPos} hip and holds the front panel slightly open.',
-          '{lead} loosens both top tabs of {recPos} diaper partway to expose {recManualTarget} while keeping {pos} hips cradled.',
+          '{lead} loosens both top tabs of {recPos} diaper partway to expose {recGen} while keeping {pos} hips cradled.',
           '{lead} pushes the front diaper padding partway aside just enough to reach {recManualTarget} cleanly.',
           '{lead} freshens {recPos} inner thighs gently with warm baby wipes and coats two fingertips in warm personal lube right above {recPos} opened diaper flap.',
         ],
@@ -406,7 +406,7 @@ export const ABDL_CARDS: ActionCard[] = [
         sceneEffects: { requiresDiaper: true },
         openings: [
           '{lead} unfastens both top diaper tabs on {rec} and folds the front panel neatly down beneath {pos} butt so the soft pad cradles {obj} from behind.',
-          '{lead} kneels cleanly between diapered {recPos} spread thighs, pulling the front diaper flap open to expose {recOralTarget}.',
+          '{lead} kneels cleanly between diapered {recPos} spread thighs, pulling the front diaper flap open to expose {recGen}.',
           '{lead} wipes {recPos} exposed groin gently with warm baby wipes after folding {pos} diaper flap down cleanly.',
           '{lead} opens the front panel of {recPos} diaper flat beneath {pos} hips and holds both thighs wide open.',
           '{lead} pulls the front diaper panel partway down beneath {recPos} buttcheeks while trailing wet kisses down {pos} stomach.',

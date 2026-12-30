@@ -14,6 +14,7 @@ import {
   GameSession,
   PartnerProfile,
   SessionPace,
+  VaultMoveAnimation,
   VaultRoomNode,
 } from '../types/game';
 import { getCategoryLabel } from '../utils/engine';
@@ -42,6 +43,8 @@ interface GameBoardViewProps {
   expanded?: boolean;
   onOpenFullBoard?: () => void;
   deferMoveAnimation?: boolean;
+  overrideMoveAnimation?: VaultMoveAnimation | null;
+  holdPartnerPosition?: { partnerIndex: 0 | 1; position: number } | null;
   onMoveAnimationComplete?: (timestamp: number) => void;
 }
 
@@ -58,6 +61,8 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
   expanded = false,
   onOpenFullBoard,
   deferMoveAnimation = false,
+  overrideMoveAnimation,
+  holdPartnerPosition = null,
   onMoveAnimationComplete,
 }) => {
   const onMoveAnimationCompleteRef = useRef(onMoveAnimationComplete);
@@ -88,7 +93,10 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
   } | null>(null);
   const lastAnimTimestampRef = useRef<number>(0);
 
-  const moveAnim = session?.vault.lastMoveAnimation;
+  const moveAnim =
+    overrideMoveAnimation !== undefined
+      ? overrideMoveAnimation
+      : session?.vault.lastMoveAnimation;
   useEffect(() => {
     if (deferMoveAnimation) return;
     if (!moveAnim || moveAnim.timestamp === lastAnimTimestampRef.current) {
@@ -163,12 +171,20 @@ export const GameBoardView: React.FC<GameBoardViewProps> = ({
   const effectivePosA = progA
     ? waitingDeferredAnim && moveAnim?.partnerIndex === 0
       ? moveAnim.fromPosition
-      : animPos[0] ?? progA.position
+      : animPos[0] !== null
+      ? animPos[0]
+      : holdPartnerPosition?.partnerIndex === 0
+      ? holdPartnerPosition.position
+      : progA.position
     : null;
   const effectivePosB = progB
     ? waitingDeferredAnim && moveAnim?.partnerIndex === 1
       ? moveAnim.fromPosition
-      : animPos[1] ?? progB.position
+      : animPos[1] !== null
+      ? animPos[1]
+      : holdPartnerPosition?.partnerIndex === 1
+      ? holdPartnerPosition.position
+      : progB.position
     : null;
 
   const nodeIdA =

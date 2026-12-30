@@ -126,7 +126,7 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
       </div>
 
       {/* 1. Distinct Illustrated Board Layout Picker */}
-      <div>
+      <div data-tutorial="board-layouts">
         <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-2.5 flex items-center gap-1.5">
           <LayoutGrid className="w-3.5 h-3.5" />
           <span>1. Choose Board Map &amp; Space Count</span>
@@ -172,7 +172,7 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
       </div>
 
       {/* 2. Partner Pawn Customizer */}
-      <div>
+      <div data-tutorial="board-pawns">
         <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-2.5">
           2. Customize Partner Pawns
         </div>
@@ -268,84 +268,86 @@ export const BoardSetupPanel: React.FC<BoardSetupPanelProps> = ({
         </div>
       </div>
 
-      {/* 3. Tile Brush Palette */}
-      <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-4 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
-            3. Tile Painter — Pick a Sensual Tile &amp; Click Stepping Stones on the Map
-          </span>
-          <span className="text-[11px] text-[var(--theme-text-muted)]">
-            {brush === 'cycle'
-              ? 'Tap spaces on the map to cycle through tiles'
-              : `Painting: ${SPECIAL_TILE_META[brush].label}`}
-          </span>
+      {/* 3. Tile Brush Palette + 4. Live Board Preview (framed together for tutorial) */}
+      <div data-tutorial="board-tiles" className="flex flex-col gap-5">
+        <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
+              3. Tile Painter — Pick a Sensual Tile &amp; Click Stepping Stones on the Map
+            </span>
+            <span className="text-[11px] text-[var(--theme-text-muted)]">
+              {brush === 'cycle'
+                ? 'Tap spaces on the map to cycle through tiles'
+                : `Painting: ${SPECIAL_TILE_META[brush].label}`}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setBrush('cycle')}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                brush === 'cycle'
+                  ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653] text-[var(--theme-gold-text)]'
+                  : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)]'
+              }`}
+            >
+              Tap to Cycle
+            </button>
+            {SPECIAL_TILE_CYCLE.map((kind) => {
+              const meta = SPECIAL_TILE_META[kind];
+              const active = brush === kind;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => setBrush(kind)}
+                  title={meta.description}
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                    active
+                      ? `${meta.tileBg} border-[#F4C653] ring-1 ring-[#F4C653] text-[#FDF8F0]`
+                      : `${meta.tileBg} ${meta.tileBorder} text-[#EFE0D4] opacity-85 hover:opacity-100`
+                  }`}
+                >
+                  {meta.imageSrc ? (
+                    <img
+                      src={meta.imageSrc}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-4 h-4 rounded object-cover shrink-0"
+                    />
+                  ) : kind === 'swap_fountain' ? (
+                    <RefreshCw className="w-3.5 h-3.5 text-[#BAE6FD] shrink-0" />
+                  ) : kind === 'spark' ? (
+                    <Flame className="w-3.5 h-3.5 text-[#FDE68A] shrink-0" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5 text-[#C2A699] shrink-0" />
+                  )}
+                  <span>{meta.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setBrush('cycle')}
-            className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-              brush === 'cycle'
-                ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653] text-[var(--theme-gold-text)]'
-                : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)]'
-            }`}
-          >
-            Tap to Cycle
-          </button>
-          {SPECIAL_TILE_CYCLE.map((kind) => {
-            const meta = SPECIAL_TILE_META[kind];
-            const active = brush === kind;
-            return (
-              <button
-                key={kind}
-                type="button"
-                onClick={() => setBrush(kind)}
-                title={meta.description}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
-                  active
-                    ? `${meta.tileBg} border-[#F4C653] ring-1 ring-[#F4C653] text-[#FDF8F0]`
-                    : `${meta.tileBg} ${meta.tileBorder} text-[#EFE0D4] opacity-85 hover:opacity-100`
-                }`}
-              >
-                {meta.imageSrc ? (
-                  <img
-                    src={meta.imageSrc}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="w-4 h-4 rounded object-cover shrink-0"
-                  />
-                ) : kind === 'swap_fountain' ? (
-                  <RefreshCw className="w-3.5 h-3.5 text-[#BAE6FD] shrink-0" />
-                ) : kind === 'spark' ? (
-                  <Flame className="w-3.5 h-3.5 text-[#FDE68A] shrink-0" />
-                ) : (
-                  <Sparkles className="w-3.5 h-3.5 text-[#C2A699] shrink-0" />
-                )}
-                <span>{meta.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+        {/* 4. Live Interactive 2D Illustrated Board Preview */}
+        <div>
+          <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-1.5">
+            4. Live Board Preview
+          </div>
+          <p className="text-[11px] text-[var(--theme-text-muted)] mb-3">
+            Click any numbered or illustrated stepping stone on the {spec.label} map to paint tiles.
+          </p>
 
-      {/* 4. Live Interactive 2D Illustrated Board Preview */}
-      <div>
-        <div className="text-xs font-semibold text-[var(--theme-accent-text)] mb-1.5">
-          4. Live Board Preview
-        </div>
-        <p className="text-[11px] text-[var(--theme-text-muted)] mb-3">
-          Click any numbered or illustrated stepping stone on the {spec.label} map to paint tiles.
-        </p>
-
-        <div className="max-w-3xl mx-auto rounded-2xl game-board-panel border-2 border-[var(--theme-border-strong)] p-3.5 sm:p-4">
-          <GameBoardView
-            previewBoard={board}
-            previewNodes={previewNodes}
-            previewPartners={[partnerA, partnerB]}
-            pace={pace}
-            onEditSpace={handleSpaceClick}
-          />
+          <div className="max-w-3xl mx-auto rounded-2xl game-board-panel border-2 border-[var(--theme-border-strong)] p-3.5 sm:p-4">
+            <GameBoardView
+              previewBoard={board}
+              previewNodes={previewNodes}
+              previewPartners={[partnerA, partnerB]}
+              pace={pace}
+              onEditSpace={handleSpaceClick}
+            />
+          </div>
         </div>
       </div>
     </div>

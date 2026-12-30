@@ -28,6 +28,7 @@ import {
   getValidMatchCategoriesForPartner,
   hasRequiredItemsAvailable,
 } from '../utils/engine';
+import { VAULT_SLOT_MODIFIERS } from '../utils/vault';
 import { CategoryArtwork } from './CategoryArtwork';
 
 interface PartnerComfortPanelProps {
@@ -319,7 +320,7 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
       </div>
 
       {/* Intensity Ceiling */}
-      <div>
+      <div data-tutorial="comfort-tier">
         <div className="flex items-baseline justify-between gap-2 mb-2.5">
           <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
             {partnerName}&apos;s Max Intensity Tier
@@ -368,70 +369,11 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
         </div>
       </div>
 
-      {/* Granular Activity Intensity */}
-      <div>
-        <div className="flex items-baseline justify-between gap-2 mb-2.5">
-          <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
-            Activity Intensity for {partnerName}
-          </span>
-        </div>
-        <div className="grid grid-cols-1 max-w-2xl gap-3">
-          {scaleControls.map((ctrl) => {
-            const currentLevel = scales[ctrl.field];
-            return (
-              <div
-                key={ctrl.field}
-                className="rounded-xl felt-inset border border-[var(--theme-border)] p-3.5 flex flex-col gap-2.5"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--theme-text)]">
-                    {ctrl.title}
-                  </span>
-                  <span className="text-[11px] font-mono-tabular font-semibold text-[var(--theme-gold-text)] whitespace-nowrap shrink-0">
-                    {ctrl.labels[currentLevel].short} (
-                    {ctrl.labels[currentLevel].detail})
-                  </span>
-                </div>
-                <p className="text-[11px] text-[var(--theme-text-muted)] leading-snug">
-                  {ctrl.subtitle}
-                </p>
-                <div
-                  role="group"
-                  aria-label={`${ctrl.title} for ${partnerName}`}
-                  className="grid grid-cols-2 sm:grid-cols-5 gap-1.5"
-                >
-                  {SCALE_LEVELS.map((lvl) => {
-                    const active = currentLevel === lvl;
-                    const meta = ctrl.labels[lvl];
-                    return (
-                      <button
-                        key={lvl}
-                        type="button"
-                        onClick={() => updateScale(ctrl.field, lvl)}
-                        className={`px-2 py-1.5 rounded-lg border text-center transition-colors min-w-0 ${
-                          active
-                            ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653] text-[var(--theme-text)] ring-1 ring-[#F4C653]/50'
-                            : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-soft)] hover:border-[var(--theme-border-strong)] hover:text-[var(--theme-text)]'
-                        }`}
-                      >
-                        <div className="text-[11px] font-semibold truncate">
-                          {meta.short}
-                        </div>
-                        <div className="text-[10px] opacity-85 truncate">
-                          {meta.detail}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Granular Categories & Sub-Themes */}
-      <div className="flex flex-col gap-3">
+      <div
+        data-tutorial="comfort-categories-list"
+        className="flex flex-col gap-3"
+      >
         <div className="text-xs font-semibold text-[var(--theme-accent-text)]">
           Categories &amp; Specific Activities for {partnerName}
         </div>
@@ -540,6 +482,64 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
               {/* Nested Granular Sub-Themes */}
               {showSubs && subThemes.length > 0 && (
                 <div className="border-t border-[var(--theme-divider)] px-3.5 py-3 bg-[var(--theme-tab-bar-bg)]/65">
+                  {cat.id === 'impact' && (
+                    <div
+                      data-tutorial="comfort-categories"
+                      className="mb-3.5 flex flex-col gap-2.5"
+                    >
+                      {scaleControls.map((ctrl) => {
+                        const currentLevel = scales[ctrl.field];
+                        return (
+                          <div
+                            key={ctrl.field}
+                            className="rounded-xl felt-inset border border-[var(--theme-border)] p-3 flex flex-col gap-2"
+                          >
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-xs font-semibold text-[var(--theme-text)]">
+                                {ctrl.title}
+                              </span>
+                              <span className="text-[11px] font-mono-tabular font-semibold text-[var(--theme-gold-text)] whitespace-nowrap shrink-0">
+                                {ctrl.labels[currentLevel].short} (
+                                {ctrl.labels[currentLevel].detail})
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[var(--theme-text-muted)] leading-snug">
+                              {ctrl.subtitle}
+                            </p>
+                            <div
+                              role="group"
+                              aria-label={`${ctrl.title} for ${partnerName}`}
+                              className="grid grid-cols-2 sm:grid-cols-5 gap-1.5"
+                            >
+                              {SCALE_LEVELS.map((lvl) => {
+                                const active = currentLevel === lvl;
+                                const meta = ctrl.labels[lvl];
+                                return (
+                                  <button
+                                    key={lvl}
+                                    type="button"
+                                    onClick={() => updateScale(ctrl.field, lvl)}
+                                    className={`px-2 py-1.5 rounded-lg border text-center transition-colors min-w-0 ${
+                                      active
+                                        ? 'bg-[var(--theme-card-active-bg)] border-[#F4C653] text-[var(--theme-text)] ring-1 ring-[#F4C653]/50'
+                                        : 'bg-[var(--theme-card-bg)] border-[var(--theme-border)] text-[var(--theme-text-soft)] hover:border-[var(--theme-border-strong)] hover:text-[var(--theme-text)]'
+                                    }`}
+                                  >
+                                    <div className="text-[11px] font-semibold truncate">
+                                      {meta.short}
+                                    </div>
+                                    <div className="text-[10px] opacity-85 truncate">
+                                      {meta.detail}
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-2 mb-2.5">
                     <span className="text-[11px] font-medium text-[var(--theme-text-muted)]">
                       Granular Activities inside {cat.label}
@@ -649,14 +649,17 @@ export const PartnerComfortPanel: React.FC<PartnerComfortPanelProps> = ({
       </div>
 
       {/* Per-Player 4 Room Match Settings */}
-      <div className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-4 flex flex-col gap-3">
+      <div
+        data-tutorial="comfort-room-match"
+        className="rounded-xl felt-inset border border-[var(--theme-border-strong)] p-4 flex flex-col gap-3"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="text-xs font-semibold text-[var(--theme-accent-text)]">
               {partnerName}&apos;s 4 Room Match Settings (When {partnerName} Is Receiving)
             </span>
             <p className="text-[11px] text-[var(--theme-text-muted)] leading-snug mt-1">
-              Set {partnerName}&apos;s preferred Match category for each of the 4 rooms. When {otherName} deals cards for {partnerName} in that room, the Match slot (+2 Hold Keys &amp; +1 Streak) prioritizes {partnerName}&apos;s room pick below while respecting all boundaries, items, and scene constraints.
+              Set {partnerName}&apos;s preferred Match category for each of the 4 rooms. When {otherName} deals cards for {partnerName} in that room, the {VAULT_SLOT_MODIFIERS.room_match.shortName} slot prioritizes {partnerName}&apos;s room pick below while respecting all boundaries, items, and scene constraints.
             </p>
           </div>
           <button
